@@ -230,10 +230,7 @@ impl<C: CanChannel> IsoTpCanChannel<C> {
         Ok(())
     }
 
-    pub fn receive_payload(
-        &mut self,
-        timeout: Duration,
-    ) -> Result<Option<Vec<u8>>, IsoTpCanError> {
+    pub fn receive_payload(&mut self, timeout: Duration) -> Result<Option<Vec<u8>>, IsoTpCanError> {
         let deadline = Instant::now()
             .checked_add(timeout)
             .ok_or(IsoTpCanError::InvalidTimeout)?;
@@ -276,7 +273,8 @@ impl<C: CanChannel> IsoTpCanChannel<C> {
 
 impl<C: CanChannel> UdsChannel for IsoTpCanChannel<C> {
     fn send(&mut self, payload: &[u8]) -> Result<(), String> {
-        self.send_payload(payload).map_err(|error| error.to_string())
+        self.send_payload(payload)
+            .map_err(|error| error.to_string())
     }
 
     fn receive(&mut self, timeout: Duration) -> Result<Option<Vec<u8>>, String> {
@@ -352,7 +350,8 @@ mod tests {
     #[test]
     fn sends_multiframe_payload_only_after_flow_control() {
         let mut mock = MockCan::default();
-        mock.incoming.push_back(can_frame(RX_ID, &[0x30, 0x00, 0x00]));
+        mock.incoming
+            .push_back(can_frame(RX_ID, &[0x30, 0x00, 0x00]));
         let mut channel = channel(mock);
         let payload: Vec<u8> = (0..20).collect();
         channel.send_payload(&payload).unwrap();
@@ -367,8 +366,10 @@ mod tests {
     #[test]
     fn respects_flow_control_block_size() {
         let mut mock = MockCan::default();
-        mock.incoming.push_back(can_frame(RX_ID, &[0x30, 0x01, 0x00]));
-        mock.incoming.push_back(can_frame(RX_ID, &[0x30, 0x00, 0x00]));
+        mock.incoming
+            .push_back(can_frame(RX_ID, &[0x30, 0x01, 0x00]));
+        mock.incoming
+            .push_back(can_frame(RX_ID, &[0x30, 0x00, 0x00]));
         let mut channel = channel(mock);
         channel.send_payload(&(0..30).collect::<Vec<u8>>()).unwrap();
         assert_eq!(channel.channel().sent.len(), 5);
@@ -381,7 +382,8 @@ mod tests {
     #[test]
     fn aborts_transmission_on_flow_control_overflow() {
         let mut mock = MockCan::default();
-        mock.incoming.push_back(can_frame(RX_ID, &[0x32, 0x00, 0x00]));
+        mock.incoming
+            .push_back(can_frame(RX_ID, &[0x32, 0x00, 0x00]));
         let mut channel = channel(mock);
         assert!(matches!(
             channel.send_payload(&(0..20).collect::<Vec<u8>>()),
@@ -394,7 +396,8 @@ mod tests {
     fn receives_single_frame_and_ignores_other_can_ids() {
         let mut mock = MockCan::default();
         mock.incoming.push_back(can_frame(0x123, &[0x01, 0xAA]));
-        mock.incoming.push_back(can_frame(RX_ID, &[0x03, 0x62, 0xF1, 0x90]));
+        mock.incoming
+            .push_back(can_frame(RX_ID, &[0x03, 0x62, 0xF1, 0x90]));
         let mut channel = channel(mock);
         assert_eq!(
             channel.receive_payload(Duration::from_secs(1)).unwrap(),
@@ -409,7 +412,8 @@ mod tests {
             RX_ID,
             &[0x10, 0x08, 0x62, 0xF1, 0x90, 0x12, 0x34, 0x56],
         ));
-        mock.incoming.push_back(can_frame(RX_ID, &[0x21, 0x78, 0x9A]));
+        mock.incoming
+            .push_back(can_frame(RX_ID, &[0x21, 0x78, 0x9A]));
         let mut channel = channel(mock);
         assert_eq!(
             channel.receive_payload(Duration::from_secs(1)).unwrap(),

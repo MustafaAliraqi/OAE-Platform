@@ -421,7 +421,8 @@ impl<C: UdsChannel> UdsClient<C> {
                     return Err(UdsError::UnexpectedSessionEcho {
                         expected: *session & 0x7F,
                         actual: actual & 0x7F,
-                    }.into());
+                    }
+                    .into());
                 }
                 if payload.len() < 5 {
                     return Err(UdsError::MalformedSessionTiming.into());
