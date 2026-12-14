@@ -696,7 +696,6 @@ mod transaction_tests {
         assert_eq!(client.channel().sent, vec![vec![0x3E, 0x80]]);
     }
 
-
     #[test]
     fn suppresses_diagnostic_session_control_positive_response_when_bit_is_set() {
         let mut client = client(&[]);
