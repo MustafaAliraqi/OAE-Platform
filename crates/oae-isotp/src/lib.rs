@@ -455,7 +455,7 @@ mod reassembly_tests {
 
 /// Deterministic transmit-side Classical CAN ISO-TP flow-control state machine.
 /// The caller supplies monotonic logical time; this type performs no I/O.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum IsoTpTxError {
     #[error("an ISO-TP transmission is already active")]
     Busy,
