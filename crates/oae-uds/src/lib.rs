@@ -32,6 +32,12 @@ pub enum UdsResponse {
 pub enum UdsError {
     #[error("empty UDS payload")]
     EmptyPayload,
+    #[error("malformed request payload for service 0x{service:02X}")]
+    MalformedRequest { service: u8 },
+    #[error("unsupported UDS request service 0x{service:02X}")]
+    UnsupportedService { service: u8 },
+    #[error("invalid TesterPresent subfunction 0x{value:02X}")]
+    InvalidTesterPresentSubFunction { value: u8 },
     #[error("malformed negative response")]
     MalformedNegativeResponse,
     #[error("unexpected positive response service: expected 0x{expected:02X}, got 0x{actual:02X}")]
@@ -59,6 +65,45 @@ pub enum UdsError {
 }
 
 impl UdsRequest {
+    /// Decode the implemented request subset from a complete UDS payload.
+    pub fn decode(bytes: &[u8]) -> Result<Self, UdsError> {
+        let Some(&service) = bytes.first() else {
+            return Err(UdsError::EmptyPayload);
+        };
+        match service {
+            0x10 if bytes.len() == 2 => Ok(Self::DiagnosticSessionControl {
+                session: bytes[1],
+            }),
+            0x10 => Err(UdsError::MalformedRequest { service }),
+            0x22 if bytes.len() == 3 => Ok(Self::ReadDataByIdentifier {
+                did: u16::from_be_bytes([bytes[1], bytes[2]]),
+            }),
+            0x22 => Err(UdsError::MalformedRequest { service }),
+            0x19 if bytes.len() == 2 => Err(UdsError::MissingDtcStatusMask {
+                sub_function: bytes[1],
+            }),
+            0x19 if bytes.len() == 3 => {
+                let request = Self::ReadDtcInformation {
+                    sub_function: bytes[1],
+                    status_mask: Some(bytes[2]),
+                };
+                request.encode()?;
+                Ok(request)
+            }
+            0x19 => Err(UdsError::MalformedRequest { service }),
+            0x3E if bytes.len() == 2 && bytes[1] & 0x7F == 0 => {
+                Ok(Self::TesterPresent {
+                    suppress_positive_response: bytes[1] & 0x80 != 0,
+                })
+            }
+            0x3E if bytes.len() == 2 => {
+                Err(UdsError::InvalidTesterPresentSubFunction { value: bytes[1] })
+            }
+            0x3E => Err(UdsError::MalformedRequest { service }),
+            _ => Err(UdsError::UnsupportedService { service }),
+        }
+    }
+
     pub fn encode(&self) -> Result<Vec<u8>, UdsError> {
         match self {
             Self::DiagnosticSessionControl { session } => Ok(vec![0x10, *session]),
@@ -103,6 +148,21 @@ impl UdsRequest {
 }
 
 impl UdsResponse {
+    pub fn encode(&self) -> Vec<u8> {
+        match self {
+            Self::Positive { service, payload } => {
+                let mut bytes = Vec::with_capacity(payload.len() + 1);
+                bytes.push(*service);
+                bytes.extend_from_slice(payload);
+                bytes
+            }
+            Self::Negative {
+                request_service,
+                code,
+            } => vec![0x7F, *request_service, *code],
+        }
+    }
+
     pub fn decode(bytes: &[u8]) -> Result<Self, UdsError> {
         let Some(&service) = bytes.first() else {
             return Err(UdsError::EmptyPayload);
@@ -146,6 +206,64 @@ impl UdsResponse {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+
+    #[test]
+    fn decodes_the_implemented_request_subset() {
+        assert_eq!(
+            UdsRequest::decode(&[0x22, 0xF1, 0x90]),
+            Ok(UdsRequest::ReadDataByIdentifier { did: 0xF190 })
+        );
+        assert_eq!(
+            UdsRequest::decode(&[0x19, 0x02, 0x08]),
+            Ok(UdsRequest::ReadDtcInformation {
+                sub_function: 0x02,
+                status_mask: Some(0x08),
+            })
+        );
+        assert_eq!(
+            UdsRequest::decode(&[0x3E, 0x80]),
+            Ok(UdsRequest::TesterPresent {
+                suppress_positive_response: true,
+            })
+        );
+    }
+
+    #[test]
+    fn rejects_malformed_and_unsupported_request_payloads() {
+        assert_eq!(
+            UdsRequest::decode(&[0x22, 0xF1]),
+            Err(UdsError::MalformedRequest { service: 0x22 })
+        );
+        assert_eq!(
+            UdsRequest::decode(&[0x99, 0x00]),
+            Err(UdsError::UnsupportedService { service: 0x99 })
+        );
+        assert_eq!(
+            UdsRequest::decode(&[0x3E, 0x01]),
+            Err(UdsError::InvalidTesterPresentSubFunction { value: 0x01 })
+        );
+    }
+
+    #[test]
+    fn encodes_positive_and_negative_responses() {
+        assert_eq!(
+            UdsResponse::Positive {
+                service: 0x62,
+                payload: vec![0xF1, 0x90],
+            }
+            .encode(),
+            vec![0x62, 0xF1, 0x90]
+        );
+        assert_eq!(
+            UdsResponse::Negative {
+                request_service: 0x22,
+                code: 0x31,
+            }
+            .encode(),
+            vec![0x7F, 0x22, 0x31]
+        );
+    }
 
     #[test]
     fn encodes_read_did() {
