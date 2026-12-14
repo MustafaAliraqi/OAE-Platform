@@ -33,7 +33,7 @@ A capability must be labelled independently for each operation. For example, rea
 | Firmware | Intel HEX parser and contiguous binary diff | No S-record, sparse image workspace, cryptographic integrity/signature, A2L/calibration model or ECU-specific memory layout |
 | Vehicle DB | JSON profile schema and evidence-level validation | No persistent database, migrations, signing, trusted provenance, review service or real OEM/vehicle data set |
 | Plugins | Manifest schema, SemVer and basic permission validation | No runtime, sandbox, capability enforcement, signature verification, distribution or compatibility negotiation |
-| Simulator | Minimal deterministic virtual ECU plus separate deterministic virtual CAN bus | Virtual ECU is not yet wired end-to-end through the virtual bus and ISO-TP; no OEM behavior |
+| Simulator | Synthetic VirtualEcuNode over UdsChannel; VirtualCanNetwork provides CanChannel; end-to-end test covers UDS -> ISO-TP -> virtual CAN -> ECU and multi-frame VIN response | Synthetic fixture only; no OEM behavior, arbitration/electrical simulation or hardware qualification |
 | CLI | About, simulator, safety check, profile/manifest validation, HEX inspection and binary diff | No workshop workflow, device discovery, scan/report, logs or UI |
 | Safety | Default-deny decision prerequisites | Boolean assertions are not sensor evidence; no voltage monitor, verified backup service, signed authorization or recovery validation |
 
@@ -216,3 +216,10 @@ This remains a small subset: there is no complete J1979 PID length/formula catal
 A new oae-diagnostic crate now implements IsoTpCanChannel over the existing CanChannel contract and implements UdsChannel for that adapter. It sends Single/First/Consecutive Frames, waits for Flow Control, honors the receiver block size and STmin, handles WAIT/OVERFLOW and N_Bs, and receives Single/Multi-Frame responses with automatic Flow Control and N_Cr handling. A mock-channel integration test exercises UdsClient -> ISO-TP -> CAN-frame send/receive and DID echo correlation.
 
 The adapter is synchronous, Classical CAN only, and normal-addressing only. Its receive Flow Control currently advertises block size zero and STmin zero. It does not implement CAN FD ISO-TP, normal-fixed/extended/mixed addressing, cancellation, multiple concurrent channels, physical hardware discovery, or a VCI driver. The mock test proves software behavior against a scripted channel, not hardware or vehicle compatibility.
+
+
+## Follow-up audit: virtual network and ECU endpoint
+
+VirtualCanNetwork now exposes VirtualCanBus endpoints through VirtualCanChannel, an implementation of the existing CanChannel contract. VirtualEcuNode decodes the implemented UDS request subset and returns encoded positive/negative responses over UdsChannel. The oae-diagnostic integration test connects tester and ECU endpoints through the virtual bus, sends a UDS ReadDataByIdentifier request, receives a multi-frame VIN response through ISO-TP and validates the DID echo.
+
+This test establishes a software integration path only. VirtualCanBus does not model physical arbitration, bus load, ACK/error frames, electrical faults or controller behavior. VirtualEcuNode is a synthetic fixture, not an OEM ECU model. No physical VCI or vehicle compatibility is implied.

@@ -20,7 +20,7 @@
       oae-core/       Shared domain types, capabilities, and safety decisions
       oae-can/        CAN frame model and validation
       oae-transport/  Hardware-independent VCI adapter contracts
-      oae-virtual-can/ Deterministic in-memory CAN bus and fault injection
+      oae-virtual-can/ Deterministic in-memory CAN bus, fault injection and CanChannel adapter
       oae-isotp/      Classical CAN ISO-TP frame primitives and reassembly
       oae-uds/        UDS codecs and P2/P2* transaction manager (ISO 14229)
       oae-diagnostic/ Classical CAN ISO-TP adapter over CanChannel, integrated with UDS
@@ -33,9 +33,9 @@
 
 ## Current implementation boundary
 
-The workspace includes shared domain types, CAN frame validation, hardware-independent adapter traits, a deterministic in-memory CAN bus with identifier filters, bounded endpoint queues and one-shot drop/duplicate fault injection, Classical CAN ISO-TP parsing/segmentation/reassembly, UDS request/response codecs and a P2/P2* transaction manager, OBD-II request and common PID/DTC decoders, including supported-PID bitmap parsing, read-only Intel HEX parsing and binary comparison, evidence-backed profile validation, plugin manifest validation, a minimal virtual ECU and a CLI.
+The workspace includes shared domain types, CAN frame validation, hardware-independent adapter traits, a deterministic in-memory CAN bus with identifier filters, bounded endpoint queues, one-shot drop/duplicate fault injection and a CanChannel wrapper, Classical CAN ISO-TP parsing/segmentation/reassembly, UDS request/response codecs and a P2/P2* transaction manager, OBD-II request and common PID/DTC decoders, including supported-PID bitmap parsing, read-only Intel HEX parsing and binary comparison, evidence-backed profile validation, plugin manifest validation, a minimal virtual ECU and a CLI.
 
-The virtual CAN bus uses logical ticks only. It does not simulate bit timing, arbitration, bus-off, physical errors or electrical behavior. ISO-TP now has a caller-driven transmit state machine for Flow Control, block size, STmin, WAIT/OVERFLOW and N_Bs checks, plus receive-side reassembly. It is not yet an integrated bidirectional session: receive-side N_Cr timing, automatic flow-control transmission, cancellation, addressing modes and physical transport integration remain incomplete. UDS now provides a caller-channel transaction manager with P2/P2* response timing, NRC 0x78 continuation, bounded pending responses and basic DID/session/subfunction echo checks. It does not provide S3 keep-alive scheduling, an integrated ISO-TP/CAN channel, complete service codecs or OEM-specific behavior. Plugin manifests are validated, but plugin loading and sandbox enforcement are not implemented. No physical VCI driver or physical ECU programming workflow exists.
+VirtualCanNetwork exposes the in-memory bus through CanChannel endpoints. Its logical ticks are not physical time, and the bus does not simulate arbitration, bus-off, electrical faults or controller behavior. The oae-diagnostic crate adapts a supplied CanChannel to Classical CAN normal-addressing ISO-TP, including Flow Control, block size, STmin, N_Bs, N_Cr and automatic receive Flow Control. UdsClient provides P2/P2* and NRC 0x78 handling. VirtualEcuNode can serve one decoded UDS request over a UdsChannel; an integration test exercises the full software path through VirtualCanNetwork and a multi-frame VIN response. These are software tests, not hardware or vehicle qualification. Remaining gaps include CAN FD/extended addressing, cancellation, async/multi-ECU sessions, S3 keep-alive scheduling, broad service codecs, OEM data and physical VCI drivers. Plugin manifests are validated, but plugin loading and sandbox enforcement are not implemented. No physical VCI driver or physical ECU programming workflow exists.
 
 The CLI validates vehicle profiles and plugin manifests, inspects Intel HEX files, compares binary files, shows policy prerequisites and exercises a virtual ECU. Simulator success is not evidence of hardware or vehicle compatibility.
 
