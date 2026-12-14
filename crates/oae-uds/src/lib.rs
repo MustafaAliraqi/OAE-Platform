@@ -48,35 +48,29 @@ impl UdsRequest {
     pub fn encode(&self) -> Result<Vec<u8>, UdsError> {
         match self {
             Self::DiagnosticSessionControl { session } => Ok(vec![0x10, *session]),
-            Self::ReadDataByIdentifier { did } => {
-                Ok(vec![0x22, (did >> 8) as u8, *did as u8])
-            }
+            Self::ReadDataByIdentifier { did } => Ok(vec![0x22, (did >> 8) as u8, *did as u8])
             Self::ReadDtcInformation {
                 sub_function,
                 status_mask,
-            } => {
-                match (*sub_function, status_mask) {
-                    (0x01 | 0x02, Some(mask)) => Ok(vec![0x19, *sub_function, *mask]),
-                    (0x01 | 0x02, None) => Err(UdsError::MissingDtcStatusMask {
-                        sub_function: *sub_function,
-                    }),
-                    _ => Err(UdsError::UnsupportedDtcSubFunction {
-                        sub_function: *sub_function,
-                    }),
-                }
-            }
+            } => match (*sub_function, status_mask) {
+                (0x01 | 0x02, Some(mask)) => Ok(vec![0x19, *sub_function, *mask]),
+                (0x01 | 0x02, None) => Err(UdsError::MissingDtcStatusMask {
+                    sub_function: *sub_function,
+                }),
+                _ => Err(UdsError::UnsupportedDtcSubFunction {
+                    sub_function: *sub_function,
+                }),
+            },
             Self::TesterPresent {
                 suppress_positive_response,
-            } => {
-                Ok(vec![
-                    0x3E,
-                    if *suppress_positive_response {
-                        0x80
-                    } else {
-                        0x00
-                    },
-                ])
-            }
+            } => Ok(vec![
+                0x3E,
+                if *suppress_positive_response {
+                    0x80
+                } else {
+                    0x00
+                },
+            ]),
         }
     }
 
@@ -142,7 +136,9 @@ mod tests {
     #[test]
     fn encodes_read_did() {
         assert_eq!(
-            UdsRequest::ReadDataByIdentifier { did: 0xF190 }.encode().unwrap(),
+            UdsRequest::ReadDataByIdentifier { did: 0xF190 }
+                .encode()
+                .unwrap(),
             vec![0x22, 0xF1, 0x90]
         );
     }
