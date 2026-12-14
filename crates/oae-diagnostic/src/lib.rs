@@ -143,10 +143,10 @@ impl<C: CanChannel> IsoTpCanChannel<C> {
                 return Ok(None);
             };
 
-            frame.validate()?;
             if frame.id != self.rx_id {
                 continue;
             }
+            frame.validate()?;
             if frame.format != self.format {
                 return Err(IsoTpCanError::CanFormatMismatch);
             }
@@ -372,10 +372,11 @@ mod tests {
         mock.incoming.push_back(can_frame(RX_ID, &[0x30, 0x00, 0x00]));
         let mut channel = channel(mock);
         channel.send_payload(&(0..30).collect::<Vec<u8>>()).unwrap();
-        assert_eq!(channel.channel().sent.len(), 4);
+        assert_eq!(channel.channel().sent.len(), 5);
         assert_eq!(channel.channel().sent[1].data[0], 0x21);
         assert_eq!(channel.channel().sent[2].data[0], 0x22);
         assert_eq!(channel.channel().sent[3].data[0], 0x23);
+        assert_eq!(channel.channel().sent[4].data[0], 0x24);
     }
 
     #[test]
