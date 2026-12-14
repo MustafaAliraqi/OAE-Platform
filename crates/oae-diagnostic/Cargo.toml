@@ -14,3 +14,4 @@ thiserror.workspace = true
 
 [dev-dependencies]
 oae-virtual-can = { path = "../oae-virtual-can" }
+oae-simulator = { path = "../oae-simulator" }

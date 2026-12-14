@@ -289,6 +289,7 @@ mod tests {
     use oae_transport::TransportError;
     use oae_uds::{UdsClient, UdsRequest, UdsResponse, UdsTiming};
     use oae_virtual_can::VirtualCanNetwork;
+    use oae_simulator::VirtualEcuNode;
     use std::collections::VecDeque;
 
     const TX_ID: u32 = 0x7E0;
@@ -432,7 +433,7 @@ mod tests {
         let tester_can = network.connect(None).unwrap();
         let ecu_can = network.connect(None).unwrap();
 
-        let mut ecu_channel = IsoTpCanChannel::new(
+        let ecu_channel = IsoTpCanChannel::new(
             ecu_can,
             RX_ID,
             TX_ID,
@@ -442,16 +443,9 @@ mod tests {
             2,
         )
         .unwrap();
-
         let ecu = std::thread::spawn(move || {
-            let request = ecu_channel
-                .receive_payload(Duration::from_secs(2))
-                .unwrap()
-                .unwrap();
-            assert_eq!(request, vec![0x22, 0xF1, 0x90]);
-
-            let response = [vec![0x62, 0xF1, 0x90], b"1HGCM82633A004352".to_vec()].concat();
-            ecu_channel.send_payload(&response).unwrap();
+            let mut node = VirtualEcuNode::new(ecu_channel);
+            assert!(node.serve_once(Duration::from_secs(2)).unwrap());
         });
 
         let tester_channel = IsoTpCanChannel::new(
@@ -478,7 +472,7 @@ mod tests {
             response,
             Some(UdsResponse::Positive {
                 service: 0x62,
-                payload: [vec![0xF1, 0x90], b"1HGCM82633A004352".to_vec(),].concat(),
+                payload: [vec![0xF1, 0x90], b"1HGCM82633A004352".to_vec()].concat(),
             })
         );
     }
