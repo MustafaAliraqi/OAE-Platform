@@ -8,7 +8,7 @@ OAE uses a layered, capability-driven architecture. The initial workspace is lib
 2. Vehicle domain: vehicle/ECU identities, variants, topology and evidence-backed profiles.
 3. Domain engines: diagnostics, programming orchestration, calibration and firmware analysis.
 4. Protocol: UDS, OBD-II, KWP2000, J1939, DoIP and OEM-specific behavior.
-5. Transport: ISO-TP, CAN/CAN FD, K-Line and Ethernet.
+5. Transport: Classical CAN ISO-TP session adapter, CAN/CAN FD, K-Line and Ethernet.
 6. Hardware abstraction: J2534, SocketCAN, vendor SDK adapters, serial and network interfaces.
 7. Physical hardware: VCI adapters, bench interfaces, vehicle networks and ECUs.
 
@@ -43,4 +43,4 @@ Vehicle Profile -> ECU Profile -> Required Capabilities -> Adapter Selection -> 
 - A schema validator is not a signature verifier; a permission declaration is not runtime enforcement.
 
 ## Current implementation boundary
-The workspace currently includes shared domain types, CAN frame validation, adapter traits, Classical CAN ISO-TP parsing/segmentation/reassembly and STmin decoding, basic UDS and OBD-II codecs, read-only Intel HEX parsing, binary diffing, evidence-backed profile validation, plugin manifest validation, a minimal virtual ECU and a CLI. It does not yet include a physical CAN socket, J2534 DLL loader, timed ISO-TP session, UDS transaction manager, plugin runtime/sandbox, OEM profile repository, desktop UI, A2L parser or physical programming.
+The workspace currently includes shared domain types, CAN frame validation, adapter traits, a Classical CAN normal-addressing ISO-TP adapter over CanChannel with N_Bs/N_Cr and Flow Control, a UDS P2/P2* transaction manager, a synthetic VirtualEcuNode, a VirtualCanNetwork CanChannel implementation, OBD-II primitives, read-only Intel HEX parsing, binary diffing, stronger evidence/profile validation, plugin manifest validation and a CLI. It still does not include a physical CAN socket, J2534 DLL loader, CAN FD ISO-TP, extended ISO-TP addressing, cancellation, S3 session scheduler, plugin runtime/sandbox, OEM profile repository, desktop UI, A2L parser or physical programming.

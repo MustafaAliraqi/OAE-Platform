@@ -14,7 +14,7 @@ Use Semantic Versioning for public crates and plugin API contracts. During the e
 
 Pushing a version tag matching `v*.*.*` starts the release workflow. It builds the CLI on Linux, Windows and macOS, collects the executables, generates SHA-256 checksums and publishes a GitHub Release with generated notes.
 
-The publish job intentionally fails unless the repository contains a non-empty root `LICENSE` file and Cargo metadata no longer says `UNLICENSED`. This is a hard gate, not a suggestion: the project owner's actual license must be committed before distributing release artifacts.
+The repository now contains an MIT `LICENSE` and matching Cargo workspace metadata for original project code. The release workflow still checks that a root license exists and that Cargo metadata is not `UNLICENSED`. This does not grant rights to third-party dependencies, OEM standards/data, firmware or vendor SDKs.
 
 ## Release gates
 

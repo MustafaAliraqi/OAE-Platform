@@ -29,7 +29,7 @@ Every claim must carry provenance. Suggested evidence states:
 - vehicle_tested
 - oem_validated
 
-Evidence states apply per operation, not to the vehicle as a whole. A vehicle may be vehicle-tested for DTC reading but untested for programming. Higher evidence levels require test dates and methods; vehicle-specific claims should record the exact vehicle variant and ECU identifiers.
+Evidence states apply per operation, not to the vehicle as a whole. A vehicle may be vehicle-tested for DTC reading but untested for programming. Dates are validated as real YYYY-MM-DD calendar dates. Reviewed claims require reviewer and review date; simulated claims require simulator identity, code commit, date and method; hardware/vehicle claims require adapter, test method, date and exact ECU/vehicle identifiers. Evidence IDs and protocol declarations must be unique within their relevant profile scope. These fields validate structure and provenance completeness; they do not authenticate the source or independently prove the claim.
 
 ## Plugin manifest
 

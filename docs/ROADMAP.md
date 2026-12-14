@@ -12,7 +12,7 @@ A phase is complete only when its acceptance tests pass and the supported scope 
 - [x] Deterministic virtual ECU
 - [x] CLI smoke commands
 - [x] Cross-platform CI workflow
-- [ ] Confirm and commit the project owner's selected license
+- [x] Select and commit MIT for original project code
 - [ ] Publish dependency license inventory and SBOM
 
 ## Phase 1 — CAN and adapter contracts
@@ -21,8 +21,9 @@ A phase is complete only when its acceptance tests pass and the supported scope 
 - [x] Hardware-independent CAN adapter and channel contracts
 - [x] Classical CAN ISO-TP frame parsing and segmentation primitives
 - [x] Classical CAN ISO-TP receive reassembly with sequence validation and reset
-- [ ] ISO-TP transmit session with block-size / STmin flow-control scheduling and timeout handling
-- [ ] Virtual CAN bus with deterministic timing and fault injection
+- [x] Classical CAN normal-addressing ISO-TP transmit/receive adapter with block-size, STmin, N_Bs/N_Cr and Flow Control
+- [ ] CAN FD / extended addressing / cancellable async ISO-TP sessions
+- [x] Virtual CAN bus with logical ordering, bounded queues, filters and fault injection (not physical timing/arbitration)
 - [ ] SocketCAN adapter (Linux)
 - [ ] J2534 adapter (Windows, dynamically loaded vendor DLL)
 - [ ] Device discovery and adapter capability conformance tests
@@ -33,9 +34,10 @@ A phase is complete only when its acceptance tests pass and the supported scope 
 - [x] Correlate Mode 01 OBD responses with the requested PID
 - [x] OBD-II mode request primitives
 - [x] Common OBD-II PID decoders and standardized DTC decoding
-- [ ] UDS P2/P2* timing, session keep-alive and cancellation
-- [ ] Full ISO-TP session integration with UDS
-- [ ] Expanded OBD-II PID catalogue, readiness and Mode 06/09 decoders
+- [x] UDS P2/P2* transaction timing, NRC 0x78 continuation and response correlation
+- [ ] S3 session keep-alive, cancellation and multi-request serialization
+- [x] Classical CAN ISO-TP integration with UDS over CanChannel
+- [ ] Complete OBD-II PID catalogue, live supported-PID discovery, readiness and Mode 06/09 decoders
 - [ ] Multi-ECU response arbitration and diagnostic session recording/replay
 - [ ] DTC metadata and manufacturer-specific definitions with provenance
 - [ ] DID codecs and versioned data dictionaries

@@ -28,4 +28,4 @@ Vendor SDKs must not be copied into the repository unless redistribution is perm
 
 ## Current status
 
-No physical adapter driver is implemented in the initial foundation. The simulator is not evidence of hardware compatibility.
+No physical adapter driver is implemented. The oae-diagnostic crate adapts an existing CanChannel to Classical CAN ISO-TP and UDS; it does not discover, open or drive a physical VCI. The simulator and mock-channel tests are not evidence of hardware compatibility.

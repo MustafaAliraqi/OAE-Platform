@@ -7,3 +7,4 @@ license.workspace = true
 
 [dependencies]
 oae-uds = { path = "../oae-uds" }
+thiserror.workspace = true

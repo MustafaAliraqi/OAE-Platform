@@ -7,8 +7,12 @@
 //! thread scheduling, or operating-system timing is involved.
 
 use std::collections::VecDeque;
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, Instant};
 
 use oae_can::{CanFrame, CanFrameError};
+use oae_transport::{CanChannel, TransportError};
 use thiserror::Error;
 
 /// A CAN identifier filter. A frame matches when (frame.id & mask) == (id & mask).
@@ -51,6 +55,8 @@ pub enum VirtualBusError {
     InvalidEndpoint(usize),
     #[error(transparent)]
     InvalidFrame(#[from] CanFrameError),
+    #[error("endpoint {endpoint} receive queue is full (capacity {capacity})")]
+    QueueFull { endpoint: usize, capacity: usize },
 }
 
 #[derive(Debug, Default)]
@@ -63,16 +69,41 @@ struct Endpoint {
 ///
 /// Endpoints receive matching frames from all other endpoints. The sender
 /// does not receive its own transmission.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct VirtualCanBus {
     endpoints: Vec<Endpoint>,
     next_tick: u64,
     fault: FaultInjection,
+    queue_capacity: usize,
+}
+
+impl Default for VirtualCanBus {
+    fn default() -> Self {
+        Self {
+            endpoints: Vec::new(),
+            next_tick: 0,
+            fault: FaultInjection::None,
+            queue_capacity: 1024,
+        }
+    }
 }
 
 impl VirtualCanBus {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Create a bus with a fixed per-endpoint receive queue capacity.
+    /// Capacity zero intentionally prevents all successful deliveries.
+    pub fn with_queue_capacity(queue_capacity: usize) -> Self {
+        Self {
+            queue_capacity,
+            ..Self::default()
+        }
+    }
+
+    pub fn queue_capacity(&self) -> usize {
+        self.queue_capacity
     }
 
     /// Register an endpoint. None accepts every CAN identifier.
@@ -98,8 +129,9 @@ impl VirtualCanBus {
         }
         frame.validate()?;
 
-        let fault = std::mem::take(&mut self.fault);
+        let fault = self.fault;
         if fault == FaultInjection::DropNext {
+            self.fault = FaultInjection::None;
             return Ok(0);
         }
 
@@ -108,6 +140,21 @@ impl VirtualCanBus {
         } else {
             1
         };
+        for (index, endpoint) in self.endpoints.iter().enumerate() {
+            if index != sender
+                && endpoint
+                    .filter
+                    .map_or(true, |filter| filter.matches(&frame))
+                && endpoint.inbox.len().saturating_add(copies) > self.queue_capacity
+            {
+                return Err(VirtualBusError::QueueFull {
+                    endpoint: index,
+                    capacity: self.queue_capacity,
+                });
+            }
+        }
+
+        self.fault = FaultInjection::None;
         let mut delivered = 0;
 
         for _ in 0..copies {
@@ -150,6 +197,98 @@ impl VirtualCanBus {
 
     pub fn endpoint_count(&self) -> usize {
         self.endpoints.len()
+    }
+}
+
+/// Shared virtual CAN network. Each connected channel owns one bus endpoint.
+#[derive(Debug, Clone)]
+pub struct VirtualCanNetwork {
+    bus: Arc<Mutex<VirtualCanBus>>,
+}
+
+impl Default for VirtualCanNetwork {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl VirtualCanNetwork {
+    pub fn new() -> Self {
+        Self::with_queue_capacity(1024)
+    }
+
+    pub fn with_queue_capacity(queue_capacity: usize) -> Self {
+        Self {
+            bus: Arc::new(Mutex::new(VirtualCanBus::with_queue_capacity(
+                queue_capacity,
+            ))),
+        }
+    }
+
+    pub fn connect(&self, filter: Option<CanFilter>) -> Result<VirtualCanChannel, TransportError> {
+        let endpoint = self
+            .bus
+            .lock()
+            .map_err(|_| TransportError::Adapter("virtual CAN bus lock poisoned".into()))?
+            .register_endpoint(filter);
+        Ok(VirtualCanChannel {
+            bus: Arc::clone(&self.bus),
+            endpoint,
+            closed: false,
+        })
+    }
+}
+
+/// CanChannel implementation backed by the in-memory VirtualCanBus.
+pub struct VirtualCanChannel {
+    bus: Arc<Mutex<VirtualCanBus>>,
+    endpoint: usize,
+    closed: bool,
+}
+
+impl CanChannel for VirtualCanChannel {
+    fn send(&mut self, frame: &CanFrame) -> Result<(), TransportError> {
+        if self.closed {
+            return Err(TransportError::NotConnected);
+        }
+        self.bus
+            .lock()
+            .map_err(|_| TransportError::Adapter("virtual CAN bus lock poisoned".into()))?
+            .send(self.endpoint, frame.clone())
+            .map_err(|error| TransportError::Adapter(error.to_string()))?;
+        Ok(())
+    }
+
+    fn receive(&mut self, timeout: Duration) -> Result<Option<CanFrame>, TransportError> {
+        if self.closed {
+            return Err(TransportError::NotConnected);
+        }
+        let deadline = Instant::now().checked_add(timeout).ok_or_else(|| {
+            TransportError::InvalidConfiguration("receive timeout is too large".into())
+        })?;
+
+        loop {
+            let received = self
+                .bus
+                .lock()
+                .map_err(|_| TransportError::Adapter("virtual CAN bus lock poisoned".into()))?
+                .receive(self.endpoint)
+                .map_err(|error| TransportError::Adapter(error.to_string()))?;
+            if let Some(packet) = received {
+                return Ok(Some(packet.frame));
+            }
+
+            let now = Instant::now();
+            if now >= deadline {
+                return Ok(None);
+            }
+            thread::sleep(Duration::from_millis(1).min(deadline.saturating_duration_since(now)));
+        }
+    }
+
+    fn close(&mut self) -> Result<(), TransportError> {
+        self.closed = true;
+        Ok(())
     }
 }
 
@@ -220,6 +359,68 @@ mod tests {
             Err(VirtualBusError::InvalidFrame(_))
         ));
         assert_eq!(bus.receive(99), Err(VirtualBusError::InvalidEndpoint(99)));
+    }
+
+    #[test]
+    fn bounded_queue_rejects_overflow_without_partial_delivery() {
+        let mut bus = VirtualCanBus::with_queue_capacity(1);
+        let sender = bus.register_endpoint(None);
+        let first = bus.register_endpoint(None);
+        let second = bus.register_endpoint(None);
+
+        assert_eq!(bus.send(sender, frame(0x123)).unwrap(), 2);
+        assert_eq!(
+            bus.send(sender, frame(0x124)),
+            Err(VirtualBusError::QueueFull {
+                endpoint: first,
+                capacity: 1,
+            })
+        );
+        assert_eq!(bus.pending(first).unwrap(), 1);
+        assert_eq!(bus.pending(second).unwrap(), 1);
+        assert_eq!(bus.receive(first).unwrap().unwrap().frame.id, 0x123);
+    }
+
+    #[test]
+    fn duplicate_fault_is_preserved_when_queue_capacity_rejects_send() {
+        let mut bus = VirtualCanBus::with_queue_capacity(2);
+        let sender = bus.register_endpoint(None);
+        let receiver = bus.register_endpoint(None);
+        bus.send(sender, frame(0x123)).unwrap();
+        bus.inject_once(FaultInjection::DuplicateNext);
+        assert!(matches!(
+            bus.send(sender, frame(0x124)),
+            Err(VirtualBusError::QueueFull { .. })
+        ));
+        bus.receive(receiver).unwrap();
+        assert_eq!(bus.send(sender, frame(0x124)).unwrap(), 2);
+        assert_eq!(bus.pending(receiver).unwrap(), 2);
+    }
+
+    #[test]
+    fn virtual_channels_implement_can_channel_and_route_frames() {
+        let network = VirtualCanNetwork::new();
+        let mut sender = network.connect(None).unwrap();
+        let mut receiver = network.connect(Some(CanFilter::new(0x7E8, 0x7F8))).unwrap();
+        let outgoing = frame(0x7E8);
+
+        sender.send(&outgoing).unwrap();
+        assert_eq!(
+            receiver.receive(Duration::from_millis(10)).unwrap(),
+            Some(outgoing)
+        );
+    }
+
+    #[test]
+    fn virtual_channel_receive_obeys_timeout_and_close_state() {
+        let network = VirtualCanNetwork::new();
+        let mut channel = network.connect(None).unwrap();
+        assert_eq!(channel.receive(Duration::from_millis(2)).unwrap(), None);
+        channel.close().unwrap();
+        assert!(matches!(
+            channel.receive(Duration::from_millis(1)),
+            Err(TransportError::NotConnected)
+        ));
     }
 
     #[test]

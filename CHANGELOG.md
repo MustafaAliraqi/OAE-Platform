@@ -13,6 +13,13 @@ All notable changes to OAE Platform will be documented here.
 - ISO-TP STmin decoding for millisecond and microsecond encodings with reserved-value rejection.
 - Request-aware OBD-II PID response correlation.
 - UDS ReadDTCInformation request validation for supported subfunctions 0x01 and 0x02.
+- UDS transaction manager over a pluggable complete-payload channel, including P2/P2* timeouts, NRC 0x78 continuation, bounded pending responses, response echo checks and session timing negotiation.
+- Bounded virtual CAN endpoint queues with atomic overflow rejection.
+- OBD-II supported-PID bitmap decoding and strict input-length checks for the implemented standard PID decoders.
+- Classical CAN ISO-TP adapter over CanChannel, integrated with UdsClient; includes N_Bs/N_Cr, Flow Control, block-size and STmin handling.
+- VirtualCanNetwork and VirtualCanChannel implementing CanChannel, plus VirtualEcuNode and UDS request decoding/response encoding.
+- End-to-end integration test across UdsClient, ISO-TP, virtual CAN and the synthetic virtual ECU, including a multi-frame VIN-shaped payload response.
+- Vehicle profile validation for duplicate evidence/protocol IDs, real calendar dates, review metadata and simulator/code-commit provenance; replace the simulator's example VIN with an explicitly synthetic zero-filled payload.
 - Intel HEX control-record address validation.
 - Configuration-change safety prerequisites for verified backup and recovery.
 - Detailed implementation audit, missing-data acquisition plan, standards register and provenance requirements.
@@ -23,10 +30,13 @@ All notable changes to OAE Platform will be documented here.
 - CI formatting failure in the ISO-TP reassembly implementation.
 - Release artifact filename collision between Linux and macOS executables.
 - Release workflow previously skipped explicit test/lint quality checks before packaging.
+- Reject zero-length Classical CAN ISO-TP single frames and empty outbound payloads.
+- Enforce the ISO-TP receive deadline even when an adapter returns a frame after its requested timeout.
+- Prevent the ISO-TP Flow Control WAIT counter from saturating at its maximum 8-bit value.
 
 ### Not yet implemented
 - Physical VCI drivers and real hardware validation.
-- Integrated bidirectional ISO-TP session orchestration, receive-side N_Cr timeout and physical transport scheduling; UDS P2/P2* timing and transaction workflows.
+- Physical transport scheduling and hardware adapters; UDS S3 keep-alive and full service-specific workflows.
 - Complete OBD-II coverage and OEM diagnostic profiles.
 - Sandboxed plugin runtime.
 - Desktop UI and production packaging.

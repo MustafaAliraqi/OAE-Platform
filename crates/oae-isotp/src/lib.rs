@@ -33,6 +33,8 @@ pub enum IsoTpFrame {
 pub enum IsoTpError {
     #[error("empty CAN payload")]
     EmptyFrame,
+    #[error("ISO-TP payload must not be empty")]
+    EmptyPayload,
     #[error("classical CAN frame must contain at most 8 bytes")]
     FrameTooLarge,
     #[error("single-frame length is invalid")]
@@ -58,7 +60,7 @@ pub fn decode_frame(data: &[u8]) -> Result<IsoTpFrame, IsoTpError> {
     match data[0] >> 4 {
         0x0 => {
             let length = (data[0] & 0x0F) as usize;
-            if length > 7 || data.len() < length + 1 {
+            if length == 0 || length > 7 || data.len() < length + 1 {
                 return Err(IsoTpError::InvalidSingleFrameLength);
             }
             Ok(IsoTpFrame::Single {
@@ -104,6 +106,9 @@ pub fn decode_frame(data: &[u8]) -> Result<IsoTpFrame, IsoTpError> {
 /// Split a payload into Classical CAN ISO-TP frames. This does not transmit
 /// frames or enforce receiver flow control; a session layer must do that.
 pub fn segment_classic(payload: &[u8]) -> Result<Vec<Vec<u8>>, IsoTpError> {
+    if payload.is_empty() {
+        return Err(IsoTpError::EmptyPayload);
+    }
     if payload.len() <= 7 {
         let mut frame = Vec::with_capacity(payload.len() + 1);
         frame.push(payload.len() as u8);
@@ -185,6 +190,15 @@ mod tests {
                 payload: payload[6..13].to_vec()
             }
         );
+    }
+
+    #[test]
+    fn rejects_zero_length_classical_single_frames_and_payloads() {
+        assert_eq!(
+            decode_frame(&[0x00]),
+            Err(IsoTpError::InvalidSingleFrameLength)
+        );
+        assert_eq!(segment_classic(&[]), Err(IsoTpError::EmptyPayload));
     }
 
     #[test]
@@ -468,6 +482,11 @@ pub enum IsoTpTxError {
     WaitFrameLimitExceeded,
     #[error("received a non-flow-control frame while awaiting flow control")]
     ExpectedFlowControl,
+    #[error("logical clock moved backwards from {previous:?} to {current:?}")]
+    NonMonotonicClock {
+        previous: Duration,
+        current: Duration,
+    },
     #[error(transparent)]
     Frame(#[from] IsoTpError),
 }
@@ -496,6 +515,7 @@ pub struct IsoTpTransmitter {
     state: TxState,
     flow_control_timeout: Duration,
     max_wait_frames: u8,
+    last_observed_at: Option<Duration>,
 }
 
 impl IsoTpTransmitter {
@@ -505,6 +525,7 @@ impl IsoTpTransmitter {
             state: TxState::Idle,
             flow_control_timeout,
             max_wait_frames,
+            last_observed_at: None,
         }
     }
 
@@ -517,7 +538,9 @@ impl IsoTpTransmitter {
         if self.is_active() {
             return Err(IsoTpTxError::Busy);
         }
-        let mut frames = segment_classic(payload)?.into_iter();
+        let frames = segment_classic(payload)?;
+        self.observe_time(now)?;
+        let mut frames = frames.into_iter();
         let first = frames.next().ok_or(IsoTpTxError::NotStarted)?;
         self.remaining = frames.collect();
         if self.remaining.is_empty() {
@@ -537,6 +560,7 @@ impl IsoTpTransmitter {
             TxState::Idle => return Err(IsoTpTxError::NotStarted),
             TxState::Sending { .. } => return Err(IsoTpTxError::Busy),
         };
+        self.observe_time(now)?;
         let flow = decode_frame(data)?;
         let IsoTpFrame::FlowControl {
             status,
@@ -582,6 +606,7 @@ impl IsoTpTransmitter {
     /// Return a permitted Consecutive Frame, or None while waiting/completed.
     /// Calling this method also checks the N_Bs flow-control timeout.
     pub fn poll(&mut self, now: Duration) -> Result<Option<Vec<u8>>, IsoTpTxError> {
+        self.observe_time(now)?;
         match self.state.clone() {
             TxState::Idle => Ok(None),
             TxState::AwaitingFlowControl { deadline, .. } => {
@@ -628,6 +653,19 @@ impl IsoTpTransmitter {
                 Ok(Some(frame))
             }
         }
+    }
+
+    fn observe_time(&mut self, now: Duration) -> Result<(), IsoTpTxError> {
+        if let Some(previous) = self.last_observed_at {
+            if now < previous {
+                return Err(IsoTpTxError::NonMonotonicClock {
+                    previous,
+                    current: now,
+                });
+            }
+        }
+        self.last_observed_at = Some(now);
+        Ok(())
     }
 
     pub fn reset(&mut self) {
@@ -713,9 +751,22 @@ mod transmitter_tests {
             tx.on_flow_control(&[0x31, 0x00, 0x00], at(2)),
             Err(IsoTpTxError::WaitFrameLimitExceeded)
         );
-        tx.start(&(0..20).collect::<Vec<u8>>(), at(3)).unwrap();
-        assert_eq!(tx.poll(at(13)), Err(IsoTpTxError::FlowControlTimeout));
+        tx.start(&(0..20).collect::<Vec<u8>>(), at(14)).unwrap();
+        assert_eq!(tx.poll(at(24)), Err(IsoTpTxError::FlowControlTimeout));
         assert!(!tx.is_active());
+    }
+
+    #[test]
+    fn rejects_a_backwards_logical_clock() {
+        let mut tx = IsoTpTransmitter::new(at(10), 2);
+        tx.start(&(0..20).collect::<Vec<u8>>(), at(5)).unwrap();
+        assert_eq!(
+            tx.on_flow_control(&[0x30, 0x00, 0x00], at(4)),
+            Err(IsoTpTxError::NonMonotonicClock {
+                previous: at(5),
+                current: at(4),
+            })
+        );
     }
 
     #[test]
