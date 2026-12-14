@@ -167,7 +167,10 @@ pub fn decode_supported_pids(base_pid: u8, data: &[u8]) -> Result<Vec<u8>, ObdEr
     for (byte_index, byte) in data.iter().enumerate() {
         for bit_index in 0..8 {
             if byte & (1 << (7 - bit_index)) != 0 {
-                supported.push(base_pid + (byte_index * 8 + bit_index + 1) as u8);
+                let pid = u16::from(base_pid) + (byte_index * 8 + bit_index + 1) as u16;
+                if pid <= u16::from(u8::MAX) {
+                    supported.push(pid as u8);
+                }
             }
         }
     }
@@ -276,7 +279,7 @@ mod tests {
     fn decodes_supported_pid_bitmap_in_most_significant_bit_order() {
         assert_eq!(
             decode_supported_pids(0x00, &[0x80, 0x01, 0x00, 0x01]).unwrap(),
-            vec![0x01, 0x10, 0x20, 0x40]
+            vec![0x01, 0x10, 0x20]
         );
     }
 
