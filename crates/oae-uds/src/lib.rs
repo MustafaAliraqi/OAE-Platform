@@ -34,8 +34,10 @@ pub enum UdsError {
     EmptyPayload,
     #[error("malformed negative response")]
     MalformedNegativeResponse,
-    #[error("unexpected response service: expected 0x{expected:02X}, got 0x{actual:02X}")]
+    #[error("unexpected positive response service: expected 0x{expected:02X}, got 0x{actual:02X}")]
     UnexpectedService { expected: u8, actual: u8 },
+    #[error("negative response refers to service 0x{actual:02X}, expected 0x{expected:02X}")]
+    UnexpectedNegativeService { expected: u8, actual: u8 },
 }
 
 impl UdsRequest {
@@ -70,13 +72,17 @@ impl UdsRequest {
         }
     }
 
-    pub fn expected_positive_service(&self) -> u8 {
+    pub fn service_id(&self) -> u8 {
         match self {
-            Self::DiagnosticSessionControl { .. } => 0x50,
-            Self::ReadDataByIdentifier { .. } => 0x62,
-            Self::ReadDtcInformation { .. } => 0x59,
-            Self::TesterPresent { .. } => 0x7E,
+            Self::DiagnosticSessionControl { .. } => 0x10,
+            Self::ReadDataByIdentifier { .. } => 0x22,
+            Self::ReadDtcInformation { .. } => 0x19,
+            Self::TesterPresent { .. } => 0x3E,
         }
+    }
+
+    pub fn expected_positive_service(&self) -> u8 {
+        self.service_id() + 0x40
     }
 }
 
@@ -106,6 +112,12 @@ impl UdsResponse {
                 Err(UdsError::UnexpectedService {
                     expected: request.expected_positive_service(),
                     actual: service,
+                })
+            }
+            Self::Negative { request_service, .. } if request_service != request.service_id() => {
+                Err(UdsError::UnexpectedNegativeService {
+                    expected: request.service_id(),
+                    actual: request_service,
                 })
             }
             other => Ok(other),
@@ -141,6 +153,22 @@ mod tests {
         assert_eq!(
             UdsResponse::decode(&[0x7F, 0x22]),
             Err(UdsError::MalformedNegativeResponse)
+        );
+    }
+
+    #[test]
+    fn rejects_negative_response_for_another_service() {
+        let request = UdsRequest::ReadDataByIdentifier { did: 0xF190 };
+        let response = UdsResponse::Negative {
+            request_service: 0x19,
+            code: 0x31,
+        };
+        assert_eq!(
+            UdsResponse::ensure_for(&request, response),
+            Err(UdsError::UnexpectedNegativeService {
+                expected: 0x22,
+                actual: 0x19
+            })
         );
     }
 }
