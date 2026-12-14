@@ -58,6 +58,8 @@ pub enum ObdError {
     UnexpectedService { expected: u8, actual: u8 },
     #[error("invalid trouble-code bytes")]
     InvalidTroubleCode,
+    #[error("OBD response PID mismatch: expected 0x{expected:02X}, got 0x{actual:02X}")]
+    UnexpectedResponsePid { expected: u8, actual: u8 },
 }
 
 impl ObdRequest {
@@ -74,6 +76,16 @@ impl ObdRequest {
 }
 
 impl ObdResponse {
+    pub fn decode_for_request(request: &ObdRequest, bytes: &[u8]) -> Result<Self, ObdError> {
+        let response = Self::decode(request.mode, bytes)?;
+        if let (Some(expected), Some(actual)) = (request.pid, response.pid) {
+            if expected != actual {
+                return Err(ObdError::UnexpectedResponsePid { expected, actual });
+            }
+        }
+        Ok(response)
+    }
+
     pub fn decode(mode: ObdMode, bytes: &[u8]) -> Result<Self, ObdError> {
         let Some(&service) = bytes.first() else {
             return Err(ObdError::EmptyResponse);
@@ -197,6 +209,15 @@ mod tests {
         assert_eq!(decode_engine_rpm(&[0x1A, 0xF8]).unwrap(), 1726.0);
         assert_eq!(decode_vehicle_speed(&[88]).unwrap(), 88);
         assert_eq!(decode_coolant_temperature(&[90]).unwrap(), 50);
+    }
+
+    #[test]
+    fn rejects_response_for_a_different_pid() {
+        let request = ObdRequest { mode: ObdMode::CurrentData, pid: Some(0x0C) };
+        assert_eq!(
+            ObdResponse::decode_for_request(&request, &[0x41, 0x0D, 88]),
+            Err(ObdError::UnexpectedResponsePid { expected: 0x0C, actual: 0x0D })
+        );
     }
 
     #[test]
