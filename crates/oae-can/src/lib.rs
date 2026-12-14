@@ -6,7 +6,10 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum CanFormat { Standard, Extended }
+pub enum CanFormat {
+    Standard,
+    Extended,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CanFrame {
@@ -34,12 +37,18 @@ pub enum CanFrameError {
 impl CanFrame {
     pub fn validate(&self) -> Result<(), CanFrameError> {
         match self.format {
-            CanFormat::Standard if self.id > 0x7FF => return Err(CanFrameError::StandardIdOutOfRange),
-            CanFormat::Extended if self.id > 0x1FFF_FFFF => return Err(CanFrameError::ExtendedIdOutOfRange),
+            CanFormat::Standard if self.id > 0x7FF => {
+                return Err(CanFrameError::StandardIdOutOfRange);
+            }
+            CanFormat::Extended if self.id > 0x1FFF_FFFF => {
+                return Err(CanFrameError::ExtendedIdOutOfRange);
+            }
             _ => {}
         }
         if self.is_fd {
-            if self.data.len() > 64 { return Err(CanFrameError::FdPayloadTooLarge); }
+            if self.data.len() > 64 {
+                return Err(CanFrameError::FdPayloadTooLarge);
+            }
         } else if self.data.len() > 8 {
             return Err(CanFrameError::ClassicalPayloadTooLarge);
         }
@@ -55,26 +64,42 @@ mod tests {
     use super::*;
 
     fn frame(id: u32, format: CanFormat, is_fd: bool, len: usize) -> CanFrame {
-        CanFrame { id, format, is_fd, bitrate_switch: false, data: vec![0; len] }
+        CanFrame {
+            id,
+            format,
+            is_fd,
+            bitrate_switch: false,
+            data: vec![0; len],
+        }
     }
 
     #[test]
     fn accepts_classical_frame() {
-        assert!(frame(0x7DF, CanFormat::Standard, false, 8).validate().is_ok());
+        assert!(frame(0x7DF, CanFormat::Standard, false, 8)
+            .validate()
+            .is_ok());
     }
 
     #[test]
     fn rejects_invalid_standard_identifier() {
-        assert_eq!(frame(0x800, CanFormat::Standard, false, 1).validate(), Err(CanFrameError::StandardIdOutOfRange));
+        assert_eq!(
+            frame(0x800, CanFormat::Standard, false, 1).validate(),
+            Err(CanFrameError::StandardIdOutOfRange)
+        );
     }
 
     #[test]
     fn accepts_maximum_fd_payload() {
-        assert!(frame(0x123, CanFormat::Standard, true, 64).validate().is_ok());
+        assert!(frame(0x123, CanFormat::Standard, true, 64)
+            .validate()
+            .is_ok());
     }
 
     #[test]
     fn rejects_classical_payload_over_eight_bytes() {
-        assert_eq!(frame(0x123, CanFormat::Standard, false, 9).validate(), Err(CanFrameError::ClassicalPayloadTooLarge));
+        assert_eq!(
+            frame(0x123, CanFormat::Standard, false, 9).validate(),
+            Err(CanFrameError::ClassicalPayloadTooLarge)
+        );
     }
 }
