@@ -7,10 +7,19 @@ use thiserror::Error;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum UdsRequest {
-    DiagnosticSessionControl { session: u8 },
-    ReadDataByIdentifier { did: u16 },
-    ReadDtcInformation { sub_function: u8, status_mask: Option<u8> },
-    TesterPresent { suppress_positive_response: bool },
+    DiagnosticSessionControl {
+        session: u8,
+    },
+    ReadDataByIdentifier {
+        did: u16,
+    },
+    ReadDtcInformation {
+        sub_function: u8,
+        status_mask: Option<u8>,
+    },
+    TesterPresent {
+        suppress_positive_response: bool,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,14 +42,30 @@ impl UdsRequest {
     pub fn encode(&self) -> Vec<u8> {
         match self {
             Self::DiagnosticSessionControl { session } => vec![0x10, *session],
-            Self::ReadDataByIdentifier { did } => vec![0x22, (did >> 8) as u8, *did as u8],
-            Self::ReadDtcInformation { sub_function, status_mask } => {
+            Self::ReadDataByIdentifier { did } => {
+                vec![0x22, (did >> 8) as u8, *did as u8]
+            }
+            Self::ReadDtcInformation {
+                sub_function,
+                status_mask,
+            } => {
                 let mut out = vec![0x19, *sub_function];
-                if let Some(mask) = status_mask { out.push(*mask); }
+                if let Some(mask) = status_mask {
+                    out.push(*mask);
+                }
                 out
             }
-            Self::TesterPresent { suppress_positive_response } => {
-                vec![0x3E, if *suppress_positive_response { 0x80 } else { 0x00 }]
+            Self::TesterPresent {
+                suppress_positive_response,
+            } => {
+                vec![
+                    0x3E,
+                    if *suppress_positive_response {
+                        0x80
+                    } else {
+                        0x00
+                    },
+                ]
             }
         }
     }
@@ -57,18 +82,31 @@ impl UdsRequest {
 
 impl UdsResponse {
     pub fn decode(bytes: &[u8]) -> Result<Self, UdsError> {
-        let Some(&service) = bytes.first() else { return Err(UdsError::EmptyPayload); };
+        let Some(&service) = bytes.first() else {
+            return Err(UdsError::EmptyPayload);
+        };
         if service == 0x7F {
-            if bytes.len() < 3 { return Err(UdsError::MalformedNegativeResponse); }
-            return Ok(Self::Negative { request_service: bytes[1], code: bytes[2] });
+            if bytes.len() < 3 {
+                return Err(UdsError::MalformedNegativeResponse);
+            }
+            return Ok(Self::Negative {
+                request_service: bytes[1],
+                code: bytes[2],
+            });
         }
-        Ok(Self::Positive { service, payload: bytes[1..].to_vec() })
+        Ok(Self::Positive {
+            service,
+            payload: bytes[1..].to_vec(),
+        })
     }
 
     pub fn ensure_for(request: &UdsRequest, response: Self) -> Result<Self, UdsError> {
         match response {
             Self::Positive { service, .. } if service != request.expected_positive_service() => {
-                Err(UdsError::UnexpectedService { expected: request.expected_positive_service(), actual: service })
+                Err(UdsError::UnexpectedService {
+                    expected: request.expected_positive_service(),
+                    actual: service,
+                })
             }
             other => Ok(other),
         }
@@ -81,17 +119,28 @@ mod tests {
 
     #[test]
     fn encodes_read_did() {
-        assert_eq!(UdsRequest::ReadDataByIdentifier { did: 0xF190 }.encode(), vec![0x22, 0xF1, 0x90]);
+        assert_eq!(
+            UdsRequest::ReadDataByIdentifier { did: 0xF190 }.encode(),
+            vec![0x22, 0xF1, 0x90]
+        );
     }
 
     #[test]
     fn decodes_negative_response() {
-        assert_eq!(UdsResponse::decode(&[0x7F, 0x22, 0x31]).unwrap(),
-            UdsResponse::Negative { request_service: 0x22, code: 0x31 });
+        assert_eq!(
+            UdsResponse::decode(&[0x7F, 0x22, 0x31]).unwrap(),
+            UdsResponse::Negative {
+                request_service: 0x22,
+                code: 0x31
+            }
+        );
     }
 
     #[test]
     fn rejects_truncated_negative_response() {
-        assert_eq!(UdsResponse::decode(&[0x7F, 0x22]), Err(UdsError::MalformedNegativeResponse));
+        assert_eq!(
+            UdsResponse::decode(&[0x7F, 0x22]),
+            Err(UdsError::MalformedNegativeResponse)
+        );
     }
 }
