@@ -755,7 +755,18 @@ mod transaction_tests {
     #[test]
     fn pending_response_limit_cannot_wrap_at_u16_maximum() {
         let responses = vec![&[0x7F, 0x22, 0x78][..]; usize::from(u16::MAX) + 1];
-        let mut client = client(&responses);
+        let channel = MockChannel {
+            sent: Vec::new(),
+            responses: responses.iter().map(|bytes| bytes.to_vec()).collect(),
+        };
+        let mut client = UdsClient::new(
+            channel,
+            UdsTiming::new(
+                Duration::from_millis(50),
+                Duration::from_millis(500),
+                u16::MAX,
+            ),
+        );
 
         assert_eq!(
             client.execute(&UdsRequest::ReadDataByIdentifier { did: 0xF190 }),
