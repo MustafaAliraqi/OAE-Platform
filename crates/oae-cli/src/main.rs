@@ -112,8 +112,13 @@ fn run() -> Result<(), Box<dyn Error>> {
         Command::InspectIntelHex { path } => {
             let input = fs::read_to_string(&path)?;
             let image = parse_intel_hex(&input)?;
-            println!("Intel HEX records decoded into {} data bytes", image.data.len());
-            if let (Some(first), Some(last)) = (image.data.keys().next(), image.data.keys().next_back()) {
+            println!(
+                "Intel HEX records decoded into {} data bytes",
+                image.data.len()
+            );
+            if let (Some(first), Some(last)) =
+                (image.data.keys().next(), image.data.keys().next_back())
+            {
                 println!("Address range: 0x{first:08X}..=0x{last:08X}");
             }
             if let Some(start) = image.start_address {
