@@ -79,9 +79,12 @@ impl UdsRequest {
                 did: u16::from_be_bytes([bytes[1], bytes[2]]),
             }),
             0x22 => Err(UdsError::MalformedRequest { service }),
-            0x19 if bytes.len() == 2 => Err(UdsError::MissingDtcStatusMask {
-                sub_function: bytes[1],
-            }),
+            0x19 if bytes.len() == 2 => match bytes[1] {
+                0x01 | 0x02 => Err(UdsError::MissingDtcStatusMask {
+                    sub_function: bytes[1],
+                }),
+                sub_function => Err(UdsError::UnsupportedDtcSubFunction { sub_function }),
+            },
             0x19 if bytes.len() == 3 => {
                 let request = Self::ReadDtcInformation {
                     sub_function: bytes[1],
