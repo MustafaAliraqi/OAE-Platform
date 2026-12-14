@@ -10,7 +10,7 @@
 - ISO-TP STmin decoding for 0x00–0x7F milliseconds and 0xF1–0xF9 100-microsecond units; reserved values are rejected.
 - UDS request encoding and decoding for the implemented DiagnosticSessionControl (0x10), ReadDataByIdentifier (0x22), ReadDtcInformation (0x19) and TesterPresent (0x3E) subset; positive/negative response decoding and encoding.
 - Basic UDS positive/negative response decoding and response-service correlation; negative responses must have exactly three bytes.
-- UDS transaction manager over a complete-payload channel: P2 timeout, P2* continuation for NRC 0x78, bounded response-pending count, DID/subfunction/session echo validation, TesterPresent suppression, and P2/P2* learning from a valid DiagnosticSessionControl response.
+- UDS transaction manager over a complete-payload channel: P2 timeout, P2* continuation for NRC 0x78, bounded response-pending count with pre-increment limit enforcement, non-zero P2/P2* validation, DID/subfunction/session echo validation, TesterPresent suppression, and P2/P2* learning from a valid DiagnosticSessionControl response.
 - Classical CAN normal-addressing ISO-TP adapter over the existing CanChannel trait: outgoing segmentation, Flow Control CTS/WAIT/OVERFLOW, block-size and STmin enforcement, N_Bs timeout, incoming reassembly, automatic unlimited-block-size Flow Control and N_Cr timeout.
 - VirtualCanNetwork/VirtualCanChannel adapter implementing CanChannel, plus a one-request-at-a-time synthetic VirtualEcuNode over UdsChannel. The integration test exercises UdsClient -> ISO-TP -> virtual CAN -> VirtualEcuNode and a multi-frame VIN response.
 - Validated ReadDTCInformation request builder for supported subfunctions 0x01 and 0x02; missing status masks and unimplemented subfunctions are rejected.
