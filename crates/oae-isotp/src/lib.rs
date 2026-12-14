@@ -33,6 +33,8 @@ pub enum IsoTpFrame {
 pub enum IsoTpError {
     #[error("empty CAN payload")]
     EmptyFrame,
+    #[error("ISO-TP payload must not be empty")]
+    EmptyPayload,
     #[error("classical CAN frame must contain at most 8 bytes")]
     FrameTooLarge,
     #[error("single-frame length is invalid")]
@@ -58,7 +60,7 @@ pub fn decode_frame(data: &[u8]) -> Result<IsoTpFrame, IsoTpError> {
     match data[0] >> 4 {
         0x0 => {
             let length = (data[0] & 0x0F) as usize;
-            if length > 7 || data.len() < length + 1 {
+            if length == 0 || length > 7 || data.len() < length + 1 {
                 return Err(IsoTpError::InvalidSingleFrameLength);
             }
             Ok(IsoTpFrame::Single {
@@ -104,6 +106,9 @@ pub fn decode_frame(data: &[u8]) -> Result<IsoTpFrame, IsoTpError> {
 /// Split a payload into Classical CAN ISO-TP frames. This does not transmit
 /// frames or enforce receiver flow control; a session layer must do that.
 pub fn segment_classic(payload: &[u8]) -> Result<Vec<Vec<u8>>, IsoTpError> {
+    if payload.is_empty() {
+        return Err(IsoTpError::EmptyPayload);
+    }
     if payload.len() <= 7 {
         let mut frame = Vec::with_capacity(payload.len() + 1);
         frame.push(payload.len() as u8);
@@ -185,6 +190,15 @@ mod tests {
                 payload: payload[6..13].to_vec()
             }
         );
+    }
+
+    #[test]
+    fn rejects_zero_length_classical_single_frames_and_payloads() {
+        assert_eq!(
+            decode_frame(&[0x00]),
+            Err(IsoTpError::InvalidSingleFrameLength)
+        );
+        assert_eq!(segment_classic(&[]), Err(IsoTpError::EmptyPayload));
     }
 
     #[test]
