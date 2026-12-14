@@ -23,7 +23,7 @@ A release candidate must pass:
 - CLI example profile/plugin validation and simulator smoke tests.
 - A committed Cargo.lock, dependency/license review and an SBOM.
 - Documentation review and changelog update.
-- Cross-platform build checks for declared platforms and the declared Rust 1.75 MSRV.
+- Cross-platform build checks for declared platforms and the declared Rust 1.85 MSRV.
 - Verification that support claims match recorded test evidence.
 
 Any release containing physical adapter or programming support must additionally publish adapter firmware/driver versions, hardware test setup, supported ECU variants, known failure modes and recovery validation.
