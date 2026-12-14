@@ -3,6 +3,8 @@
 A phase is complete only when its acceptance tests pass and the supported scope is documented. Checkboxes describe repository implementation, not real-vehicle validation.
 
 ## Phase 0 — Repository foundation
+- [x] Detailed source audit and standards/data acquisition register
+- [ ] Commit Cargo.lock and dependency/license inventory
 - [x] Rust workspace and crate boundaries
 - [x] Shared domain types and capability model
 - [x] CAN frame validation
@@ -14,6 +16,8 @@ A phase is complete only when its acceptance tests pass and the supported scope 
 - [ ] Publish dependency license inventory and SBOM
 
 ## Phase 1 — CAN and adapter contracts
+- [x] Validate ISO-TP STmin encodings and reject reserved values
+- [x] Abort receive reassembly after sequence-number errors
 - [x] Hardware-independent CAN adapter and channel contracts
 - [x] Classical CAN ISO-TP frame parsing and segmentation primitives
 - [x] Classical CAN ISO-TP receive reassembly with sequence validation and reset
@@ -26,6 +30,7 @@ A phase is complete only when its acceptance tests pass and the supported scope 
 - Acceptance: protocol vectors, virtual-bus fault tests, then named adapter loopback tests.
 
 ## Phase 2 — Diagnostic transport and workflows
+- [x] Correlate Mode 01 OBD responses with the requested PID
 - [x] OBD-II mode request primitives
 - [x] Common OBD-II PID decoders and standardized DTC decoding
 - [ ] UDS P2/P2* timing, session keep-alive and cancellation
@@ -48,6 +53,7 @@ A phase is complete only when its acceptance tests pass and the supported scope 
 - Acceptance: invalid, unsigned, incompatible and over-permissioned packages are rejected.
 
 ## Phase 4 — Engineering tools
+- [x] Validate Intel HEX control-record address fields
 - [x] Read-only Intel HEX parser with record/checksum validation
 - [x] Contiguous binary image diff
 - [ ] Streaming binary workspace, hashes and metadata

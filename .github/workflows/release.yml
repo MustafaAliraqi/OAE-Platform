@@ -8,9 +8,40 @@ on:
 permissions:
   contents: read
 
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
+  quality:
+    name: Release quality gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Require an explicit project license before building release assets
+        shell: bash
+        run: |
+          test -s LICENSE || { echo "A committed LICENSE file is required before publishing."; exit 1; }
+          ! grep -q 'license = "UNLICENSED"' Cargo.toml || { echo "Replace the UNLICENSED Cargo metadata with the selected license."; exit 1; }
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test --workspace
+      - name: Validate example vehicle profile
+        run: cargo run -p oae-cli -- validate-vehicle-profile examples/profiles/example-vehicle.json
+      - name: Validate example plugin manifest
+        run: cargo run -p oae-cli -- validate-plugin-manifest examples/plugins/example-parser.json
+      - name: Run virtual ECU smoke test
+        run: cargo run -p oae-cli -- simulate-vin
+
   build:
-    name: Build CLI (${{ matrix.os }})
+    name: Build CLI (${{ matrix.asset_name }})
+    needs: quality
     strategy:
       fail-fast: false
       matrix:
@@ -19,23 +50,26 @@ jobs:
             asset_name: oae-cli-linux-x86_64
             binary: oae
           - os: windows-latest
-            asset_name: oae-cli-windows-x86_64
+            asset_name: oae-cli-windows-x86_64.exe
             binary: oae.exe
           - os: macos-latest
-            asset_name: oae-cli-macos
+            asset_name: oae-cli-macos-aarch64
             binary: oae
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Build release CLI
         run: cargo build --release -p oae-cli
+      - name: Give the executable a unique platform filename
+        shell: bash
+        run: cp "target/release/${{ matrix.binary }}" "${{ matrix.asset_name }}"
       - name: Upload executable
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.asset_name }}
-          path: target/release/${{ matrix.binary }}
+          path: ${{ matrix.asset_name }}
           if-no-files-found: error
 
   publish:
@@ -45,7 +79,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Require an explicit project license
         shell: bash
         run: |

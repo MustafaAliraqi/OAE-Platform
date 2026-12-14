@@ -115,19 +115,19 @@ pub fn parse_intel_hex(input: &str) -> Result<IntelHexImage, FirmwareError> {
                 saw_eof = true;
             }
             0x02 => {
-                if byte_count != 2 {
+                if byte_count != 2 || address != 0 {
                     return Err(FirmwareError::InvalidRecord { line: line_number });
                 }
                 base_address = u16::from_be_bytes([payload[0], payload[1]]) as u32 * 16;
             }
             0x04 => {
-                if byte_count != 2 {
+                if byte_count != 2 || address != 0 {
                     return Err(FirmwareError::InvalidRecord { line: line_number });
                 }
                 base_address = u16::from_be_bytes([payload[0], payload[1]]) as u32 * 65_536;
             }
             0x03 => {
-                if byte_count != 4 {
+                if byte_count != 4 || address != 0 {
                     return Err(FirmwareError::InvalidRecord { line: line_number });
                 }
                 let cs = u16::from_be_bytes([payload[0], payload[1]]) as u32;
@@ -135,7 +135,7 @@ pub fn parse_intel_hex(input: &str) -> Result<IntelHexImage, FirmwareError> {
                 start_address = Some((cs << 4) + ip);
             }
             0x05 => {
-                if byte_count != 4 {
+                if byte_count != 4 || address != 0 {
                     return Err(FirmwareError::InvalidRecord { line: line_number });
                 }
                 start_address = Some(u32::from_be_bytes([
@@ -212,6 +212,15 @@ mod tests {
         assert_eq!(
             parse_intel_hex(input),
             Err(FirmwareError::ChecksumMismatch { line: 1 })
+        );
+    }
+
+    #[test]
+    fn rejects_nonzero_address_on_extended_address_record() {
+        let input = ":020001020000FB\n:00000001FF";
+        assert_eq!(
+            parse_intel_hex(input),
+            Err(FirmwareError::InvalidRecord { line: 1 })
         );
     }
 

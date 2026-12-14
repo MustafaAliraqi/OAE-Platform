@@ -1,0 +1,197 @@
+# Engineering implementation audit
+
+Audit baseline: the `main` tree inspected for this report, with the protocol-hardening branch changes listed separately in its pull request. This is a source inspection, not a hardware qualification report.
+
+## Executive finding
+
+OAE is an early Rust workspace and a useful starting architecture. It is not yet a working multi-VCI automotive diagnostic product. The repository contains protocol codecs, validation primitives, a small simulator and CLI. It does not contain a real vehicle connection path: no physical adapter driver, no end-to-end ISO-TP/UDS transaction engine, no OEM data pack and no tested vehicle profile.
+
+Do not infer support for a make, model, ECU, VCI or programming operation from a schema entry, protocol enum, example JSON file or simulator response.
+
+## Evidence labels used in this audit
+
+| Label | Meaning |
+|---|---|
+| Implemented | Source code exists and repository tests exercise it. |
+| CI-verified | The exact commit passed the relevant automated workflow. |
+| Simulated | Exercised only against the repository's virtual ECU. |
+| Hardware-tested | Tested with an identified physical adapter and driver. |
+| Vehicle-tested | Tested against an identified vehicle and ECU hardware/software variant. |
+| OEM-validated | Supported by authorized OEM procedure or conformance evidence. |
+
+A capability must be labelled independently for each operation. For example, reading DTCs does not prove coding or programming support.
+
+## Current source inventory
+
+| Area | Present in source | Actual boundary |
+|---|---|---|
+| CAN | Identifier, payload and basic CAN FD length validation | No bus I/O, timestamps, error/remote frame model, bus state, arbitration scheduling or capture/replay |
+| Transport | Adapter/channel traits and channel configuration validation | No SocketCAN, J2534, USB, serial, Bluetooth or Ethernet implementation |
+| ISO-TP | Classical CAN frame parsing, segmentation, basic reassembly | No session scheduler, flow-control exchange, block-size enforcement, N_Bs/N_Cr timers, addressing modes, CAN FD or extended-length format |
+| UDS | Session control, ReadDataByIdentifier, ReadDTCInformation and TesterPresent request encoders; basic response decoder | No P2/P2* transaction engine, response-pending lifecycle, session manager, DID codecs, routines, download/upload or OEM profile |
+| OBD-II | Modes 01/03/07/0A, common RPM/speed/coolant decoders and basic DTC formatting | No complete SAE J1979 mode/PID catalogue, freeze-frame, clear-DTC, readiness, Mode 06/09/08 or multi-ECU arbitration |
+| Firmware | Intel HEX parser and contiguous binary diff | No S-record, sparse image workspace, cryptographic integrity/signature, A2L/calibration model or ECU-specific memory layout |
+| Vehicle DB | JSON profile schema and evidence-level validation | No persistent database, migrations, signing, trusted provenance, review service or real OEM/vehicle data set |
+| Plugins | Manifest schema, SemVer and basic permission validation | No runtime, sandbox, capability enforcement, signature verification, distribution or compatibility negotiation |
+| Simulator | Minimal deterministic virtual ECU for a few UDS requests | No virtual CAN bus, timing, fault injection, ECU topology, transport simulation or OEM behavior |
+| CLI | About, simulator, safety check, profile/manifest validation, HEX inspection and binary diff | No workshop workflow, device discovery, scan/report, logs or UI |
+| Safety | Default-deny decision prerequisites | Boolean assertions are not sensor evidence; no voltage monitor, verified backup service, signed authorization or recovery validation |
+
+## Confirmed defects and hardening work
+
+### CI and release pipeline
+- The merged ISO-TP reassembly change caused `cargo fmt --all -- --check` to fail on Linux, Windows and macOS. The formatter diff was identical in substance: extra blank line and three long match/extend expressions. Because formatting is the first step, Clippy and tests were skipped on those jobs. This is a confirmed CI failure, not a protocol failure.
+- The release workflow originally merged artifacts with duplicate filenames: Linux and macOS both produced `oae`. The later platform-specific rename prevents one executable overwriting the other.
+- The release workflow must run quality checks before building release assets; the audit branch adds this gate.
+- No committed `Cargo.lock` was present in the inspected tree. Add and review one before reproducible application releases.
+- No root `LICENSE` file exists and GitHub reports no license metadata. Cargo says `UNLICENSED`. Publishing is intentionally blocked until the owner's actual license is committed. Never substitute a guessed license.
+- No SBOM, dependency-license report, signed binaries, provenance attestation or release signature is currently published.
+
+### CAN and ISO-TP
+- `CanFrame` is a useful basic frame value but does not model all CAN/CAN FD frame flags or bus/error state. It cannot yet be used as a complete capture interchange type.
+- Classical CAN ISO-TP is limited to the 12-bit First Frame length form. CAN FD single-frame escape length, extended 32-bit First Frame length, normal/extended/mixed addressing, padding policy and addressing byte are not implemented.
+- STmin must be decoded as 0–127 ms or 100–900 microseconds for values 0xF1–0xF9; reserved values must be rejected. The audit branch adds a checked decoder and applies it to Flow Control parsing/encoding.
+- A receiver must enforce the declared message length and sequence number, and abort an invalid transfer. A production session additionally needs N_Cr/N_Bs timeouts, block-size accounting, WAIT limits, OVERFLOW handling, cancellation and bounded queues.
+- A transmitter must stop after the First Frame until a valid Continue-To-Send Flow Control frame is received, obey block size and STmin, and stop on WAIT/OVERFLOW or timeout. Merely generating frames is not transmission support.
+
+### UDS
+- A response-pending negative response (NRC 0x78) is not a final transaction result. The transaction engine must continue waiting within the P2* policy rather than report it as an ordinary terminal negative response.
+- P2/P2* timing, S3 session timeout, TesterPresent scheduling and cancellation must be coordinated with ISO-TP and the adapter.
+- ReadDTCInformation now rejects unsupported subfunctions and missing status masks; only subfunctions 0x01 and 0x02 are currently implemented. Additional subfunctions need typed parameter layouts and golden vectors.
+- Positive response service correlation is necessary but not sufficient: response lengths, DID echoes, subfunction echoes and service-specific payload formats need validation.
+- SecurityAccess, RequestDownload/TransferData/TransferExit and RoutineControl require authorized, ECU-specific implementations and safety review. No generic unlock or bypass behavior belongs in this foundation.
+
+### OBD-II
+- The response decoder currently accepts a Mode 01 PID response without checking that the returned PID matches the requested PID. The audit branch adds request-aware PID correlation.
+- PID data lengths and formulas must be represented per PID, not inferred from a generic response parser.
+- Add supported-PID bitmap discovery and use it to avoid assuming every PID exists.
+- Implement legislated modes incrementally from licensed/authorized SAE J1979 data. Separate standardized PIDs from manufacturer-specific enhanced diagnostics.
+- Multi-ECU replies must preserve source address and ECU identity; do not merge replies from different ECUs into one anonymous value.
+
+### Firmware and profile data
+- Intel HEX control records (02, 03, 04 and 05) require a zero record address. The audit branch adds this validation.
+- Add test vectors for extended segment/linear addressing, start linear/segment address, identical overlaps, conflicting overlaps, boundary overflow, malformed record counts and trailing data after EOF.
+- Sparse addresses must remain sparse. Never silently fill gaps or infer an ECU memory map.
+- Binary comparison should be supplemented with SHA-256, image metadata, region labels only when backed by an ECU-specific memory map, and read-only guarantees.
+- Vehicle profile evidence must identify the exact tested operation, vehicle variant, ECU hardware/software, adapter/driver, method, date and source. Profile signing and review history remain absent.
+- The example vehicle profile is intentionally illustrative; it is not evidence for a real make/model.
+
+### Safety and plugins
+- The current safety decision accepts booleans supplied by the caller. Future workflows must bind critical facts to evidence records and sensor/device readings, with freshness and provenance.
+- Configuration/coding changes can be destructive too. The audit branch requires backup and recovery prerequisites for both Configuration and Programming.
+- A backup flag must not be accepted as proof: verify the read-back artifact, identity, hash, completeness and a tested restore path for the exact ECU.
+- A manifest permission list is not a sandbox. WASM execution needs fuel/time/memory limits, denied-by-default host imports, bounded input/output and no implicit filesystem/network access.
+- Native driver plugins execute with process privileges and need a separate trusted installation path, signature checks, process isolation and explicit OS-level permission policy.
+
+## Missing datasets and acquisition plan
+
+| Dataset | Required fields | Authoritative acquisition path | Rights / validation |
+|---|---|---|---|
+| Vehicle catalogue | Make, platform, model, year, market, engine/transmission/trim variants, VIN/WMI coverage | Licensed vehicle-data provider; public government WMI/recall datasets only for their stated scope | Check redistribution terms; do not equate WMI decoding with exact build data |
+| ECU inventory | ECU logical name, supplier, hardware/software/calibration/boot IDs, topology, gateway path | Bench/vehicle observations, authorized service data and licensed provider data | Record exact source and observation; never fabricate unknown identifiers |
+| Diagnostic addressing | CAN IDs, addressing mode, DoIP logical addresses, functional/physical addressing, baud rates | ISO/SAE standards plus authorized OEM documentation and bench captures | OEM-specific values require rights and per-variant verification |
+| UDS DID dictionary | DID, byte length, codec, units, scaling, endian, session/security prerequisites, applicability | ISO 14229 baseline plus licensed OEM diagnostic definitions and measured evidence | Store source, version, license and confidence for each DID |
+| DTC catalogue | DTC, status semantics, subsystem, description, OEM extension, applicable ECU variants | SAE J2012 / J2012-DA and licensed OEM datasets | Do not present generic descriptions as exact OEM diagnostic guidance |
+| OBD PID catalogue | Mode/PID, request/response lengths, formula, units, support bitmap behavior | SAE J1979 / J1979-DA and applicable regulations | Verify edition, jurisdiction and redistribution permission |
+| VCI compatibility | Vendor/model, firmware, driver, API version, buses, CAN FD, DoIP, voltage sensing, OS | Manufacturer SDKs/manuals and repeatable adapter conformance tests | SDK redistribution may be prohibited; prefer user-installed drivers where required |
+| Firmware formats | Intel HEX/S-record syntax, sparse regions, checksums, signatures, container metadata | Format specifications and authorized tool/vendor documentation | Format parsing does not prove ECU compatibility |
+| Calibration definitions | A2L objects, measurement/characteristic metadata, conversion methods, memory segments | ASAM MCD-2 MC (ASAP2) and licensed project files | A2L files are often project-confidential; do not bundle without permission |
+| Network databases | DBC/ARXML/LDF signals, frames, scaling, multiplexing, nodes | Licensed OEM/supplier exports or user-provided authorized files | Preserve license, provenance and project scope |
+| Recovery procedures | ECU-specific boot/recovery mode, prerequisites, verified image, interruption behavior | OEM-authorized service procedures and bench validation | No generic recovery claims; require exact hardware/software match |
+
+No public data source can honestly provide a complete, current, legal, universal database of every OEM ECU, DID, DTC extension, security policy, calibration map and recovery sequence. Build the data layer as provenance-bearing contributions with licensing metadata, not as scraped or guessed constants.
+
+## Standards and implementation references
+
+These are source-of-truth identifiers to procure/check against the current edition before implementing conformance. This list is a standards map, not a claim that the repository conforms to them.
+
+- ISO 11898-1 — CAN data link layer and physical coding.
+- ISO 15765-2 — DoCAN transport/network layer (ISO-TP).
+- ISO 14229-1 and ISO 14229-2 — UDS application and session layers.
+- ISO 13400 series — Diagnostics over IP (DoIP).
+- SAE J1979 and J1979-DA — legislated OBD diagnostic services and data definitions.
+- SAE J2012 and J2012-DA — diagnostic trouble-code definitions.
+- SAE J2534 — Pass-Thru vehicle programming interface.
+- SAE J1939 series — heavy-duty vehicle network/application layers.
+- ISO 9141-2 and ISO 14230-4 — legacy K-Line diagnostic communication.
+- ASAM MCD-2 MC (ASAP2) — measurement and calibration description.
+- Intel HEX and Motorola S-record format specifications — read-only image ingestion.
+
+Useful implementation/documentation entry points:
+- ISO catalogue: https://www.iso.org/search.html
+- SAE standards catalogue: https://www.sae.org/standards/
+- Linux SocketCAN documentation: https://docs.kernel.org/networking/can.html
+- ASAM standards: https://www.asam.net/standards/
+- RustSec advisory database: https://rustsec.org/
+- GitHub dependency review: https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/about-dependency-review
+
+Before using any external code or dataset, record its exact URL/revision, license, attribution obligations and whether it permits redistribution. A standards identifier is not permission to republish its copyrighted text.
+
+## Priority order and acceptance gates
+
+### P0 — Make the current baseline trustworthy
+- Fix formatting and get a complete green CI run on all three OSes.
+- Commit Cargo.lock and dependency policy.
+- Add parser boundary/property/fuzz tests.
+- Correct protocol documentation and examples.
+- Commit the owner's actual license; publish no binary before then.
+
+### P1 — Build an end-to-end read-only diagnostic path
+- Implement a virtual CAN bus with deterministic clock, frame filters and fault injection.
+- Implement ISO-TP transmit/receive session state machines with STmin, block size, WAIT/OVERFLOW, timeouts and addressing configuration.
+- Implement UDS transaction manager with P2/P2*, NRC 0x78, S3 and cancellation.
+- Connect simulator -> transport -> ISO-TP -> UDS -> result model.
+- Add session traces with timestamps and ECU source identity.
+- Acceptance: deterministic golden vectors, property tests and fault injection; still simulator-only.
+
+### P2 — Add real read-only adapters
+- SocketCAN Linux adapter with interface configuration, filters, error reporting and loopback tests.
+- J2534 Windows adapter with runtime DLL loading, API version negotiation, device/channel lifecycle, status mapping and vendor-driver compatibility tests.
+- Adapter conformance suite; never infer capabilities from marketing names.
+- Acceptance: exact adapter model, firmware, driver, OS and test logs recorded. No write capability.
+
+### P3 — Complete standardized diagnostics and vehicle data
+- OBD-II modes/PIDs and support bitmap discovery.
+- UDS service-specific codecs and session handling.
+- Versioned DID/DTC/profile data packs with provenance and license metadata.
+- Multi-ECU topology and gateway-aware addressing.
+- Acceptance: standards vectors and identified ECU bench evidence; OEM extensions remain separate.
+
+### P4 — Secure data and plugin ecosystem
+- Persistent profile store, schema migrations, signatures, provenance and revocation.
+- WASM runtime with explicit host capability grants and resource limits.
+- Native adapter isolation and signed plugin packages.
+- Fuzz all untrusted parsers and manifests.
+- Acceptance: malicious, malformed, unsigned and overprivileged test packages are rejected.
+
+### P5 — Engineering analysis
+- Motorola S-record, sparse image container and digest metadata.
+- DBC/ARXML/LDF ingestion with source/licensing checks.
+- A2L model and calibration visualization using authorized files.
+- CAN capture, decode, search, replay and signal analysis.
+- Acceptance: known corpus, round-trip tests where applicable, no silent data loss.
+
+### P6 — Controlled programming (separate safety case)
+- Do not begin generic flashing.
+- First build immutable artifact provenance, exact ECU compatibility matching, stable power telemetry, verified backup and signed per-operation authorization.
+- Add only bench-qualified ECU families with tested interruption/recovery paths.
+- Acceptance: independent safety review and evidence per hardware/software variant.
+
+### P7 — Productization
+- Desktop UI, device/session manager, reports and update mechanism.
+- Signed multi-platform binaries, SBOM, license notices, provenance and release signatures.
+- Public compatibility matrix and support lifecycle.
+- Acceptance: clean install/update/uninstall tests and reproducible release evidence.
+
+## Audit branch changes
+
+This audit branch:
+- Adds checked ISO-TP STmin decoding (millisecond and microsecond encodings) and rejects reserved values.
+- Tightens receive-side reassembly bounds and aborts a transfer after a sequence error.
+- Adds request-aware OBD PID response correlation.
+- Restricts UDS ReadDTCInformation encoding to explicitly validated subfunctions 0x01 and 0x02.
+- Validates zero address fields on Intel HEX control records.
+- Requires backup and recovery prerequisites for configuration changes as well as programming.
+- Repairs the release workflow so it runs quality checks and emits uniquely named platform artifacts.
+
+These changes still require CI to pass. They do not create physical VCI support or vehicle coverage.

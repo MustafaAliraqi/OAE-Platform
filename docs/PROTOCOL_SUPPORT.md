@@ -1,32 +1,67 @@
 # Protocol support policy
 
-## Implemented in this repository
+## Implemented in source (not a complete diagnostic stack)
 
-- UDS request encoding for DiagnosticSessionControl (0x10), ReadDataByIdentifier (0x22), ReadDtcInformation (0x19) and TesterPresent (0x3E).
-- Basic positive/negative response decoding and service correlation.
-- OBD-II mode requests for current data and stored/pending/permanent trouble codes.
-- OBD-II response parsing, standardized two-byte DTC decoding, and common PID decoders for RPM, vehicle speed and coolant temperature.
+- CAN 2.0 / Classical CAN frame model with standard/extended identifier range checks and CAN FD payload-length validation.
 - Classical CAN ISO-TP single, first, consecutive and flow-control frame parsing.
-- Classical CAN ISO-TP payload segmentation and receive-side reassembly with sequence-number checking.
+- Classical CAN ISO-TP payload segmentation and receive-side reassembly with sequence checking, bounded 12-bit length, reset and padding truncation.
+- ISO-TP STmin decoding for 0x00–0x7F milliseconds and 0xF1–0xF9 100-microsecond units; reserved values are rejected.
+- UDS request encoding for DiagnosticSessionControl (0x10), ReadDataByIdentifier (0x22), ReadDtcInformation (0x19) and TesterPresent (0x3E).
+- Basic UDS positive/negative response decoding and response-service correlation.
+- Validated ReadDTCInformation request builder for supported subfunctions 0x01 and 0x02; missing status masks and unimplemented subfunctions are rejected.
+- OBD-II request encoding for Mode 01, Mode 03, Mode 07 and Mode 0A; standardized two-byte DTC formatting and common PID decoders for RPM, vehicle speed and coolant temperature.
 
-These are protocol components, not a complete diagnostic stack. ISO-TP does not yet implement timed sessions, flow-control transmission/scheduling, N_Cr/N_Bs timeout handling, extended/mixed addressing, CAN FD escape-length formats or physical transport integration. UDS does not yet implement P2/P2* timing, session keep-alive scheduling, security access, routine control, download/upload or OEM-specific behavior. OBD-II does not yet include the full PID catalogue, Mode 06/09 decoders, multi-ECU response arbitration or physical transport.
+The list above describes source functionality, not proof of full ISO/SAE conformance or support for a real ECU.
 
-## Planned
+## Known protocol gaps
 
-- ISO-TP timed transmit/receive session state machine and Classical CAN / CAN FD transport.
-- Complete legislated OBD-II PID and monitor coverage.
-- UDS workflow and timing layer.
-- KWP2000 for applicable legacy vehicles.
-- DoIP (ISO 13400).
-- SAE J1939 for applicable commercial/heavy-duty platforms.
-- LIN analysis where hardware and scope justify it.
+### CAN / CAN FD
+- No physical CAN socket, bus state/error-frame model, timestamping, arbitration scheduling, bus-load metrics or capture/replay.
+- No complete CAN FD ISO-TP payload handling or CAN FD escape-length support.
+
+### ISO-TP (ISO 15765-2)
+- No timed transmit/receive session state machine.
+- No automatic Flow Control generation/transmission, block-size enforcement, WAIT limits or OVERFLOW handling.
+- No N_Bs/N_Cr timeout handling, cancellation or deterministic scheduler.
+- No normal-fixed, extended or mixed addressing implementation.
+- No extended 32-bit First Frame length form or complete CAN FD support.
+- No per-channel multi-ECU transfer demultiplexing, padding policy or hardware integration.
+
+### UDS (ISO 14229)
+- No transaction manager for P2/P2*, S3 session timeout, response-pending NRC 0x78 lifecycle or TesterPresent scheduling.
+- No complete typed service-specific request/response codecs, DID dictionaries or DTC status model.
+- No RoutineControl, CommunicationControl, Read/WriteMemoryByAddress, RequestDownload, TransferData, RequestTransferExit or OEM workflows.
+- No security-access implementation. Do not infer support for protected services from the presence of a service ID or request encoder.
+
+### OBD-II / SAE J1979
+- No supported-PID bitmap discovery or complete PID length/scaling catalogue.
+- No complete Mode 02 freeze-frame, Mode 04 clear-DTC, Mode 05, Mode 06, Mode 08, Mode 09 or other applicable legislated data coverage.
+- No readiness/monitor results, multi-ECU arbitration or source-address preservation.
+- No manufacturer-enhanced diagnostic data pack.
+
+### Planned protocols
+- KWP2000 / ISO 14230 for applicable legacy vehicles.
+- DoIP / ISO 13400 for Ethernet diagnostics.
+- SAE J1939 for heavy-duty vehicles.
+- LIN where an identified hardware and product requirement justifies it.
+
+## Implementation requirements before claiming support
+
+1. Pin the applicable standard edition and jurisdiction.
+2. Implement a stateful transport/session engine, not only frame encoders.
+3. Add standard-derived golden vectors and malformed-input/property/fuzz tests.
+4. Integrate with a simulator and deterministic fault injection.
+5. Validate against identified adapter hardware and driver versions.
+6. Validate against exact ECU hardware/software identifiers.
+7. Publish per-operation evidence, limitations and data rights.
 
 ## Support labels
 
-- Implemented: code exists and has unit tests.
+- Implemented: source exists and has relevant tests.
+- CI-verified: exact commit passed the automated workflow.
 - Simulated: tested against a project simulator only.
 - Hardware-tested: tested with named hardware and documented setup.
-- Vehicle-tested: tested against an identified vehicle/ECU/software variant.
+- Vehicle-tested: tested against an identified vehicle and ECU software/hardware variant.
 - OEM-validated: validated against authorized manufacturer procedures or conformance evidence.
 
-Never label a protocol or vehicle fully supported merely because a parser or message encoder exists.
+Never label a protocol or vehicle fully supported merely because a parser, enum, schema or message encoder exists.
