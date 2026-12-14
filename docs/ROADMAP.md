@@ -14,7 +14,8 @@ A phase is complete only when acceptance tests pass and the supported scope is d
 - [ ] Add release/versioning policy
 
 ## Phase 1 — CAN and adapter contracts
-- [ ] Transport traits and typed channel configuration
+- [x] Hardware-independent CAN adapter and channel contracts
+- [x] Classical CAN ISO-TP frame parsing and segmentation primitives
 - [ ] Virtual CAN bus with deterministic timing
 - [ ] SocketCAN adapter (Linux)
 - [ ] J2534 adapter (Windows, dynamically loaded vendor DLL)
@@ -23,7 +24,7 @@ A phase is complete only when acceptance tests pass and the supported scope is d
 - Acceptance: loopback and hardware tests for each declared adapter capability.
 
 ## Phase 2 — Diagnostic transport
-- [ ] ISO-TP segmentation/reassembly and flow control
+- [ ] ISO-TP session state machine, flow-control handling and timing
 - [ ] UDS timing/session manager
 - [ ] OBD-II service layer
 - [ ] DTC parsing and structured results
