@@ -40,7 +40,7 @@
 
 The initial implementation establishes typed domain models, CAN frame validation, a hardware-independent adapter contract, Classical CAN ISO-TP frame primitives, UDS request/response primitives, OBD-II request and common PID/DTC decoders, read-only Intel HEX parsing and binary comparison, evidence-backed vehicle/ECU profile validation, plugin manifest permission validation, a deterministic virtual ECU, and a CLI demonstration.
 
-It intentionally does not implement physical ECU flashing, security-access bypasses, immobilizer operations, or safety-system modification. ISO-TP currently provides frame parsing and segmentation primitives only; it is not yet a timed transport session with flow-control handling. Plugin manifests are validated, but plugin loading and sandbox enforcement are not implemented.
+The CLI also validates vehicle profiles and plugin manifests, inspects Intel HEX files, compares binary files, and exercises a virtual ECU. It intentionally does not implement physical ECU flashing, security-access bypasses, immobilizer operations, or safety-system modification. ISO-TP currently provides frame parsing and segmentation primitives only; it is not yet a timed transport session with flow-control handling. Plugin manifests are validated, but plugin loading and sandbox enforcement are not implemented.
 
 ## Quick start
 
@@ -50,6 +50,8 @@ Requirements: Rust stable toolchain.
     cargo test --workspace
     cargo run -p oae-cli -- about
     cargo run -p oae-cli -- simulate-vin
+    cargo run -p oae-cli -- validate-vehicle-profile examples/profiles/example-vehicle.json
+    cargo run -p oae-cli -- validate-plugin-manifest examples/plugins/example-parser.json
 
 ## Design principles
 
