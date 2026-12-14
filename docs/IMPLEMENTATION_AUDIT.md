@@ -146,7 +146,7 @@ The virtual end-to-end test connects tester and synthetic ECU channels through V
 - VirtualCanBus retires endpoints when a VirtualCanChannel is closed or dropped. Retired receive queues are cleared and removed from delivery/capacity checks; endpoint indices are not shifted or reused while existing channels may refer to them.
 - Roadmap, protocol, virtual-bus, testing and changelog documentation have been reconciled with the source boundaries.
 
-These are source changes with regression tests. They are not hardware or OEM conformance evidence. The exact head of this branch must pass CI on Linux, Windows, macOS and the declared Rust 1.75 minimum-version job before merge.
+These are source changes with regression tests. They are not hardware or OEM conformance evidence. The exact head of this branch must pass CI on Linux, Windows, macOS and the declared Rust 1.85 minimum-version job before merge.
 
 ## Remaining high-risk gaps
 
@@ -163,7 +163,7 @@ These are source changes with regression tests. They are not hardware or OEM con
 ## Validation and release status
 
 - A workflow result applies only to the exact commit SHA shown by GitHub Actions. Results from earlier commits must not be reused as proof for later changes.
-- The current CI workflow runs formatting, Clippy, tests, CLI build and example/simulator smoke checks on Linux, Windows and macOS; the deep-audit branch adds an explicit Rust 1.75 MSRV job.
+- The current CI workflow runs formatting, Clippy, tests, CLI build and example/simulator smoke checks on Linux, Windows and macOS; the deep-audit branch adds an explicit Rust 1.85 MSRV job.
 - The release workflow is being changed to require the full Linux/Windows/macOS quality matrix before building platform assets.
 - No public release should be described as vehicle-ready. No physical ECU write capability exists.
 - A green build is necessary but not sufficient: hardware, vehicle and OEM labels require separate test evidence.
