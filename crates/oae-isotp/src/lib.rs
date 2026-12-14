@@ -209,6 +209,8 @@ pub enum ReassemblyError {
     UnexpectedFlowControl,
     #[error("first-frame payload length is inconsistent with its declared total length")]
     InvalidFirstFramePayload,
+    #[error("declared payload exceeds the 12-bit Classical CAN ISO-TP length limit")]
+    PayloadLengthOutOfRange,
 }
 
 /// Stateful Classical CAN ISO-TP receive reassembly.
@@ -241,6 +243,9 @@ impl IsoTpReassembler {
             IsoTpFrame::First { total_length, payload } => {
                 if self.total_length.is_some() {
                     return Err(ReassemblyError::MessageAlreadyInProgress);
+                }
+                if total_length > 0x0FFF {
+                    return Err(ReassemblyError::PayloadLengthOutOfRange);
                 }
                 if total_length <= payload.len() || payload.is_empty() {
                     return Err(ReassemblyError::InvalidFirstFramePayload);
@@ -345,6 +350,19 @@ mod reassembly_tests {
             }),
             Ok(Some(vec![1, 2, 3, 4, 5, 6, 7, 8]))
         );
+    }
+
+    #[test]
+    fn rejects_declared_length_above_classic_iso_tp_limit() {
+        let mut receiver = IsoTpReassembler::new();
+        assert_eq!(
+            receiver.push(IsoTpFrame::First {
+                total_length: 0x1000,
+                payload: vec![1, 2, 3, 4, 5, 6],
+            }),
+            Err(ReassemblyError::PayloadLengthOutOfRange)
+        );
+        assert!(!receiver.is_in_progress());
     }
 
     #[test]
