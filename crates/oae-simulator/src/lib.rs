@@ -181,7 +181,7 @@ impl<C: UdsChannel> VirtualEcuNode<C> {
         };
 
         if matches!(
-            request,
+            &request,
             UdsRequest::TesterPresent {
                 suppress_positive_response: true
             }
