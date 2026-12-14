@@ -18,8 +18,8 @@ impl Default for VirtualEcu {
 }
 
 impl VirtualEcu {
-    /// Use a caller-supplied 17-byte VIN-shaped test payload. This does not
-    /// verify the VIN check digit, manufacturer assignment or vehicle identity.
+    /// Stores caller-supplied bytes as the VIN-DID test payload without
+    /// validating length, check digit, manufacturer assignment or identity.
     pub fn new(vin: impl Into<String>) -> Self {
         Self {
             vin: vin.into(),
