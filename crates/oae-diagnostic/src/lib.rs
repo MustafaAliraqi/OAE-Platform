@@ -288,7 +288,6 @@ impl<C: CanChannel> UdsChannel for IsoTpCanChannel<C> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use oae_can::CanFrame;
     use oae_transport::TransportError;
     use oae_uds::{UdsClient, UdsRequest, UdsResponse, UdsTiming};
     use std::collections::VecDeque;
