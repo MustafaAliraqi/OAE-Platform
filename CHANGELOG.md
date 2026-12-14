@@ -15,6 +15,7 @@ All notable changes to OAE Platform will be documented here.
 - UDS ReadDTCInformation request validation for supported subfunctions 0x01 and 0x02.
 - UDS transaction manager over a pluggable complete-payload channel, including P2/P2* timeouts, NRC 0x78 continuation, bounded pending responses, response echo checks and session timing negotiation.
 - Bounded virtual CAN endpoint queues with atomic overflow rejection.
+- OBD-II supported-PID bitmap decoding and strict input-length checks for the implemented standard PID decoders.
 - UDS transaction manager over a pluggable complete-payload channel, including P2/P2* timeouts, NRC 0x78 continuation, bounded pending responses, response echo checks and session timing negotiation.
 - Intel HEX control-record address validation.
 - Configuration-change safety prerequisites for verified backup and recovery.

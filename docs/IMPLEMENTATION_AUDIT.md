@@ -202,3 +202,10 @@ These changes still require CI to pass. They do not create physical VCI support 
 The current implementation now includes a synchronous UdsClient over a caller-supplied complete-payload channel. It sends encoded requests, correlates response service IDs, continues after NRC 0x78 under P2*, bounds the number of pending responses, checks DID and selected subfunction/session echoes, and learns P2/P2* from a successful DiagnosticSessionControl response. Negative response payloads must contain exactly the three UDS bytes.
 
 This is not an integrated diagnostic path. No implementation in the repository currently adapts CanChannel into an ISO-TP session that UdsClient can use. The client also does not own S3 session lifetime, periodic TesterPresent scheduling, cancellation, multi-client arbitration, or service-specific decoders beyond the implemented echo checks. The transaction manager uses the caller-supplied initial timing values; it does not assume one universal OEM timing profile.
+
+
+## Follow-up audit: OBD-II parsing
+
+The request-aware Mode 01 decoder checks the response PID against the requested PID. The implemented PID decoders now reject both truncated and overlong data fields rather than silently ignoring extra bytes. A supported-PID bitmap decoder interprets the four-byte bitmap for aligned ranges 0x00 through 0xE0 and avoids representing the out-of-range 0x100 bit as a u8 PID.
+
+This remains a small subset: there is no complete J1979 PID length/formula catalogue, no live supported-PID discovery workflow across ECUs, no readiness/monitor decoder, and no multi-ECU source-address aggregation.

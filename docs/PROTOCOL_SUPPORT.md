@@ -13,7 +13,7 @@
 - UDS transaction manager over a complete-payload channel: P2 timeout, P2* continuation for NRC 0x78, bounded response-pending count, DID/subfunction/session echo validation, TesterPresent suppression, and P2/P2* learning from a valid DiagnosticSessionControl response.
 - UDS transaction manager over a complete-payload channel: P2 timeout, P2* handling for NRC 0x78, bounded response-pending count, DID/subfunction echo validation, TesterPresent suppression, and P2/P2* learning from a valid DiagnosticSessionControl response.
 - Validated ReadDTCInformation request builder for supported subfunctions 0x01 and 0x02; missing status masks and unimplemented subfunctions are rejected.
-- OBD-II request encoding for Mode 01, Mode 03, Mode 07 and Mode 0A; standardized two-byte DTC formatting and common PID decoders for RPM, vehicle speed and coolant temperature.
+- OBD-II request encoding for Mode 01, Mode 03, Mode 07 and Mode 0A; standardized two-byte DTC formatting, supported-PID bitmap decoding for 0x00–0xE0 ranges, and strict-length decoders for RPM, vehicle speed and coolant temperature.
 
 The list above describes source functionality, not proof of full ISO/SAE conformance or support for a real ECU.
 
