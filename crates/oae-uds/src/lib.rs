@@ -272,6 +272,8 @@ pub enum UdsTransactionError {
     Timeout { phase: &'static str },
     #[error("maximum response-pending count exceeded ({limit})")]
     TooManyResponsePending { limit: u16 },
+    #[error("configured UDS timeout is outside the supported clock range")]
+    InvalidTiming,
 }
 
 /// Synchronous UDS request/response transaction manager.
@@ -332,7 +334,9 @@ impl<C: UdsChannel> UdsClient<C> {
         }
 
         let mut phase = "P2";
-        let mut deadline = Instant::now() + self.timing.p2;
+        let mut deadline = Instant::now()
+            .checked_add(self.timing.p2)
+            .ok_or(UdsTransactionError::InvalidTiming)?;
         let mut pending_count = 0u16;
 
         loop {
@@ -347,7 +351,7 @@ impl<C: UdsChannel> UdsClient<C> {
                 .map_err(UdsTransactionError::Receive)?
                 .ok_or(UdsTransactionError::Timeout { phase })?;
 
-            if Instant::now() > deadline {
+            if Instant::now() >= deadline {
                 return Err(UdsTransactionError::Timeout { phase });
             }
 
@@ -362,7 +366,9 @@ impl<C: UdsChannel> UdsClient<C> {
                     });
                 }
                 phase = "P2*";
-                deadline = Instant::now() + self.timing.p2_star;
+                deadline = Instant::now()
+                    .checked_add(self.timing.p2_star)
+                    .ok_or(UdsTransactionError::InvalidTiming)?;
                 continue;
             }
 
