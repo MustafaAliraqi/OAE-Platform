@@ -192,3 +192,178 @@ mod tests {
         );
     }
 }
+
+
+/// Errors produced by the receive-side ISO-TP payload reassembler.
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum ReassemblyError {
+    #[error("a multi-frame message is already in progress")]
+    MessageAlreadyInProgress,
+    #[error("a consecutive frame arrived without an active first frame")]
+    NoMessageInProgress,
+    #[error("unexpected consecutive-frame sequence number: expected {expected}, got {actual}")]
+    SequenceMismatch { expected: u8, actual: u8 },
+    #[error("consecutive frame contains no payload")]
+    EmptyConsecutivePayload,
+    #[error("flow-control frame cannot be used as a data payload")]
+    UnexpectedFlowControl,
+    #[error("first-frame payload length is inconsistent with its declared total length")]
+    InvalidFirstFramePayload,
+}
+
+/// Stateful Classical CAN ISO-TP receive reassembly.
+///
+/// The caller is responsible for sending flow-control frames, enforcing N_Cr
+/// timeouts, handling addressing modes, and passing frames in receive order.
+/// Padding bytes beyond the declared message length are ignored.
+#[derive(Debug, Default, Clone)]
+pub struct IsoTpReassembler {
+    total_length: Option<usize>,
+    buffer: Vec<u8>,
+    next_sequence_number: u8,
+}
+
+impl IsoTpReassembler {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Feed one decoded frame. Returns Some(payload) only when a complete
+    /// message is available; otherwise returns None.
+    pub fn push(&mut self, frame: IsoTpFrame) -> Result<Option<Vec<u8>>, ReassemblyError> {
+        match frame {
+            IsoTpFrame::Single { payload } => {
+                if self.total_length.is_some() {
+                    return Err(ReassemblyError::MessageAlreadyInProgress);
+                }
+                Ok(Some(payload))
+            }
+            IsoTpFrame::First { total_length, payload } => {
+                if self.total_length.is_some() {
+                    return Err(ReassemblyError::MessageAlreadyInProgress);
+                }
+                if total_length <= payload.len() || payload.is_empty() {
+                    return Err(ReassemblyError::InvalidFirstFramePayload);
+                }
+                self.total_length = Some(total_length);
+                self.buffer = payload;
+                self.next_sequence_number = 1;
+                Ok(None)
+            }
+            IsoTpFrame::Consecutive { sequence_number, payload } => {
+                let total_length = self.total_length.ok_or(ReassemblyError::NoMessageInProgress)?;
+                if sequence_number != self.next_sequence_number {
+                    return Err(ReassemblyError::SequenceMismatch {
+                        expected: self.next_sequence_number,
+                        actual: sequence_number,
+                    });
+                }
+                if payload.is_empty() {
+                    return Err(ReassemblyError::EmptyConsecutivePayload);
+                }
+
+                let remaining = total_length.saturating_sub(self.buffer.len());
+                self.buffer.extend_from_slice(&payload[..payload.len().min(remaining)]);
+                self.next_sequence_number = (self.next_sequence_number + 1) & 0x0F;
+
+                if self.buffer.len() == total_length {
+                    self.total_length = None;
+                    self.next_sequence_number = 0;
+                    Ok(Some(std::mem::take(&mut self.buffer)))
+                } else {
+                    Ok(None)
+                }
+            }
+            IsoTpFrame::FlowControl { .. } => Err(ReassemblyError::UnexpectedFlowControl),
+        }
+    }
+
+    /// Discard an incomplete message, for example after a transport timeout.
+    pub fn reset(&mut self) {
+        self.total_length = None;
+        self.buffer.clear();
+        self.next_sequence_number = 0;
+    }
+
+    pub fn is_in_progress(&self) -> bool {
+        self.total_length.is_some()
+    }
+}
+
+#[cfg(test)]
+mod reassembly_tests {
+    use super::*;
+
+    #[test]
+    fn reassembles_a_multi_frame_message() {
+        let payload: Vec<u8> = (0..20).collect();
+        let frames = segment_classic(&payload).unwrap();
+        let mut receiver = IsoTpReassembler::new();
+        assert_eq!(receiver.push(decode_frame(&frames[0]).unwrap()), Ok(None));
+        assert_eq!(receiver.push(decode_frame(&frames[1]).unwrap()), Ok(None));
+        assert_eq!(
+            receiver.push(decode_frame(&frames[2]).unwrap()),
+            Ok(Some(payload))
+        );
+        assert!(!receiver.is_in_progress());
+    }
+
+    #[test]
+    fn rejects_out_of_order_consecutive_frame() {
+        let mut receiver = IsoTpReassembler::new();
+        receiver
+            .push(IsoTpFrame::First {
+                total_length: 10,
+                payload: vec![1, 2, 3, 4, 5, 6],
+            })
+            .unwrap();
+        assert_eq!(
+            receiver.push(IsoTpFrame::Consecutive {
+                sequence_number: 2,
+                payload: vec![7, 8, 9, 10],
+            }),
+            Err(ReassemblyError::SequenceMismatch {
+                expected: 1,
+                actual: 2,
+            })
+        );
+    }
+
+    #[test]
+    fn ignores_padding_after_declared_payload() {
+        let mut receiver = IsoTpReassembler::new();
+        receiver
+            .push(IsoTpFrame::First {
+                total_length: 8,
+                payload: vec![1, 2, 3, 4, 5, 6],
+            })
+            .unwrap();
+        assert_eq!(
+            receiver.push(IsoTpFrame::Consecutive {
+                sequence_number: 1,
+                payload: vec![7, 8, 0xAA, 0xAA],
+            }),
+            Ok(Some(vec![1, 2, 3, 4, 5, 6, 7, 8]))
+        );
+    }
+
+    #[test]
+    fn reset_discards_incomplete_message() {
+        let mut receiver = IsoTpReassembler::new();
+        receiver
+            .push(IsoTpFrame::First {
+                total_length: 10,
+                payload: vec![1, 2, 3, 4, 5, 6],
+            })
+            .unwrap();
+        receiver.reset();
+        assert!(!receiver.is_in_progress());
+        assert_eq!(
+            receiver.push(IsoTpFrame::Consecutive {
+                sequence_number: 1,
+                payload: vec![7, 8],
+            }),
+            Err(ReassemblyError::NoMessageInProgress)
+        );
+    }
+}
