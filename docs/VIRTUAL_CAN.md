@@ -5,7 +5,7 @@
 ## Implemented behavior
 
 - Register any number of logical endpoints.
-- Optional identifier/mask filters per endpoint.
+- Optional identifier/mask filters per endpoint, with an optional Standard/Extended identifier-format constraint.
 - Validate every transmitted frame using `oae-can`.
 - Deliver frames to matching peer endpoints; a sender does not receive its own frame.
 - Attach monotonically increasing logical timestamps and source endpoint IDs.
