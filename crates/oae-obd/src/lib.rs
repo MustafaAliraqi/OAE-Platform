@@ -213,10 +213,16 @@ mod tests {
 
     #[test]
     fn rejects_response_for_a_different_pid() {
-        let request = ObdRequest { mode: ObdMode::CurrentData, pid: Some(0x0C) };
+        let request = ObdRequest {
+            mode: ObdMode::CurrentData,
+            pid: Some(0x0C),
+        };
         assert_eq!(
             ObdResponse::decode_for_request(&request, &[0x41, 0x0D, 88]),
-            Err(ObdError::UnexpectedResponsePid { expected: 0x0C, actual: 0x0D })
+            Err(ObdError::UnexpectedResponsePid {
+                expected: 0x0C,
+                actual: 0x0D,
+            })
         );
     }
 
