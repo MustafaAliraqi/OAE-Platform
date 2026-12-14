@@ -60,6 +60,8 @@ pub enum ObdError {
     InvalidTroubleCode,
     #[error("OBD response PID mismatch: expected 0x{expected:02X}, got 0x{actual:02X}")]
     UnexpectedResponsePid { expected: u8, actual: u8 },
+    #[error("OBD PID data length mismatch: expected {expected} bytes, got {actual}")]
+    InvalidPidDataLength { expected: usize, actual: usize },
 }
 
 impl ObdRequest {
@@ -77,6 +79,8 @@ impl ObdRequest {
 
 impl ObdResponse {
     pub fn decode_for_request(request: &ObdRequest, bytes: &[u8]) -> Result<Self, ObdError> {
+        // Reject an invalid request shape before correlating any received data.
+        request.encode()?;
         let response = Self::decode(request.mode, bytes)?;
         if let (Some(expected), Some(actual)) = (request.pid, response.pid) {
             if expected != actual {
@@ -148,8 +152,11 @@ pub fn decode_trouble_codes(bytes: &[u8]) -> Result<Vec<TroubleCode>, ObdError> 
 
 /// PID 0x0C: engine speed in RPM = ((A * 256) + B) / 4.
 pub fn decode_engine_rpm(data: &[u8]) -> Result<f32, ObdError> {
-    if data.len() < 2 {
-        return Err(ObdError::TruncatedResponse);
+    if data.len() != 2 {
+        return Err(ObdError::InvalidPidDataLength {
+            expected: 2,
+            actual: data.len(),
+        });
     }
     let raw = u16::from_be_bytes([data[0], data[1]]);
     Ok(raw as f32 / 4.0)
@@ -157,13 +164,24 @@ pub fn decode_engine_rpm(data: &[u8]) -> Result<f32, ObdError> {
 
 /// PID 0x0D: vehicle speed in km/h.
 pub fn decode_vehicle_speed(data: &[u8]) -> Result<u8, ObdError> {
-    data.first().copied().ok_or(ObdError::TruncatedResponse)
+    if data.len() != 1 {
+        return Err(ObdError::InvalidPidDataLength {
+            expected: 1,
+            actual: data.len(),
+        });
+    }
+    Ok(data[0])
 }
 
 /// PID 0x05: engine coolant temperature in degrees Celsius = A - 40.
 pub fn decode_coolant_temperature(data: &[u8]) -> Result<i16, ObdError> {
-    let value = data.first().copied().ok_or(ObdError::TruncatedResponse)?;
-    Ok(value as i16 - 40)
+    if data.len() != 1 {
+        return Err(ObdError::InvalidPidDataLength {
+            expected: 1,
+            actual: data.len(),
+        });
+    }
+    Ok(data[0] as i16 - 40)
 }
 
 #[cfg(test)]
@@ -209,6 +227,50 @@ mod tests {
         assert_eq!(decode_engine_rpm(&[0x1A, 0xF8]).unwrap(), 1726.0);
         assert_eq!(decode_vehicle_speed(&[88]).unwrap(), 88);
         assert_eq!(decode_coolant_temperature(&[90]).unwrap(), 50);
+    }
+
+    #[test]
+    fn rejects_short_and_oversized_pid_payloads() {
+        assert_eq!(
+            decode_engine_rpm(&[0x1A]),
+            Err(ObdError::InvalidPidDataLength {
+                expected: 2,
+                actual: 1,
+            })
+        );
+        assert_eq!(
+            decode_engine_rpm(&[0x1A, 0xF8, 0x00]),
+            Err(ObdError::InvalidPidDataLength {
+                expected: 2,
+                actual: 3,
+            })
+        );
+        assert_eq!(
+            decode_vehicle_speed(&[88, 89]),
+            Err(ObdError::InvalidPidDataLength {
+                expected: 1,
+                actual: 2,
+            })
+        );
+        assert_eq!(
+            decode_coolant_temperature(&[]),
+            Err(ObdError::InvalidPidDataLength {
+                expected: 1,
+                actual: 0,
+            })
+        );
+    }
+
+    #[test]
+    fn request_aware_decode_rejects_invalid_request_shape() {
+        let request = ObdRequest {
+            mode: ObdMode::StoredTroubleCodes,
+            pid: Some(0x0C),
+        };
+        assert_eq!(
+            ObdResponse::decode_for_request(&request, &[0x43]),
+            Err(ObdError::UnexpectedPid)
+        );
     }
 
     #[test]
