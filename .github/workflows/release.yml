@@ -43,9 +43,30 @@ jobs:
       - name: Run virtual ECU smoke test
         run: cargo run -p oae-cli -- simulate-vin
 
+  msrv:
+    name: Release minimum Rust version (1.75)
+    runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: "1.75"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.75"
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test --workspace
+      - name: Build CLI
+        run: cargo build -p oae-cli --release
+
   build:
     name: Build CLI (${{ matrix.asset_name }})
-    needs: quality
+    needs: [quality, msrv]
     strategy:
       fail-fast: false
       matrix:
