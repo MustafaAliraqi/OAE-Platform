@@ -1,0 +1,66 @@
+# Roadmap
+
+A phase is complete only when acceptance tests pass and the supported scope is documented.
+
+## Phase 0 — Repository foundation
+- [x] Rust workspace and crate boundaries
+- [x] Shared domain types and capability model
+- [x] CAN frame validation
+- [x] Basic UDS request/response primitives
+- [x] Deterministic virtual ECU
+- [x] CLI smoke commands
+- [x] CI workflow
+- [ ] Confirm and commit the project owner's selected license
+- [ ] Add release/versioning policy
+
+## Phase 1 — CAN and adapter contracts
+- [ ] Transport traits and typed channel configuration
+- [ ] Virtual CAN bus with deterministic timing
+- [ ] SocketCAN adapter (Linux)
+- [ ] J2534 adapter (Windows, dynamically loaded vendor DLL)
+- [ ] Device discovery and capability conformance tests
+- [ ] CAN capture format and recorder
+- Acceptance: loopback and hardware tests for each declared adapter capability.
+
+## Phase 2 — Diagnostic transport
+- [ ] ISO-TP segmentation/reassembly and flow control
+- [ ] UDS timing/session manager
+- [ ] OBD-II service layer
+- [ ] DTC parsing and structured results
+- [ ] DID codecs and data dictionary
+- [ ] Diagnostic session recorder/replay
+- Acceptance: protocol test vectors plus tests against identified ECUs.
+
+## Phase 3 — Vehicle knowledge base
+- [ ] Versioned vehicle/ECU schemas
+- [ ] OEM profile loader and validation
+- [ ] Provenance, confidence, evidence and review state
+- [ ] Import/export tooling and community contribution workflow
+- Acceptance: schema validation and reproducible profile tests.
+
+## Phase 4 — Engineering tools
+- [ ] Binary file reader and safe read-only workspace
+- [ ] Hashing and binary diff
+- [ ] Intel HEX and Motorola S-record parsers
+- [ ] A2L parser subject to specification and licensing review
+- [ ] Calibration table model and visualization
+- [ ] CAN log analysis and signal tooling
+- Acceptance: corpus-based parser tests and no-mutation guarantees.
+
+## Phase 5 — Controlled programming workflows
+- [ ] Explicit programming capability model
+- [ ] ECU/firmware compatibility rules
+- [ ] Power-state and voltage monitoring integration
+- [ ] Verified backup and recovery plans
+- [ ] Signed workflow manifests and audit trail
+- [ ] Bench-only qualification before vehicle testing
+- Acceptance: per-ECU safety case, repeatable recovery test and independent review. No universal flashing claim.
+
+## Phase 6 — Product surfaces and ecosystem
+- [ ] Desktop UI
+- [ ] Plugin manifest and compatibility API
+- [ ] Sandboxed WASM plugins for data-only extensions
+- [ ] Native adapter process isolation
+- [ ] External API and CLI automation
+- [ ] Documentation, packaging and stable releases
+- Acceptance: a third-party plugin adds a tested adapter/profile without core changes.
