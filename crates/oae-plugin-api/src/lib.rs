@@ -75,16 +75,15 @@ pub enum ManifestError {
 
 impl PluginManifest {
     pub fn from_json(input: &str) -> Result<Self, ManifestError> {
-        let manifest: Self = serde_json::from_str(input)
-            .map_err(|error| ManifestError::Json(error.to_string()))?;
+        let manifest: Self =
+            serde_json::from_str(input).map_err(|error| ManifestError::Json(error.to_string()))?;
         manifest.validate()?;
         Ok(manifest)
     }
 
     pub fn to_json(&self) -> Result<String, ManifestError> {
         self.validate()?;
-        serde_json::to_string_pretty(self)
-            .map_err(|error| ManifestError::Json(error.to_string()))
+        serde_json::to_string_pretty(self).map_err(|error| ManifestError::Json(error.to_string()))
     }
 
     pub fn validate(&self) -> Result<(), ManifestError> {
