@@ -15,6 +15,7 @@ All notable changes to OAE Platform will be documented here.
 - Release workflow quality gate and uniquely named platform artifacts.
 
 ### Fixed
+- Applied the exact formatting corrections reported by the first audit CI run; rerun the workflow on the updated branch before merge.
 - CI formatting failure in the ISO-TP reassembly implementation.
 - Release artifact filename collision between Linux and macOS executables.
 - Release workflow previously skipped explicit test/lint quality checks before packaging.
