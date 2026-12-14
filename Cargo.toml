@@ -6,6 +6,7 @@ members = [
     "crates/oae-transport",
     "crates/oae-isotp",
     "crates/oae-uds",
+    "crates/oae-firmware",
     "crates/oae-simulator",
     "crates/oae-cli",
 ]
