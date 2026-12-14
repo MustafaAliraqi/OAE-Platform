@@ -52,6 +52,8 @@ pub enum UdsError {
     UnexpectedDtcSubFunctionEcho { expected: u8, actual: u8 },
     #[error("DiagnosticSessionControl positive response is missing timing parameters")]
     MalformedSessionTiming,
+    #[error("DiagnosticSessionControl response session mismatch: expected 0x{expected:02X}, got 0x{actual:02X}")]
+    UnexpectedSessionEcho { expected: u8, actual: u8 },
 }
 
 impl UdsRequest {
@@ -326,7 +328,7 @@ impl<C: UdsChannel> UdsClient<C> {
             let response = UdsResponse::decode(&bytes)?;
             let response = UdsResponse::ensure_for(request, response)?;
 
-            if matches!(response, UdsResponse::Negative { code: 0x78, .. }) {
+            if matches!(&response, UdsResponse::Negative { code: 0x78, .. }) {
                 pending_count = pending_count.saturating_add(1);
                 if pending_count > self.timing.max_response_pending {
                     return Err(UdsTransactionError::TooManyResponsePending {
@@ -377,7 +379,7 @@ impl<C: UdsChannel> UdsClient<C> {
                     return Err(UdsError::MalformedSessionTiming.into());
                 };
                 if actual & 0x7F != session & 0x7F {
-                    return Err(UdsError::UnexpectedDtcSubFunctionEcho {
+                    return Err(UdsError::UnexpectedSessionEcho {
                         expected: *session & 0x7F,
                         actual: actual & 0x7F,
                     }.into());
