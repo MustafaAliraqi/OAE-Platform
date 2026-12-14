@@ -16,7 +16,7 @@ All notable changes to OAE Platform will be documented here.
 - UDS ReadDTCInformation request validation for supported subfunctions 0x01 and 0x02.
 - UDS transaction manager over a pluggable complete-payload channel, including P2/P2* timeouts, NRC 0x78 continuation, bounded pending responses, response echo checks and session timing negotiation.
 - Bounded virtual CAN endpoint queues with atomic overflow rejection.
-- OBD-II supported-PID bitmap decoding and strict input-length checks for the implemented standard PID decoders.
+- OBD-II supported-PID bitmap decoding for aligned 0x00–0xE0 ranges, with a u16 continuation marker to avoid 0x100 wraparound; strict input-length checks for implemented standard PID decoders.
 - Classical CAN ISO-TP adapter over CanChannel, integrated with UdsClient; includes N_Bs/N_Cr, Flow Control, block-size and STmin handling.
 - VirtualCanNetwork and VirtualCanChannel implementing CanChannel, plus VirtualEcuNode and UDS request decoding/response encoding.
 - End-to-end integration test across UdsClient, ISO-TP, virtual CAN and the synthetic virtual ECU, including a multi-frame VIN-shaped payload response.
