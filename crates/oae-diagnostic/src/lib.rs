@@ -362,9 +362,8 @@ mod tests {
     #[test]
     fn wait_frame_limit_does_not_wrap_at_u8_maximum() {
         let mut mock = MockCan::default();
-        mock.incoming.extend(
-            (0..256).map(|_| can_frame(RX_ID, &[0x31, 0x00, 0x00])),
-        );
+        mock.incoming
+            .extend((0..256).map(|_| can_frame(RX_ID, &[0x31, 0x00, 0x00])));
         let mut channel = IsoTpCanChannel::new(
             mock,
             TX_ID,
