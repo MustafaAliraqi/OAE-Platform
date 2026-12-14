@@ -1,0 +1,13 @@
+[package]
+name = "oae-diagnostic"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+oae-can = { path = "../oae-can" }
+oae-isotp = { path = "../oae-isotp" }
+oae-transport = { path = "../oae-transport" }
+oae-uds = { path = "../oae-uds" }
+thiserror.workspace = true
