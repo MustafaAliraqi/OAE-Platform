@@ -5,6 +5,7 @@ All notable changes to OAE Platform will be documented here.
 ## Unreleased
 
 ### Added
+- Explicit roadmap with verified implementation boundaries, ordered engineering phases, external data dependencies and safety acceptance gates.
 - Rust workspace foundation with core domain, CAN, adapter contracts, ISO-TP, UDS and OBD-II primitives.
 - Classical CAN ISO-TP receive-side reassembly with sequence validation, payload bounds, reset handling and regression tests.
 - Deterministic ISO-TP transmit state machine with Flow Control CTS/WAIT/OVERFLOW handling, STmin pacing, block-size enforcement, WAIT limits and N_Bs timeout checks.
@@ -33,6 +34,9 @@ All notable changes to OAE Platform will be documented here.
 - Reject zero-length Classical CAN ISO-TP single frames and empty outbound payloads.
 - Enforce the ISO-TP receive deadline even when an adapter returns a frame after its requested timeout.
 - Prevent the ISO-TP Flow Control WAIT counter from saturating at its maximum 8-bit value.
+- Enforce exact byte lengths for the implemented OBD RPM, vehicle-speed and coolant-temperature PID decoders, and validate request shape before request-aware response decoding.
+- Require canonical uppercase ASCII VIN characters and reject excluded I/O/Q characters in the VIN shape validator.
+- Retire virtual CAN endpoints on close/drop so stale closed-channel queues cannot consume capacity or block active peers.
 
 ### Not yet implemented
 - Physical VCI drivers and real hardware validation.
