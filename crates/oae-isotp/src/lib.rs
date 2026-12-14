@@ -38,7 +38,7 @@ pub enum IsoTpError {
     InvalidFirstFrameLength,
     #[error("payload is too large for 12-bit classical ISO-TP length")]
     PayloadTooLarge,
-    #[error("unsupported PCI frame type: {0}")]
+    #[error("unsupported PCI frame type or flow-control status: {0}")]
     UnsupportedFrameType(u8),
 }
 
@@ -81,8 +81,12 @@ pub fn decode_frame(data: &[u8]) -> Result<IsoTpFrame, IsoTpError> {
             if data.len() < 3 {
                 return Err(IsoTpError::FrameTooLarge);
             }
+            let status = data[0] & 0x0F;
+            if status > 2 {
+                return Err(IsoTpError::UnsupportedFrameType(status));
+            }
             Ok(IsoTpFrame::FlowControl {
-                status: data[0] & 0x0F,
+                status,
                 block_size: data[1],
                 st_min: data[2],
             })
@@ -125,11 +129,7 @@ pub fn segment_classic(payload: &[u8]) -> Result<Vec<Vec<u8>>, IsoTpError> {
     Ok(frames)
 }
 
-pub fn encode_flow_control(
-    status: u8,
-    block_size: u8,
-    st_min: u8,
-) -> Result<Vec<u8>, IsoTpError> {
+pub fn encode_flow_control(status: u8, block_size: u8, st_min: u8) -> Result<Vec<u8>, IsoTpError> {
     if status > 2 {
         return Err(IsoTpError::UnsupportedFrameType(status));
     }
@@ -175,7 +175,7 @@ mod tests {
     #[test]
     fn rejects_payload_over_classic_limit() {
         assert_eq!(
-            segment_classic(&vec![0; 4096]),
+            segment_classic(&[0; 4096]),
             Err(IsoTpError::PayloadTooLarge)
         );
     }
