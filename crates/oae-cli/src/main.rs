@@ -6,7 +6,11 @@ use oae_simulator::VirtualEcu;
 use oae_uds::{UdsRequest, UdsResponse};
 
 #[derive(Debug, Parser)]
-#[command(name = "oae", version, about = "Open Automotive Engineering Platform tools")]
+#[command(
+    name = "oae",
+    version,
+    about = "Open Automotive Engineering Platform tools"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
