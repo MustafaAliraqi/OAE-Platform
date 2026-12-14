@@ -24,7 +24,7 @@ A phase is complete only when acceptance tests pass and the supported scope is d
 - Acceptance: loopback and hardware tests for each declared adapter capability.
 
 ## Phase 2 — Diagnostic transport
-- [ ] ISO-TP session state machine, flow-control handling and timing
+- [ ] ISO-TP session state machine, reassembly, flow-control handling and timing
 - [ ] UDS timing/session manager
 - [ ] OBD-II service layer
 - [ ] DTC parsing and structured results
@@ -40,9 +40,10 @@ A phase is complete only when acceptance tests pass and the supported scope is d
 - Acceptance: schema validation and reproducible profile tests.
 
 ## Phase 4 — Engineering tools
-- [ ] Binary file reader and safe read-only workspace
-- [ ] Hashing and binary diff
-- [ ] Intel HEX and Motorola S-record parsers
+- [x] Read-only Intel HEX parser with record/checksum validation
+- [x] Contiguous binary image diff
+- [ ] General binary file workspace and hashing
+- [ ] Motorola S-record parser
 - [ ] A2L parser subject to specification and licensing review
 - [ ] Calibration table model and visualization
 - [ ] CAN log analysis and signal tooling
