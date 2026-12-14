@@ -9,6 +9,7 @@ All notable changes to OAE Platform will be documented here.
 - Classical CAN ISO-TP receive-side reassembly with sequence validation, payload bounds, reset handling and regression tests.
 - ISO-TP STmin decoding for millisecond and microsecond encodings with reserved-value rejection.
 - Request-aware OBD-II PID response correlation.
+- UDS ReadDTCInformation request validation for supported subfunctions 0x01 and 0x02.
 - Intel HEX control-record address validation.
 - Configuration-change safety prerequisites for verified backup and recovery.
 - Detailed implementation audit, missing-data acquisition plan, standards register and provenance requirements.
