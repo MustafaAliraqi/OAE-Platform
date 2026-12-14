@@ -24,10 +24,12 @@ A phase is complete only when acceptance tests pass and the supported scope is d
 - Acceptance: loopback and hardware tests for each declared adapter capability.
 
 ## Phase 2 — Diagnostic transport
+- [x] OBD-II mode request primitives
+- [x] Common OBD-II PID decoders and DTC decoding
 - [ ] ISO-TP session state machine, reassembly, flow-control handling and timing
 - [ ] UDS timing/session manager
-- [ ] OBD-II service layer
-- [ ] DTC parsing and structured results
+- [ ] Full OBD-II PID catalogue and monitor coverage
+- [ ] DTC metadata and manufacturer-specific definitions
 - [ ] DID codecs and data dictionary
 - [ ] Diagnostic session recorder/replay
 - Acceptance: protocol test vectors plus tests against identified ECUs.
