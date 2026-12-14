@@ -30,3 +30,9 @@ jobs:
         run: cargo test --workspace
       - name: Build CLI
         run: cargo build -p oae-cli --release
+      - name: Validate example vehicle profile
+        run: cargo run -p oae-cli -- validate-vehicle-profile examples/profiles/example-vehicle.json
+      - name: Validate example plugin manifest
+        run: cargo run -p oae-cli -- validate-plugin-manifest examples/plugins/example-parser.json
+      - name: Run virtual ECU smoke test
+        run: cargo run -p oae-cli -- simulate-vin
