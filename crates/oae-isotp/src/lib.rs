@@ -29,7 +29,7 @@ pub enum IsoTpFrame {
     },
 }
 
-#[derive(Debug, Error, PartialEq, Eq)]
+#[derive(Debug, Clone, Error, PartialEq, Eq)]
 pub enum IsoTpError {
     #[error("empty CAN payload")]
     EmptyFrame,
