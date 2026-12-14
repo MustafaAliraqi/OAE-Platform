@@ -34,12 +34,14 @@ A phase is complete only when acceptance tests pass and the supported scope is d
 - [ ] Diagnostic session recorder/replay
 - Acceptance: protocol test vectors plus tests against identified ECUs.
 
-## Phase 3 — Vehicle knowledge base
-- [ ] Versioned vehicle/ECU schemas
-- [ ] OEM profile loader and validation
-- [ ] Provenance, confidence, evidence and review state
-- [ ] Import/export tooling and community contribution workflow
-- Acceptance: schema validation and reproducible profile tests.
+## Phase 3 — Vehicle knowledge base and plugins
+- [x] Evidence-backed vehicle/ECU profile schema and validation
+- [x] Plugin manifest and permission validation
+- [ ] Persistent profile repository and versioned imports
+- [ ] Profile signing and provenance verification
+- [ ] Plugin runtime, sandbox and compatibility negotiation
+- [ ] Community contribution/review service
+- Acceptance: invalid/unsupported profiles and plugin permissions are rejected before use.
 
 ## Phase 4 — Engineering tools
 - [x] Read-only Intel HEX parser with record/checksum validation
@@ -62,8 +64,7 @@ A phase is complete only when acceptance tests pass and the supported scope is d
 
 ## Phase 6 — Product surfaces and ecosystem
 - [ ] Desktop UI
-- [ ] Plugin manifest and compatibility API
-- [ ] Sandboxed WASM plugins for data-only extensions
+- [ ] Sandboxed WASM plugin runtime
 - [ ] Native adapter process isolation
 - [ ] External API and CLI automation
 - [ ] Documentation, packaging and stable releases
