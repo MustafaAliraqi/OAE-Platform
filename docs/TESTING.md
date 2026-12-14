@@ -4,9 +4,9 @@
 
 1. **Unit tests:** parsers, codecs, validators and deterministic state transitions.
 2. **Golden vectors:** standards-derived CAN, ISO-TP, UDS, OBD-II and firmware-format vectors. Do not copy proprietary OEM vectors or claim conformance from self-authored examples.
-3. **Property tests:** frame length boundaries, malformed inputs, parser invariants and binary diff consistency.
+3. **Property tests:** frame length boundaries, malformed inputs, parser invariants, supported-PID bitmap boundaries and binary diff consistency.
 4. **Fuzz tests:** untrusted CAN logs, protocol payloads, JSON profiles, plugin manifests and firmware files.
-5. **Simulation:** VirtualCanNetwork channels, Classical CAN ISO-TP and VirtualEcuNode provide an end-to-end software test path. The virtual bus does not model arbitration/electrical behavior, and the ECU fixture is synthetic.
+5. **Simulation:** VirtualCanNetwork channels, Classical CAN ISO-TP and VirtualEcuNode provide an end-to-end software test path. Regression coverage includes closed-endpoint retirement, queue-overflow atomicity, drop/duplicate injection, ISO-TP deadlines and WAIT limits, exact OBD PID payload lengths, and VIN shape validation. The virtual bus does not model arbitration/electrical behavior, and the ECU fixture is synthetic.
 6. **Hardware-in-the-loop:** named VCI models, driver versions and controlled ECU bench setups.
 7. **Vehicle validation:** exact vehicle/ECU hardware/software identifiers and repeatable procedures.
 
