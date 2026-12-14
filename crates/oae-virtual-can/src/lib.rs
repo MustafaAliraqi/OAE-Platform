@@ -178,9 +178,7 @@ impl VirtualCanBus {
         for (index, endpoint) in self.endpoints.iter().enumerate() {
             if index != sender
                 && endpoint.active
-                && endpoint
-                    .filter
-                    .is_none_or(|filter| filter.matches(&frame))
+                && endpoint.filter.is_none_or(|filter| filter.matches(&frame))
                 && endpoint.inbox.len().saturating_add(copies) > self.queue_capacity
             {
                 return Err(VirtualBusError::QueueFull {
