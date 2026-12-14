@@ -6,6 +6,8 @@ OAE is an engineering platform. Incorrect diagnostic or programming actions can 
 
 The initial foundation exposes no physical ECU write operation. Future write workflows must be explicit, separately reviewed capabilities.
 
+The current `SafetyContext` contains caller-supplied boolean assertions. Its decision is a default-deny policy checklist only: it does not read sensors, verify an ECU identity, authenticate a technician, inspect a backup, or prove that a recovery process works. These booleans must not be treated as evidence or used as the sole authorization for any physical state-changing operation.
+
 ## Required controls for future programming
 
 - Confirm vehicle and ECU identity from live evidence.
@@ -18,7 +20,7 @@ The initial foundation exposes no physical ECU write operation. Future write wor
 - Validate the result after programming.
 - Provide a tested recovery procedure for the exact ECU variant.
 
-A generic backup checkbox is insufficient. A backup must be readable, attributable to the exact ECU, integrity-checked and restorable through a tested procedure.
+A generic backup checkbox is insufficient. A backup must be readable, attributable to the exact ECU, integrity-checked and restorable through a tested procedure. Compatibility, voltage, authorization, backup and recovery claims need evidence records bound to the exact device/session and operation, with freshness, provenance and an auditable reviewer.
 
 ## Restricted/high-risk areas
 
