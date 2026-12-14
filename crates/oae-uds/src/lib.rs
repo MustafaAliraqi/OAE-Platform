@@ -44,7 +44,9 @@ pub enum UdsError {
     MissingDtcStatusMask { sub_function: u8 },
     #[error("ReadDataByIdentifier positive response is missing its DID echo")]
     MissingDidEcho,
-    #[error("ReadDataByIdentifier response DID mismatch: expected 0x{expected:04X}, got 0x{actual:04X}")]
+    #[error(
+        "ReadDataByIdentifier response DID mismatch: expected 0x{expected:04X}, got 0x{actual:04X}"
+    )]
     UnexpectedDidEcho { expected: u16, actual: u16 },
     #[error("ReadDTCInformation positive response is missing its subfunction echo")]
     MissingDtcSubFunctionEcho,
@@ -250,7 +252,11 @@ impl UdsTiming {
         p2_star: std::time::Duration,
         max_response_pending: u16,
     ) -> Self {
-        Self { p2, p2_star, max_response_pending }
+        Self {
+            p2,
+            p2_star,
+            max_response_pending,
+        }
     }
 }
 
@@ -287,10 +293,21 @@ impl<C: UdsChannel> UdsClient<C> {
         Self { channel, timing }
     }
 
-    pub fn timing(&self) -> UdsTiming { self.timing }
-    pub fn channel(&self) -> &C { &self.channel }
-    pub fn channel_mut(&mut self) -> &mut C { &mut self.channel }
-    pub fn into_inner(self) -> C { self.channel }
+    pub fn timing(&self) -> UdsTiming {
+        self.timing
+    }
+
+    pub fn channel(&self) -> &C {
+        &self.channel
+    }
+
+    pub fn channel_mut(&mut self) -> &mut C {
+        &mut self.channel
+    }
+
+    pub fn into_inner(self) -> C {
+        self.channel
+    }
 
     /// Execute one request. Ok(None) is returned only for TesterPresent
     /// when its suppress-positive-response bit was requested.
@@ -301,9 +318,16 @@ impl<C: UdsChannel> UdsClient<C> {
         use std::time::Instant;
 
         let encoded = request.encode()?;
-        self.channel.send(&encoded).map_err(UdsTransactionError::Send)?;
+        self.channel
+            .send(&encoded)
+            .map_err(UdsTransactionError::Send)?;
 
-        if matches!(request, UdsRequest::TesterPresent { suppress_positive_response: true }) {
+        if matches!(
+            request,
+            UdsRequest::TesterPresent {
+                suppress_positive_response: true
+            }
+        ) {
             return Ok(None);
         }
 
@@ -317,7 +341,9 @@ impl<C: UdsChannel> UdsClient<C> {
                 return Err(UdsTransactionError::Timeout { phase });
             }
             let remaining = deadline.saturating_duration_since(now);
-            let bytes = self.channel.receive(remaining)
+            let bytes = self
+                .channel
+                .receive(remaining)
                 .map_err(UdsTransactionError::Receive)?
                 .ok_or(UdsTransactionError::Timeout { phase })?;
 
@@ -351,7 +377,9 @@ impl<C: UdsChannel> UdsClient<C> {
         request: &UdsRequest,
         response: &UdsResponse,
     ) -> Result<(), UdsTransactionError> {
-        let UdsResponse::Positive { payload, .. } = response else { return Ok(()); };
+        let UdsResponse::Positive { payload, .. } = response else {
+            return Ok(());
+        };
 
         match request {
             UdsRequest::ReadDataByIdentifier { did } => {
@@ -360,7 +388,11 @@ impl<C: UdsChannel> UdsClient<C> {
                 }
                 let actual = u16::from_be_bytes([payload[0], payload[1]]);
                 if actual != *did {
-                    return Err(UdsError::UnexpectedDidEcho { expected: *did, actual }.into());
+                    return Err(UdsError::UnexpectedDidEcho {
+                        expected: *did,
+                        actual,
+                    }
+                    .into());
                 }
             }
             UdsRequest::ReadDtcInformation { sub_function, .. } => {
@@ -371,7 +403,8 @@ impl<C: UdsChannel> UdsClient<C> {
                     return Err(UdsError::UnexpectedDtcSubFunctionEcho {
                         expected: *sub_function & 0x7F,
                         actual: actual & 0x7F,
-                    }.into());
+                    }
+                    .into());
                 }
             }
             UdsRequest::DiagnosticSessionControl { session } => {
@@ -401,7 +434,9 @@ impl<C: UdsChannel> UdsClient<C> {
         if !matches!(request, UdsRequest::DiagnosticSessionControl { .. }) {
             return Ok(());
         }
-        let UdsResponse::Positive { payload, .. } = response else { return Ok(()); };
+        let UdsResponse::Positive { payload, .. } = response else {
+            return Ok(());
+        };
         if payload.len() < 5 {
             return Err(UdsError::MalformedSessionTiming.into());
         }
@@ -449,11 +484,16 @@ mod transaction_tests {
     #[test]
     fn correlates_did_echo_and_sends_encoded_request() {
         let mut client = client(&[&[0x62, 0xF1, 0x90, b'1']]);
-        let response = client.execute(&UdsRequest::ReadDataByIdentifier { did: 0xF190 }).unwrap();
-        assert_eq!(response, Some(UdsResponse::Positive {
-            service: 0x62,
-            payload: vec![0xF1, 0x90, b'1'],
-        }));
+        let response = client
+            .execute(&UdsRequest::ReadDataByIdentifier { did: 0xF190 })
+            .unwrap();
+        assert_eq!(
+            response,
+            Some(UdsResponse::Positive {
+                service: 0x62,
+                payload: vec![0xF1, 0x90, b'1'],
+            })
+        );
         assert_eq!(client.channel().sent, vec![vec![0x22, 0xF1, 0x90]]);
     }
 
@@ -463,7 +503,8 @@ mod transaction_tests {
         assert_eq!(
             client.execute(&UdsRequest::ReadDataByIdentifier { did: 0xF190 }),
             Err(UdsTransactionError::Codec(UdsError::UnexpectedDidEcho {
-                expected: 0xF190, actual: 0xF191,
+                expected: 0xF190,
+                actual: 0xF191,
             }))
         );
     }
@@ -471,13 +512,18 @@ mod transaction_tests {
     #[test]
     fn continues_after_response_pending_using_p2_star() {
         let mut client = client(&[&[0x7F, 0x22, 0x78], &[0x62, 0xF1, 0x90, b'1']]);
-        assert!(client.execute(&UdsRequest::ReadDataByIdentifier { did: 0xF190 }).unwrap().is_some());
+        assert!(client
+            .execute(&UdsRequest::ReadDataByIdentifier { did: 0xF190 })
+            .unwrap()
+            .is_some());
     }
 
     #[test]
     fn learns_server_timing_from_session_control_response() {
         let mut client = client(&[&[0x50, 0x03, 0x00, 0x32, 0x01, 0xF4]]);
-        client.execute(&UdsRequest::DiagnosticSessionControl { session: 0x03 }).unwrap();
+        client
+            .execute(&UdsRequest::DiagnosticSessionControl { session: 0x03 })
+            .unwrap();
         assert_eq!(client.timing().p2, Duration::from_millis(50));
         assert_eq!(client.timing().p2_star, Duration::from_millis(5000));
     }
@@ -485,8 +531,10 @@ mod transaction_tests {
     #[test]
     fn enforces_pending_response_limit() {
         let mut client = client(&[
-            &[0x7F, 0x22, 0x78], &[0x7F, 0x22, 0x78],
-            &[0x7F, 0x22, 0x78], &[0x7F, 0x22, 0x78],
+            &[0x7F, 0x22, 0x78],
+            &[0x7F, 0x22, 0x78],
+            &[0x7F, 0x22, 0x78],
+            &[0x7F, 0x22, 0x78],
         ]);
         assert_eq!(
             client.execute(&UdsRequest::ReadDataByIdentifier { did: 0xF190 }),
@@ -498,7 +546,9 @@ mod transaction_tests {
     fn suppress_positive_response_returns_without_waiting() {
         let mut client = client(&[]);
         assert_eq!(
-            client.execute(&UdsRequest::TesterPresent { suppress_positive_response: true }),
+            client.execute(&UdsRequest::TesterPresent {
+                suppress_positive_response: true
+            }),
             Ok(None)
         );
         assert_eq!(client.channel().sent, vec![vec![0x3E, 0x80]]);
