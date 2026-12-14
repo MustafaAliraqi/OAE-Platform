@@ -132,7 +132,10 @@ impl SafetyContext {
                 reasons.push("explicit authorization is missing".into());
             }
         }
-        if matches!(operation, OperationKind::Configuration | OperationKind::Programming) {
+        if matches!(
+            operation,
+            OperationKind::Configuration | OperationKind::Programming
+        ) {
             if !self.backup_verified {
                 reasons.push("verified backup is missing".into());
             }
