@@ -7,4 +7,5 @@ license.workspace = true
 
 [dependencies]
 oae-can = { path = "../oae-can" }
+oae-transport = { path = "../oae-transport" }
 thiserror.workspace = true

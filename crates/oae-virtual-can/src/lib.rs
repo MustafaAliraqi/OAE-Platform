@@ -7,8 +7,12 @@
 //! thread scheduling, or operating-system timing is involved.
 
 use std::collections::VecDeque;
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, Instant};
 
 use oae_can::{CanFrame, CanFrameError};
+use oae_transport::{CanChannel, TransportError};
 use thiserror::Error;
 
 /// A CAN identifier filter. A frame matches when (frame.id & mask) == (id & mask).
@@ -196,6 +200,102 @@ impl VirtualCanBus {
     }
 }
 
+
+/// Shared virtual CAN network. Each connected channel owns one bus endpoint.
+#[derive(Debug, Clone)]
+pub struct VirtualCanNetwork {
+    bus: Arc<Mutex<VirtualCanBus>>,
+}
+
+impl Default for VirtualCanNetwork {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl VirtualCanNetwork {
+    pub fn new() -> Self {
+        Self::with_queue_capacity(1024)
+    }
+
+    pub fn with_queue_capacity(queue_capacity: usize) -> Self {
+        Self {
+            bus: Arc::new(Mutex::new(VirtualCanBus::with_queue_capacity(
+                queue_capacity,
+            ))),
+        }
+    }
+
+    pub fn connect(
+        &self,
+        filter: Option<CanFilter>,
+    ) -> Result<VirtualCanChannel, TransportError> {
+        let endpoint = self
+            .bus
+            .lock()
+            .map_err(|_| TransportError::Adapter("virtual CAN bus lock poisoned".into()))?
+            .register_endpoint(filter);
+        Ok(VirtualCanChannel {
+            bus: Arc::clone(&self.bus),
+            endpoint,
+            closed: false,
+        })
+    }
+}
+
+/// CanChannel implementation backed by the in-memory VirtualCanBus.
+pub struct VirtualCanChannel {
+    bus: Arc<Mutex<VirtualCanBus>>,
+    endpoint: usize,
+    closed: bool,
+}
+
+impl CanChannel for VirtualCanChannel {
+    fn send(&mut self, frame: &CanFrame) -> Result<(), TransportError> {
+        if self.closed {
+            return Err(TransportError::NotConnected);
+        }
+        self.bus
+            .lock()
+            .map_err(|_| TransportError::Adapter("virtual CAN bus lock poisoned".into()))?
+            .send(self.endpoint, frame.clone())
+            .map_err(|error| TransportError::Adapter(error.to_string()))?;
+        Ok(())
+    }
+
+    fn receive(&mut self, timeout: Duration) -> Result<Option<CanFrame>, TransportError> {
+        if self.closed {
+            return Err(TransportError::NotConnected);
+        }
+        let deadline = Instant::now()
+            .checked_add(timeout)
+            .ok_or_else(|| TransportError::InvalidConfiguration("receive timeout is too large".into()))?;
+
+        loop {
+            let received = self
+                .bus
+                .lock()
+                .map_err(|_| TransportError::Adapter("virtual CAN bus lock poisoned".into()))?
+                .receive(self.endpoint)
+                .map_err(|error| TransportError::Adapter(error.to_string()))?;
+            if let Some(packet) = received {
+                return Ok(Some(packet.frame));
+            }
+
+            let now = Instant::now();
+            if now >= deadline {
+                return Ok(None);
+            }
+            thread::sleep(Duration::from_millis(1).min(deadline.saturating_duration_since(now)));
+        }
+    }
+
+    fn close(&mut self) -> Result<(), TransportError> {
+        self.closed = true;
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -299,6 +399,35 @@ mod tests {
         bus.receive(receiver).unwrap();
         assert_eq!(bus.send(sender, frame(0x124)).unwrap(), 2);
         assert_eq!(bus.pending(receiver).unwrap(), 2);
+    }
+
+
+    #[test]
+    fn virtual_channels_implement_can_channel_and_route_frames() {
+        let network = VirtualCanNetwork::new();
+        let mut sender = network.connect(None).unwrap();
+        let mut receiver = network
+            .connect(Some(CanFilter::new(0x7E8, 0x7F8)))
+            .unwrap();
+        let outgoing = frame(0x7E8);
+
+        sender.send(&outgoing).unwrap();
+        assert_eq!(
+            receiver.receive(Duration::from_millis(10)).unwrap(),
+            Some(outgoing)
+        );
+    }
+
+    #[test]
+    fn virtual_channel_receive_obeys_timeout_and_close_state() {
+        let network = VirtualCanNetwork::new();
+        let mut channel = network.connect(None).unwrap();
+        assert_eq!(channel.receive(Duration::from_millis(2)).unwrap(), None);
+        channel.close().unwrap();
+        assert!(matches!(
+            channel.receive(Duration::from_millis(1)),
+            Err(TransportError::NotConnected)
+        ));
     }
 
     #[test]
