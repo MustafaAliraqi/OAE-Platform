@@ -287,7 +287,7 @@ mod tests {
 
     #[test]
     fn duplicate_fault_is_preserved_when_queue_capacity_rejects_send() {
-        let mut bus = VirtualCanBus::with_queue_capacity(1);
+        let mut bus = VirtualCanBus::with_queue_capacity(2);
         let sender = bus.register_endpoint(None);
         let receiver = bus.register_endpoint(None);
         bus.send(sender, frame(0x123)).unwrap();
