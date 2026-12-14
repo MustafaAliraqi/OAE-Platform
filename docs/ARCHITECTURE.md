@@ -27,6 +27,8 @@ Higher-level workflows may depend on lower-level contracts. Transport and protoc
 - Every diagnostic result records vehicle/ECU identity, adapter, profile version, timestamp and test context.
 - Programming is a separate workflow with policy gates, not a generic side effect of UDS transport.
 - Firmware parsers are read-only and must preserve sparse address semantics and validate source checksums.
+- Vehicle support claims are per-operation and require evidence metadata.
+- Plugin manifests declare API compatibility and permissions; runtime isolation must enforce those permissions.
 
 ## Error model
 
@@ -42,4 +44,4 @@ Vehicle Profile -> ECU Profile -> Required Capabilities -> Adapter Selection -> 
 
 ## Current implementation boundary
 
-The workspace now includes shared domain types, CAN frame validation, adapter traits, Classical CAN ISO-TP frame parsing/segmentation primitives, basic UDS primitives, a read-only Intel HEX parser, binary diffing, a deterministic virtual ECU and a CLI. It does not yet include a physical CAN socket, J2534 DLL loader, ISO-TP session timing/flow-control engine, OEM profile loader, desktop UI, A2L parser or physical programming.
+The workspace includes shared domain types, CAN frame validation, adapter traits, Classical CAN ISO-TP frame primitives, basic UDS and OBD-II codecs, read-only Intel HEX parsing, binary diffing, evidence-backed vehicle profile validation, plugin manifest validation, a deterministic virtual ECU and a CLI. It does not yet include a physical CAN socket, J2534 DLL loader, ISO-TP session timing/flow-control engine, plugin runtime/sandbox, OEM profile repository service, desktop UI, A2L parser or physical programming.
