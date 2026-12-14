@@ -1,0 +1,23 @@
+# Testing strategy
+
+## Test layers
+
+1. **Unit tests:** parsers, codecs, validators and deterministic state transitions.
+2. **Golden vectors:** standards-based CAN, ISO-TP, UDS, OBD-II and firmware-format vectors.
+3. **Property tests:** frame length boundaries, malformed inputs, parser invariants and binary diff consistency.
+4. **Fuzz tests:** untrusted CAN logs, protocol payloads, JSON profiles, plugin manifests and firmware files.
+5. **Simulation:** virtual adapters and ECU models for deterministic integration tests.
+6. **Hardware-in-the-loop:** named VCI models, driver versions and controlled ECU bench setups.
+7. **Vehicle validation:** exact vehicle/ECU hardware/software identifiers and repeatable procedures.
+
+## Evidence rules
+
+A simulator result cannot be promoted to hardware-tested or vehicle-tested. Test reports must record the exact code commit, adapter and driver versions, ECU identifiers, test method, result and limitations.
+
+## Safety-sensitive tests
+
+Physical programming must remain disabled unless a dedicated test plan covers power loss, transport loss, invalid firmware, wrong ECU identity, interrupted transfer, recovery and post-programming verification for the exact ECU variant. Do not use customer vehicles as the first test environment.
+
+## Current CI
+
+GitHub Actions currently runs formatting, Clippy, unit tests, release CLI build, example profile validation, example plugin validation and a virtual ECU smoke test on Ubuntu. Hardware-in-the-loop and real-vehicle validation are not part of CI.
