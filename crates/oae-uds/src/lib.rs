@@ -147,7 +147,6 @@ mod tests {
         );
     }
 
-
     #[test]
     fn encodes_supported_dtc_status_subfunctions() {
         assert_eq!(
