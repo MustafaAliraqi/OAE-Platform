@@ -100,12 +100,9 @@ impl VehicleIdentity {
     /// Checks VIN shape only; it does not authenticate or fully decode a vehicle.
     pub fn validate_vin(vin: &str) -> Result<(), DomainError> {
         let valid = vin.len() == 17
-            && vin
-                .bytes()
-                .all(|b| {
-                    b.is_ascii_digit()
-                        || (b.is_ascii_uppercase() && !matches!(b, b'I' | b'O' | b'Q'))
-                });
+            && vin.bytes().all(|b| {
+                b.is_ascii_digit() || (b.is_ascii_uppercase() && !matches!(b, b'I' | b'O' | b'Q'))
+            });
         if valid {
             Ok(())
         } else {
