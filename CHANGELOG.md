@@ -30,10 +30,12 @@ All notable changes to OAE Platform will be documented here.
 - CI formatting failure in the ISO-TP reassembly implementation.
 - Release artifact filename collision between Linux and macOS executables.
 - Release workflow previously skipped explicit test/lint quality checks before packaging.
+- Reject zero-length Classical CAN ISO-TP single frames and empty outbound payloads.
+- Enforce the ISO-TP receive deadline even when an adapter returns a frame after its requested timeout.
 
 ### Not yet implemented
 - Physical VCI drivers and real hardware validation.
-- Integrated bidirectional ISO-TP session orchestration, receive-side N_Cr timeout and physical transport scheduling; UDS S3 keep-alive and full service-specific workflows.
+- Physical transport scheduling and hardware adapters; UDS S3 keep-alive and full service-specific workflows.
 - Complete OBD-II coverage and OEM diagnostic profiles.
 - Sandboxed plugin runtime.
 - Desktop UI and production packaging.
