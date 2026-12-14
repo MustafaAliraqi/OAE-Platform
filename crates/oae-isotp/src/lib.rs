@@ -195,7 +195,6 @@ mod tests {
         );
     }
 
-
     #[test]
     fn decodes_standard_st_min_values() {
         assert_eq!(st_min_duration(0x00).unwrap(), Duration::from_millis(0));
@@ -228,7 +227,6 @@ mod tests {
         );
     }
 }
-
 
 /// Errors produced by the receive-side ISO-TP payload reassembler.
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -389,6 +387,7 @@ mod reassembly_tests {
                 actual: 2,
             })
         );
+        assert!(!receiver.is_in_progress());
     }
 
     #[test]
@@ -407,6 +406,19 @@ mod reassembly_tests {
             }),
             Ok(Some(vec![1, 2, 3, 4, 5, 6, 7, 8]))
         );
+    }
+
+    #[test]
+    fn rejects_oversized_first_frame_payload() {
+        let mut receiver = IsoTpReassembler::new();
+        assert_eq!(
+            receiver.push(IsoTpFrame::First {
+                total_length: 12,
+                payload: vec![1, 2, 3, 4, 5, 6, 7],
+            }),
+            Err(ReassemblyError::InvalidFirstFramePayload)
+        );
+        assert!(!receiver.is_in_progress());
     }
 
     #[test]
