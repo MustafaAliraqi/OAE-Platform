@@ -30,6 +30,8 @@ pub enum CanFrameError {
     ClassicalPayloadTooLarge,
     #[error("CAN FD payload exceeds 64 bytes")]
     FdPayloadTooLarge,
+    #[error("CAN FD payload length is not a valid DLC mapping")]
+    InvalidFdPayloadLength,
     #[error("bit-rate switching requires CAN FD")]
     BitrateSwitchRequiresFd,
 }
@@ -48,6 +50,9 @@ impl CanFrame {
         if self.is_fd {
             if self.data.len() > 64 {
                 return Err(CanFrameError::FdPayloadTooLarge);
+            }
+            if !matches!(self.data.len(), 0..=8 | 12 | 16 | 20 | 24 | 32 | 48 | 64) {
+                return Err(CanFrameError::InvalidFdPayloadLength);
             }
         } else if self.data.len() > 8 {
             return Err(CanFrameError::ClassicalPayloadTooLarge);
@@ -93,6 +98,14 @@ mod tests {
         assert!(frame(0x123, CanFormat::Standard, true, 64)
             .validate()
             .is_ok());
+    }
+
+    #[test]
+    fn rejects_invalid_fd_dlc_length() {
+        assert_eq!(
+            frame(0x123, CanFormat::Standard, true, 9).validate(),
+            Err(CanFrameError::InvalidFdPayloadLength)
+        );
     }
 
     #[test]
