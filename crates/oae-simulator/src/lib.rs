@@ -11,38 +11,54 @@ pub struct VirtualEcu {
 }
 
 impl Default for VirtualEcu {
-    fn default() -> Self { Self::new("1HGCM82633A004352") }
+    fn default() -> Self {
+        Self::new("1HGCM82633A004352")
+    }
 }
 
 impl VirtualEcu {
     pub fn new(vin: impl Into<String>) -> Self {
-        Self { vin: vin.into(), session: 0x01 }
+        Self {
+            vin: vin.into(),
+            session: 0x01,
+        }
     }
 
     pub fn handle(&mut self, request: &UdsRequest) -> UdsResponse {
         match request {
             UdsRequest::DiagnosticSessionControl { session } => {
                 self.session = *session;
-                UdsResponse::Positive { service: 0x50, payload: vec![*session, 0x00, 0x32, 0x01, 0xF4] }
+                UdsResponse::Positive {
+                    service: 0x50,
+                    payload: vec![*session, 0x00, 0x32, 0x01, 0xF4],
+                }
             }
             UdsRequest::ReadDataByIdentifier { did: 0xF190 } => {
                 let mut payload = vec![0xF1, 0x90];
                 payload.extend_from_slice(self.vin.as_bytes());
-                UdsResponse::Positive { service: 0x62, payload }
+                UdsResponse::Positive {
+                    service: 0x62,
+                    payload,
+                }
             }
-            UdsRequest::ReadDataByIdentifier { .. } => {
-                UdsResponse::Negative { request_service: 0x22, code: 0x31 }
-            }
-            UdsRequest::ReadDtcInformation { .. } => {
-                UdsResponse::Positive { service: 0x59, payload: vec![0x02, 0x00, 0x00, 0x00] }
-            }
-            UdsRequest::TesterPresent { .. } => {
-                UdsResponse::Positive { service: 0x7E, payload: vec![0x00] }
-            }
+            UdsRequest::ReadDataByIdentifier { .. } => UdsResponse::Negative {
+                request_service: 0x22,
+                code: 0x31,
+            },
+            UdsRequest::ReadDtcInformation { .. } => UdsResponse::Positive {
+                service: 0x59,
+                payload: vec![0x02, 0x00, 0x00, 0x00],
+            },
+            UdsRequest::TesterPresent { .. } => UdsResponse::Positive {
+                service: 0x7E,
+                payload: vec![0x00],
+            },
         }
     }
 
-    pub fn current_session(&self) -> u8 { self.session }
+    pub fn current_session(&self) -> u8 {
+        self.session
+    }
 }
 
 #[cfg(test)]
@@ -53,10 +69,13 @@ mod tests {
     fn returns_configured_vin() {
         let mut ecu = VirtualEcu::default();
         let response = ecu.handle(&UdsRequest::ReadDataByIdentifier { did: 0xF190 });
-        assert_eq!(response, UdsResponse::Positive {
-            service: 0x62,
-            payload: [vec![0xF1, 0x90], b"1HGCM82633A004352".to_vec()].concat(),
-        });
+        assert_eq!(
+            response,
+            UdsResponse::Positive {
+                service: 0x62,
+                payload: [vec![0xF1, 0x90], b"1HGCM82633A004352".to_vec()].concat(),
+            }
+        );
     }
 
     #[test]
