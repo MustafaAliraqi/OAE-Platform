@@ -53,6 +53,8 @@ pub struct BusFrame {
 pub enum VirtualBusError {
     #[error("endpoint index {0} does not exist")]
     InvalidEndpoint(usize),
+    #[error("endpoint {0} is closed")]
+    ClosedEndpoint(usize),
     #[error(transparent)]
     InvalidFrame(#[from] CanFrameError),
     #[error("endpoint {endpoint} receive queue is full (capacity {capacity})")]
@@ -61,6 +63,7 @@ pub enum VirtualBusError {
 
 #[derive(Debug, Default)]
 struct Endpoint {
+    active: bool,
     filter: Option<CanFilter>,
     inbox: VecDeque<BusFrame>,
 }
@@ -110,10 +113,23 @@ impl VirtualCanBus {
     pub fn register_endpoint(&mut self, filter: Option<CanFilter>) -> usize {
         let id = self.endpoints.len();
         self.endpoints.push(Endpoint {
+            active: true,
             filter,
             inbox: VecDeque::new(),
         });
         id
+    }
+
+    /// Retire an endpoint without shifting the stable indices of other endpoints.
+    /// Retired endpoint IDs are not reused.
+    pub fn unregister_endpoint(&mut self, endpoint: usize) -> Result<(), VirtualBusError> {
+        let entry = self
+            .endpoints
+            .get_mut(endpoint)
+            .ok_or(VirtualBusError::InvalidEndpoint(endpoint))?;
+        entry.active = false;
+        entry.inbox.clear();
+        Ok(())
     }
 
     /// Set a one-shot fault for the next valid transmission.
@@ -124,8 +140,12 @@ impl VirtualCanBus {
     /// Transmit a frame to every matching peer endpoint.
     /// Returns the number of copies delivered across all peer endpoints.
     pub fn send(&mut self, sender: usize, frame: CanFrame) -> Result<usize, VirtualBusError> {
-        if sender >= self.endpoints.len() {
-            return Err(VirtualBusError::InvalidEndpoint(sender));
+        let sender_endpoint = self
+            .endpoints
+            .get(sender)
+            .ok_or(VirtualBusError::InvalidEndpoint(sender))?;
+        if !sender_endpoint.active {
+            return Err(VirtualBusError::ClosedEndpoint(sender));
         }
         frame.validate()?;
 
@@ -142,6 +162,7 @@ impl VirtualCanBus {
         };
         for (index, endpoint) in self.endpoints.iter().enumerate() {
             if index != sender
+                && endpoint.active
                 && endpoint
                     .filter
                     .map_or(true, |filter| filter.matches(&frame))
@@ -168,6 +189,7 @@ impl VirtualCanBus {
 
             for (index, endpoint) in self.endpoints.iter_mut().enumerate() {
                 if index != sender
+                    && endpoint.active
                     && endpoint
                         .filter
                         .map_or(true, |filter| filter.matches(&packet.frame))
@@ -182,21 +204,31 @@ impl VirtualCanBus {
 
     /// Receive the next queued frame for an endpoint.
     pub fn receive(&mut self, endpoint: usize) -> Result<Option<BusFrame>, VirtualBusError> {
-        self.endpoints
+        let entry = self
+            .endpoints
             .get_mut(endpoint)
-            .map(|entry| entry.inbox.pop_front())
-            .ok_or(VirtualBusError::InvalidEndpoint(endpoint))
+            .ok_or(VirtualBusError::InvalidEndpoint(endpoint))?;
+        if !entry.active {
+            return Err(VirtualBusError::ClosedEndpoint(endpoint));
+        }
+        Ok(entry.inbox.pop_front())
     }
 
     pub fn pending(&self, endpoint: usize) -> Result<usize, VirtualBusError> {
-        self.endpoints
+        let entry = self
+            .endpoints
             .get(endpoint)
-            .map(|entry| entry.inbox.len())
-            .ok_or(VirtualBusError::InvalidEndpoint(endpoint))
+            .ok_or(VirtualBusError::InvalidEndpoint(endpoint))?;
+        if !entry.active {
+            return Err(VirtualBusError::ClosedEndpoint(endpoint));
+        }
+        Ok(entry.inbox.len())
     }
 
+    /// Number of currently active endpoints. Retired endpoint slots remain
+    /// allocated so endpoint IDs held by other channels never change.
     pub fn endpoint_count(&self) -> usize {
-        self.endpoints.len()
+        self.endpoints.iter().filter(|entry| entry.active).count()
     }
 }
 
@@ -287,8 +319,27 @@ impl CanChannel for VirtualCanChannel {
     }
 
     fn close(&mut self) -> Result<(), TransportError> {
+        self.deactivate()
+    }
+}
+
+impl VirtualCanChannel {
+    fn deactivate(&mut self) -> Result<(), TransportError> {
+        if self.closed {
+            return Ok(());
+        }
         self.closed = true;
-        Ok(())
+        self.bus
+            .lock()
+            .map_err(|_| TransportError::Adapter("virtual CAN bus lock poisoned".into()))?
+            .unregister_endpoint(self.endpoint)
+            .map_err(|error| TransportError::Adapter(error.to_string()))
+    }
+}
+
+impl Drop for VirtualCanChannel {
+    fn drop(&mut self) {
+        let _ = self.deactivate();
     }
 }
 
@@ -421,6 +472,44 @@ mod tests {
             channel.receive(Duration::from_millis(1)),
             Err(TransportError::NotConnected)
         ));
+    }
+
+    #[test]
+    fn closing_or_dropping_a_channel_retires_its_endpoint() {
+        let network = VirtualCanNetwork::with_queue_capacity(1);
+        let mut sender = network.connect(None).unwrap();
+        let receiver = network.connect(None).unwrap();
+
+        drop(receiver);
+
+        // A stale closed endpoint must not accumulate frames or block live peers.
+        sender.send(&frame(0x123)).unwrap();
+        sender.send(&frame(0x124)).unwrap();
+        assert_eq!(
+            network
+                .bus
+                .lock()
+                .unwrap()
+                .endpoint_count(),
+            1
+        );
+    }
+
+    #[test]
+    fn retired_endpoint_ids_are_stable_and_cannot_transmit() {
+        let mut bus = VirtualCanBus::new();
+        let first = bus.register_endpoint(None);
+        let second = bus.register_endpoint(None);
+        let third = bus.register_endpoint(None);
+
+        bus.unregister_endpoint(second).unwrap();
+        assert_eq!(bus.endpoint_count(), 2);
+        assert_eq!(
+            bus.send(second, frame(0x123)),
+            Err(VirtualBusError::ClosedEndpoint(second))
+        );
+        assert_eq!(bus.send(first, frame(0x124)).unwrap(), 1);
+        assert_eq!(bus.receive(third).unwrap().unwrap().frame.id, 0x124);
     }
 
     #[test]
