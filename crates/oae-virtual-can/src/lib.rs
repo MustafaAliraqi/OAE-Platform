@@ -486,14 +486,7 @@ mod tests {
         // Stale closed endpoints must not accumulate frames or block live peers.
         sender.send(&frame(0x123)).unwrap();
         sender.send(&frame(0x124)).unwrap();
-        assert_eq!(
-            network
-                .bus
-                .lock()
-                .unwrap()
-                .endpoint_count(),
-            1
-        );
+        assert_eq!(network.bus.lock().unwrap().endpoint_count(), 1);
     }
 
     #[test]
