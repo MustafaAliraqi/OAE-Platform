@@ -3,12 +3,18 @@
 ## Release channels
 
 - **Experimental:** early APIs and incomplete capability coverage; breaking changes are expected.
-- **Preview:** feature set is usable within a documented scope; hardware and vehicle support remain explicitly qualified.
+- **Preview:** a bounded feature set is usable, with hardware and vehicle support explicitly qualified.
 - **Stable:** API compatibility policy, supported adapter/vehicle matrix, security review and release evidence are published.
 
 ## Versioning
 
-Use Semantic Versioning for public crates and plugin API contracts. The workspace may move together during the early experimental phase. Once external plugins exist, the plugin API version must be versioned independently from the application release.
+Use Semantic Versioning for public crates and plugin API contracts. During the experimental phase, the workspace may move together. Once external plugins exist, the plugin API version must be versioned independently from the application release.
+
+## Automated release workflow
+
+Pushing a version tag matching `v*.*.*` starts the release workflow. It builds the CLI on Linux, Windows and macOS, collects the executables, generates SHA-256 checksums and publishes a GitHub Release with generated notes.
+
+The publish job intentionally fails unless the repository contains a non-empty root `LICENSE` file and Cargo metadata no longer says `UNLICENSED`. This is a hard gate, not a suggestion: the project owner's actual license must be committed before distributing release artifacts.
 
 ## Release gates
 
@@ -24,10 +30,10 @@ Any release containing physical adapter or programming support must additionally
 
 ## Release artifacts
 
-- CLI and desktop binaries (when desktop exists).
-- Source archive and matching tag.
-- Checksums and provenance.
-- SBOM and license notices.
-- Documentation for exact release version.
+- CLI executables for supported build targets.
+- Source archive and matching tag (provided by GitHub Releases).
+- SHA-256 checksums.
+- Release notes and exact source revision.
+- SBOM and license notices remain a required follow-up before stable distribution.
 
-Do not label the platform production-ready or universally compatible while any required capability remains simulator-only or unverified.
+Do not label the platform production-ready or universally compatible while required capabilities remain simulator-only or unverified.
