@@ -1,8 +1,11 @@
 #![forbid(unsafe_code)]
 
 //! Classical CAN ISO-TP (ISO 15765-2) frame primitives.
-//! This crate plans/parses protocol frames; scheduling, flow-control timing,
-//! addressing modes and physical I/O belong to a higher session layer.
+//! This crate plans/parses Classical CAN protocol frames. STmin decoding is
+//! provided here; scheduling, session timeouts, addressing modes and physical
+//! I/O belong to a higher session layer.
+
+use std::time::Duration;
 
 use thiserror::Error;
 
@@ -38,6 +41,8 @@ pub enum IsoTpError {
     InvalidFirstFrameLength,
     #[error("payload is too large for 12-bit classical ISO-TP length")]
     PayloadTooLarge,
+    #[error("reserved or invalid ISO-TP STmin value: 0x{0:02X}")]
+    InvalidStMin(u8),
     #[error("unsupported PCI frame type or flow-control status: {0}")]
     UnsupportedFrameType(u8),
 }
@@ -85,6 +90,7 @@ pub fn decode_frame(data: &[u8]) -> Result<IsoTpFrame, IsoTpError> {
             if status > 2 {
                 return Err(IsoTpError::UnsupportedFrameType(status));
             }
+            st_min_duration(data[2])?;
             Ok(IsoTpFrame::FlowControl {
                 status,
                 block_size: data[1],
@@ -129,10 +135,19 @@ pub fn segment_classic(payload: &[u8]) -> Result<Vec<Vec<u8>>, IsoTpError> {
     Ok(frames)
 }
 
+pub fn st_min_duration(value: u8) -> Result<Duration, IsoTpError> {
+    match value {
+        0x00..=0x7F => Ok(Duration::from_millis(value as u64)),
+        0xF1..=0xF9 => Ok(Duration::from_micros(((value - 0xF0) as u64) * 100)),
+        _ => Err(IsoTpError::InvalidStMin(value)),
+    }
+}
+
 pub fn encode_flow_control(status: u8, block_size: u8, st_min: u8) -> Result<Vec<u8>, IsoTpError> {
     if status > 2 {
         return Err(IsoTpError::UnsupportedFrameType(status));
     }
+    st_min_duration(st_min)?;
     Ok(vec![0x30 | status, block_size, st_min])
 }
 
@@ -180,6 +195,27 @@ mod tests {
         );
     }
 
+
+    #[test]
+    fn decodes_standard_st_min_values() {
+        assert_eq!(st_min_duration(0x00).unwrap(), Duration::from_millis(0));
+        assert_eq!(st_min_duration(0x7F).unwrap(), Duration::from_millis(127));
+        assert_eq!(st_min_duration(0xF1).unwrap(), Duration::from_micros(100));
+        assert_eq!(st_min_duration(0xF9).unwrap(), Duration::from_micros(900));
+    }
+
+    #[test]
+    fn rejects_reserved_st_min_values() {
+        for value in [0x80, 0xF0, 0xFA, 0xFF] {
+            assert_eq!(
+                st_min_duration(value),
+                Err(IsoTpError::InvalidStMin(value))
+            );
+        }
+        assert!(decode_frame(&[0x30, 0x00, 0x80]).is_err());
+        assert!(encode_flow_control(0, 0, 0xFA).is_err());
+    }
+
     #[test]
     fn decodes_flow_control() {
         assert_eq!(
@@ -211,6 +247,8 @@ pub enum ReassemblyError {
     InvalidFirstFramePayload,
     #[error("declared payload exceeds the 12-bit Classical CAN ISO-TP length limit")]
     PayloadLengthOutOfRange,
+    #[error("frame payload exceeds the Classical CAN PCI-specific capacity")]
+    InvalidFramePayload,
 }
 
 /// Stateful Classical CAN ISO-TP receive reassembly.
@@ -235,19 +273,25 @@ impl IsoTpReassembler {
     pub fn push(&mut self, frame: IsoTpFrame) -> Result<Option<Vec<u8>>, ReassemblyError> {
         match frame {
             IsoTpFrame::Single { payload } => {
+                if payload.len() > 7 {
+                    return Err(ReassemblyError::InvalidFramePayload);
+                }
                 if self.total_length.is_some() {
                     return Err(ReassemblyError::MessageAlreadyInProgress);
                 }
                 Ok(Some(payload))
             }
-            IsoTpFrame::First { total_length, payload } => {
+            IsoTpFrame::First {
+                total_length,
+                payload,
+            } => {
                 if self.total_length.is_some() {
                     return Err(ReassemblyError::MessageAlreadyInProgress);
                 }
                 if total_length > 0x0FFF {
                     return Err(ReassemblyError::PayloadLengthOutOfRange);
                 }
-                if total_length <= payload.len() || payload.is_empty() {
+                if total_length <= payload.len() || payload.is_empty() || payload.len() > 6 {
                     return Err(ReassemblyError::InvalidFirstFramePayload);
                 }
                 self.total_length = Some(total_length);
@@ -255,20 +299,33 @@ impl IsoTpReassembler {
                 self.next_sequence_number = 1;
                 Ok(None)
             }
-            IsoTpFrame::Consecutive { sequence_number, payload } => {
-                let total_length = self.total_length.ok_or(ReassemblyError::NoMessageInProgress)?;
+            IsoTpFrame::Consecutive {
+                sequence_number,
+                payload,
+            } => {
+                let total_length = self
+                    .total_length
+                    .ok_or(ReassemblyError::NoMessageInProgress)?;
                 if sequence_number != self.next_sequence_number {
-                    return Err(ReassemblyError::SequenceMismatch {
+                    let error = ReassemblyError::SequenceMismatch {
                         expected: self.next_sequence_number,
                         actual: sequence_number,
-                    });
+                    };
+                    self.reset();
+                    return Err(error);
                 }
-                if payload.is_empty() {
-                    return Err(ReassemblyError::EmptyConsecutivePayload);
+                if payload.is_empty() || payload.len() > 7 {
+                    self.reset();
+                    return Err(if payload.is_empty() {
+                        ReassemblyError::EmptyConsecutivePayload
+                    } else {
+                        ReassemblyError::InvalidFramePayload
+                    });
                 }
 
                 let remaining = total_length.saturating_sub(self.buffer.len());
-                self.buffer.extend_from_slice(&payload[..payload.len().min(remaining)]);
+                self.buffer
+                    .extend_from_slice(&payload[..payload.len().min(remaining)]);
                 self.next_sequence_number = (self.next_sequence_number + 1) & 0x0F;
 
                 if self.buffer.len() == total_length {
