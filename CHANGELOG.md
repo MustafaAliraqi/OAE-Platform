@@ -18,7 +18,8 @@ All notable changes to OAE Platform will be documented here.
 - OBD-II supported-PID bitmap decoding and strict input-length checks for the implemented standard PID decoders.
 - Classical CAN ISO-TP adapter over CanChannel, integrated with UdsClient; includes N_Bs/N_Cr, Flow Control, block-size and STmin handling.
 - VirtualCanNetwork and VirtualCanChannel implementing CanChannel, plus VirtualEcuNode and UDS request decoding/response encoding.
-- End-to-end integration test across UdsClient, ISO-TP, virtual CAN and the synthetic virtual ECU, including a multi-frame VIN response.
+- End-to-end integration test across UdsClient, ISO-TP, virtual CAN and the synthetic virtual ECU, including a multi-frame VIN-shaped payload response.
+- Vehicle profile validation for duplicate evidence/protocol IDs, real calendar dates, review metadata and simulator/code-commit provenance; replace the simulator's example VIN with an explicitly synthetic zero-filled payload.
 - Intel HEX control-record address validation.
 - Configuration-change safety prerequisites for verified backup and recovery.
 - Detailed implementation audit, missing-data acquisition plan, standards register and provenance requirements.

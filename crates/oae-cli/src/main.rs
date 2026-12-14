@@ -27,7 +27,7 @@ struct Cli {
 enum Command {
     /// Print platform and implementation status.
     About,
-    /// Query the built-in virtual ECU for its example VIN DID (F190).
+    /// Query the built-in virtual ECU for its synthetic VIN-shaped payload (DID F190).
     SimulateVin,
     /// Show the default-deny programming policy.
     SafetyCheck,
