@@ -51,20 +51,20 @@ A capability must be labelled independently for each operation. For example, rea
 - `CanFrame` is a useful basic frame value but does not model all CAN/CAN FD frame flags or bus/error state. It cannot yet be used as a complete capture interchange type.
 - Classical CAN ISO-TP is limited to the 12-bit First Frame length form. CAN FD single-frame escape length, extended 32-bit First Frame length, normal/extended/mixed addressing, padding policy and addressing byte are not implemented.
 - STmin must be decoded as 0–127 ms or 100–900 microseconds for values 0xF1–0xF9; reserved values must be rejected. The audit branch adds a checked decoder and applies it to Flow Control parsing/encoding.
-- A receiver must enforce the declared message length and sequence number, and abort an invalid transfer. A production session additionally needs N_Cr/N_Bs timeouts, block-size accounting, WAIT limits, OVERFLOW handling, cancellation and bounded queues.
-- A transmitter must stop after the First Frame until a valid Continue-To-Send Flow Control frame is received, obey block size and STmin, and stop on WAIT/OVERFLOW or timeout. Merely generating frames is not transmission support.
+- A receiver must enforce declared length and sequence number. The current synchronous channel adapter implements N_Cr, automatic Flow Control (block size 0/STmin 0), bounded reassembly and Flow Control overflow handling. Cancellation, extended addressing, CAN FD, configurable receive block size and multi-ECU concurrency remain absent.
+- The current transmitter/channel adapter waits for Flow Control after First Frame, obeys block size and STmin, handles WAIT/OVERFLOW and N_Bs, and checks monotonic logical time in the standalone transmitter state machine. This is Classical CAN normal addressing only.
 
 ### UDS
 - A response-pending negative response (NRC 0x78) is not a final transaction result. The transaction engine must continue waiting within the P2* policy rather than report it as an ordinary terminal negative response.
 - P2/P2* timing and NRC 0x78 continuation are implemented in UdsClient. S3 session timeout, periodic TesterPresent scheduling, cancellation and multi-request serialization still need a session coordinator.
 - ReadDTCInformation now rejects unsupported subfunctions and missing status masks; only subfunctions 0x01 and 0x02 are currently implemented. Additional subfunctions need typed parameter layouts and golden vectors.
-- Positive response service correlation is necessary but not sufficient: response lengths, DID echoes, subfunction echoes and service-specific payload formats need validation.
+- UdsClient validates response service correlation and selected DID, session, DTC-subfunction and TesterPresent echoes. Full service-specific lengths, data record codecs and OEM DID definitions remain absent.
 - SecurityAccess, RequestDownload/TransferData/TransferExit and RoutineControl require authorized, ECU-specific implementations and safety review. No generic unlock or bypass behavior belongs in this foundation.
 
 ### OBD-II
 - Mode 01 response correlation now checks the requested PID in the request-aware decoder. The decoder still needs a complete per-PID length and formula catalogue.
 - The implemented RPM, speed and coolant decoders enforce exact data lengths; a complete per-PID length/formula catalogue remains absent.
-- Add supported-PID bitmap discovery and use it to avoid assuming every PID exists.
+- A four-byte supported-PID bitmap decoder exists; live bitmap discovery and a complete PID length/scaling catalogue remain absent.
 - Implement legislated modes incrementally from licensed/authorized SAE J1979 data. Separate standardized PIDs from manufacturer-specific enhanced diagnostics.
 - Multi-ECU replies must preserve source address and ECU identity; do not merge replies from different ECUs into one anonymous value.
 
@@ -73,7 +73,7 @@ A capability must be labelled independently for each operation. For example, rea
 - Add test vectors for extended segment/linear addressing, start linear/segment address, identical overlaps, conflicting overlaps, boundary overflow, malformed record counts and trailing data after EOF.
 - Sparse addresses must remain sparse. Never silently fill gaps or infer an ECU memory map.
 - Binary comparison should be supplemented with SHA-256, image metadata, region labels only when backed by an ECU-specific memory map, and read-only guarantees.
-- Vehicle profile evidence must identify the exact tested operation, vehicle variant, ECU hardware/software, adapter/driver, method, date and source. Profile signing and review history remain absent.
+- Vehicle profile validation now checks duplicate evidence IDs/protocols, non-empty variant and ECU identity fields, real YYYY-MM-DD dates, reviewer metadata for Reviewed claims, simulator/code commit metadata for Simulated claims, and adapter/ECU/method/date metadata for HardwareTested/VehicleTested claims. This validates schema completeness, not truth or cryptographic authenticity; profile signing and trusted review history remain absent.
 - The example vehicle profile is intentionally illustrative; it is not evidence for a real make/model.
 
 ### Safety and plugins
@@ -223,3 +223,8 @@ The adapter is synchronous, Classical CAN only, and normal-addressing only. Its 
 VirtualCanNetwork now exposes VirtualCanBus endpoints through VirtualCanChannel, an implementation of the existing CanChannel contract. VirtualEcuNode decodes the implemented UDS request subset and returns encoded positive/negative responses over UdsChannel. The oae-diagnostic integration test connects tester and ECU endpoints through the virtual bus, sends a UDS ReadDataByIdentifier request, receives a multi-frame VIN response through ISO-TP and validates the DID echo.
 
 This test establishes a software integration path only. VirtualCanBus does not model physical arbitration, bus load, ACK/error frames, electrical faults or controller behavior. VirtualEcuNode is a synthetic fixture, not an OEM ECU model. No physical VCI or vehicle compatibility is implied.
+
+
+## Follow-up audit: profile evidence validation
+
+Vehicle/ECU profile validation now rejects duplicate protocol declarations and evidence identifiers, blank optional identity fields, blank variants/limitations, impossible calendar dates, Reviewed claims without reviewer/date metadata, and Simulated claims without simulator identity/code commit/date/method. Existing hardware/vehicle evidence requirements remain. The validator is still not a trust service: it does not authenticate reviewers, verify source URLs, check Git commit existence, verify signatures, or establish that a claimed test actually occurred.
