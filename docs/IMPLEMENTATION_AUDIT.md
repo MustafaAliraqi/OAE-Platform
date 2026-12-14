@@ -57,7 +57,7 @@ A capability must be labelled independently for each operation. For example, rea
 ### UDS
 - A response-pending negative response (NRC 0x78) is not a final transaction result. The transaction engine must continue waiting within the P2* policy rather than report it as an ordinary terminal negative response.
 - P2/P2* timing, S3 session timeout, TesterPresent scheduling and cancellation must be coordinated with ISO-TP and the adapter.
-- The current generic ReadDTCInformation request structure can encode subfunction/optional-mask combinations without subfunction-specific validation. Replace it with typed subfunction variants or a validated request builder before using it against real ECUs.
+- ReadDTCInformation now rejects unsupported subfunctions and missing status masks; only subfunctions 0x01 and 0x02 are currently implemented. Additional subfunctions need typed parameter layouts and golden vectors.
 - Positive response service correlation is necessary but not sufficient: response lengths, DID echoes, subfunction echoes and service-specific payload formats need validation.
 - SecurityAccess, RequestDownload/TransferData/TransferExit and RoutineControl require authorized, ECU-specific implementations and safety review. No generic unlock or bypass behavior belongs in this foundation.
 
@@ -189,6 +189,7 @@ This audit branch:
 - Adds checked ISO-TP STmin decoding (millisecond and microsecond encodings) and rejects reserved values.
 - Tightens receive-side reassembly bounds and aborts a transfer after a sequence error.
 - Adds request-aware OBD PID response correlation.
+- Restricts UDS ReadDTCInformation encoding to explicitly validated subfunctions 0x01 and 0x02.
 - Validates zero address fields on Intel HEX control records.
 - Requires backup and recovery prerequisites for configuration changes as well as programming.
 - Repairs the release workflow so it runs quality checks and emits uniquely named platform artifacts.
