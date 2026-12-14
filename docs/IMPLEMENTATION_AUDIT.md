@@ -64,7 +64,7 @@ A capability must be labelled independently for each operation. For example, rea
 - SecurityAccess, RequestDownload/TransferData/TransferExit and RoutineControl require authorized, ECU-specific implementations and safety review. No generic unlock or bypass behavior belongs in this foundation.
 
 ### OBD-II
-- Mode 01 response correlation now checks the requested PID in the request-aware decoder. The decoder still needs a complete per-PID length and formula catalogue.
+- Mode 01 response correlation now checks the requested PID in the request-aware decoder. The four-byte supported-PID bitmap decoder validates aligned range bases and preserves the terminal 0x100 continuation marker as u16. The decoder set still needs a complete per-PID length and formula catalogue.
 - The implemented RPM, speed and coolant decoders enforce exact data lengths and reject both truncated and overlong payloads; a complete per-PID length/formula catalogue remains absent.
 - A four-byte supported-PID bitmap decoder exists; live bitmap discovery and a complete PID length/scaling catalogue remain absent.
 - Implement legislated modes incrementally from licensed/authorized SAE J1979 data. Separate standardized PIDs from manufacturer-specific enhanced diagnostics.
