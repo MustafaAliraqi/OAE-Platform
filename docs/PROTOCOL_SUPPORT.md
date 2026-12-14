@@ -8,6 +8,7 @@
 - ISO-TP STmin decoding for 0x00–0x7F milliseconds and 0xF1–0xF9 100-microsecond units; reserved values are rejected.
 - UDS request encoding for DiagnosticSessionControl (0x10), ReadDataByIdentifier (0x22), ReadDtcInformation (0x19) and TesterPresent (0x3E).
 - Basic UDS positive/negative response decoding and response-service correlation.
+- Validated ReadDTCInformation request builder for supported subfunctions 0x01 and 0x02; missing status masks and unimplemented subfunctions are rejected.
 - OBD-II request encoding for Mode 01, Mode 03, Mode 07 and Mode 0A; standardized two-byte DTC formatting and common PID decoders for RPM, vehicle speed and coolant temperature.
 
 The list above describes source functionality, not proof of full ISO/SAE conformance or support for a real ECU.
