@@ -115,7 +115,9 @@ pub enum ProfileError {
     MissingEvidence(OperationKind),
     #[error("evidence record is missing its identifier or description: {0:?}")]
     IncompleteEvidenceRecord(OperationKind),
-    #[error("hardware/vehicle tested capability lacks date, method, adapter or ECU identity: {0:?}")]
+    #[error(
+        "hardware/vehicle tested capability lacks date, method, adapter or ECU identity: {0:?}"
+    )]
     IncompleteTestEvidence(OperationKind),
     #[error("OEM-validated capability requires a source reference: {0:?}")]
     MissingOemSource(OperationKind),
@@ -189,9 +191,11 @@ fn validate_operations(ecu: &EcuProfile) -> Result<(), ProfileError> {
         if capability.evidence.is_empty() {
             return Err(ProfileError::MissingEvidence(capability.operation));
         }
-        if capability.evidence.iter().any(|item| {
-            item.evidence_id.trim().is_empty() || item.description.trim().is_empty()
-        }) {
+        if capability
+            .evidence
+            .iter()
+            .any(|item| item.evidence_id.trim().is_empty() || item.description.trim().is_empty())
+        {
             return Err(ProfileError::IncompleteEvidenceRecord(capability.operation));
         }
 
