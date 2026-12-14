@@ -2,7 +2,7 @@ name: Rust CI
 
 on:
   push:
-    branches: [main, "foundation/**"]
+    branches: [main, "foundation/**", "audit/**"]
   pull_request:
   workflow_dispatch:
 
