@@ -35,6 +35,8 @@
       HARDWARE_SUPPORT.md
       SAFETY.md
       DATA_MODEL.md
+      TESTING.md
+      RELEASE.md
 
 ## Current foundation
 
@@ -70,6 +72,8 @@ Requirements: Rust stable toolchain.
 - [Hardware support policy](docs/HARDWARE_SUPPORT.md)
 - [Safety model](docs/SAFETY.md)
 - [Vehicle and ECU data model](docs/DATA_MODEL.md)
+- [Testing strategy](docs/TESTING.md)
+- [Release policy](docs/RELEASE.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 
