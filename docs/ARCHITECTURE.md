@@ -41,4 +41,4 @@ Vehicle Profile -> ECU Profile -> Required Capabilities -> Adapter Selection -> 
 
 ## Current implementation boundary
 
-The current code includes domain types, CAN frame validation, basic UDS primitives, a deterministic virtual ECU and a CLI. It does not yet include a physical CAN socket, J2534 DLL loader, ISO-TP transport, OEM profile loader, desktop UI, firmware parser or physical programming.
+The workspace now includes shared domain types, CAN frame validation, adapter traits, Classical CAN ISO-TP frame parsing/segmentation primitives, basic UDS primitives, a deterministic virtual ECU and a CLI. It does not yet include a physical CAN socket, J2534 DLL loader, ISO-TP session timing/flow-control engine, OEM profile loader, desktop UI, firmware parser or physical programming.
