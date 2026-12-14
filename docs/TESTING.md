@@ -3,10 +3,10 @@
 ## Test layers
 
 1. **Unit tests:** parsers, codecs, validators and deterministic state transitions.
-2. **Golden vectors:** standards-based CAN, ISO-TP, UDS, OBD-II and firmware-format vectors.
+2. **Golden vectors:** standards-derived CAN, ISO-TP, UDS, OBD-II and firmware-format vectors. Do not copy proprietary OEM vectors or claim conformance from self-authored examples.
 3. **Property tests:** frame length boundaries, malformed inputs, parser invariants and binary diff consistency.
 4. **Fuzz tests:** untrusted CAN logs, protocol payloads, JSON profiles, plugin manifests and firmware files.
-5. **Simulation:** virtual adapters and ECU models for deterministic integration tests.
+5. **Simulation:** virtual CAN and ECU models for deterministic integration tests. The current virtual ECU is not yet connected end-to-end through the virtual bus and ISO-TP.
 6. **Hardware-in-the-loop:** named VCI models, driver versions and controlled ECU bench setups.
 7. **Vehicle validation:** exact vehicle/ECU hardware/software identifiers and repeatable procedures.
 
