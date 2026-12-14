@@ -175,10 +175,17 @@ fn validate_operations(ecu: &EcuProfile) -> Result<(), ProfileError> {
         }
         if matches!(
             capability.level,
-            EvidenceLevel::HardwareTested | EvidenceLevel::VehicleTested | EvidenceLevel::OemValidated
+            EvidenceLevel::HardwareTested
+                | EvidenceLevel::VehicleTested
+                | EvidenceLevel::OemValidated
         ) && !capability.evidence.iter().any(|item| {
-            item.tested_at.as_ref().is_some_and(|value| !value.trim().is_empty())
-                && item.test_method.as_ref().is_some_and(|value| !value.trim().is_empty())
+            item.tested_at
+                .as_ref()
+                .is_some_and(|value| !value.trim().is_empty())
+                && item
+                    .test_method
+                    .as_ref()
+                    .is_some_and(|value| !value.trim().is_empty())
         }) {
             return Err(ProfileError::IncompleteTestEvidence(capability.operation));
         }
