@@ -62,6 +62,10 @@ pub enum UdsError {
     MalformedSessionTiming,
     #[error("DiagnosticSessionControl response session mismatch: expected 0x{expected:02X}, got 0x{actual:02X}")]
     UnexpectedSessionEcho { expected: u8, actual: u8 },
+    #[error("TesterPresent positive response is missing its subfunction echo")]
+    MissingTesterPresentEcho,
+    #[error("TesterPresent response subfunction mismatch: expected 0x00, got 0x{actual:02X}")]
+    UnexpectedTesterPresentEcho { actual: u8 },
 }
 
 impl UdsRequest {
@@ -549,7 +553,19 @@ impl<C: UdsChannel> UdsClient<C> {
                     return Err(UdsError::MalformedSessionTiming.into());
                 }
             }
-            UdsRequest::TesterPresent { .. } => {}
+            UdsRequest::TesterPresent {
+                suppress_positive_response: false,
+            } => {
+                let Some(&actual) = payload.first() else {
+                    return Err(UdsError::MissingTesterPresentEcho.into());
+                };
+                if actual != 0x00 {
+                    return Err(UdsError::UnexpectedTesterPresentEcho { actual }.into());
+                }
+            }
+            UdsRequest::TesterPresent {
+                suppress_positive_response: true,
+            } => {}
         }
         Ok(())
     }
@@ -680,6 +696,28 @@ mod transaction_tests {
             Ok(None)
         );
         assert_eq!(client.channel().sent, vec![vec![0x3E, 0x80]]);
+    }
+
+
+    #[test]
+    fn validates_tester_present_positive_response_echo() {
+        let mut valid = client(&[&[0x7E, 0x00]]);
+        assert!(valid
+            .execute(&UdsRequest::TesterPresent {
+                suppress_positive_response: false,
+            })
+            .unwrap()
+            .is_some());
+
+        let mut invalid = client(&[&[0x7E, 0x01]]);
+        assert_eq!(
+            invalid.execute(&UdsRequest::TesterPresent {
+                suppress_positive_response: false,
+            }),
+            Err(UdsTransactionError::Codec(
+                UdsError::UnexpectedTesterPresentEcho { actual: 0x01 }
+            ))
+        );
     }
 
     #[test]
