@@ -770,9 +770,7 @@ mod transaction_tests {
 
         assert_eq!(
             client.execute(&UdsRequest::ReadDataByIdentifier { did: 0xF190 }),
-            Err(UdsTransactionError::TooManyResponsePending {
-                limit: u16::MAX,
-            })
+            Err(UdsTransactionError::TooManyResponsePending { limit: u16::MAX })
         );
     }
 
