@@ -42,7 +42,7 @@ impl CanFilter {
     }
 
     pub fn matches(&self, frame: &CanFrame) -> bool {
-        self.format.map_or(true, |format| format == frame.format)
+        self.format.is_none_or(|format| format == frame.format)
             && frame.id & self.mask == self.id & self.mask
     }
 }
@@ -180,7 +180,7 @@ impl VirtualCanBus {
                 && endpoint.active
                 && endpoint
                     .filter
-                    .map_or(true, |filter| filter.matches(&frame))
+                    .is_none_or(|filter| filter.matches(&frame))
                 && endpoint.inbox.len().saturating_add(copies) > self.queue_capacity
             {
                 return Err(VirtualBusError::QueueFull {
@@ -207,7 +207,7 @@ impl VirtualCanBus {
                     && endpoint.active
                     && endpoint
                         .filter
-                        .map_or(true, |filter| filter.matches(&packet.frame))
+                        .is_none_or(|filter| filter.matches(&packet.frame))
                 {
                     endpoint.inbox.push_back(packet.clone());
                     delivered += 1;
