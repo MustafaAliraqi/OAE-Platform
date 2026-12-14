@@ -92,7 +92,7 @@ pub struct SafetyDecision {
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum DomainError {
-    #[error("VIN must contain exactly 17 valid characters")]
+    #[error("VIN must contain exactly 17 uppercase ASCII letters or digits, excluding I, O and Q")]
     InvalidVin,
 }
 
@@ -102,7 +102,10 @@ impl VehicleIdentity {
         let valid = vin.len() == 17
             && vin
                 .bytes()
-                .all(|b| b.is_ascii_alphanumeric() && !matches!(b, b'I' | b'O' | b'Q'));
+                .all(|b| {
+                    b.is_ascii_digit()
+                        || (b.is_ascii_uppercase() && !matches!(b, b'I' | b'O' | b'Q'))
+                });
         if valid {
             Ok(())
         } else {
@@ -159,6 +162,26 @@ mod tests {
         assert!(VehicleIdentity::validate_vin("1HGCM82633A004352").is_ok());
         assert_eq!(
             VehicleIdentity::validate_vin("INVALID"),
+            Err(DomainError::InvalidVin)
+        );
+    }
+
+    #[test]
+    fn rejects_lowercase_and_excluded_vin_letters() {
+        assert_eq!(
+            VehicleIdentity::validate_vin("1hgcm82633a004352"),
+            Err(DomainError::InvalidVin)
+        );
+        assert_eq!(
+            VehicleIdentity::validate_vin("1HGCM82633I004352"),
+            Err(DomainError::InvalidVin)
+        );
+        assert_eq!(
+            VehicleIdentity::validate_vin("1HGCM82633O004352"),
+            Err(DomainError::InvalidVin)
+        );
+        assert_eq!(
+            VehicleIdentity::validate_vin("1HGCM82633Q004352"),
             Err(DomainError::InvalidVin)
         );
     }
