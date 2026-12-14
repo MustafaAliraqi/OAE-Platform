@@ -1,0 +1,9 @@
+[package]
+name = "oae-simulator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+oae-uds = { path = "../oae-uds" }
