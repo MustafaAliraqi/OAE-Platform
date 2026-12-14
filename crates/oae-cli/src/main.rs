@@ -50,7 +50,9 @@ fn main() {
         Command::SafetyCheck => {
             let decision = SafetyContext::default().evaluate(OperationKind::Programming);
             println!("Programming allowed: {}", decision.allowed);
-            for reason in decision.reasons { println!("- {reason}"); }
+            for reason in decision.reasons {
+                println!("- {reason}");
+            }
         }
     }
 }
