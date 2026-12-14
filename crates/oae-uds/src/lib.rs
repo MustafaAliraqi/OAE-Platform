@@ -38,36 +38,44 @@ pub enum UdsError {
     UnexpectedService { expected: u8, actual: u8 },
     #[error("negative response refers to service 0x{actual:02X}, expected 0x{expected:02X}")]
     UnexpectedNegativeService { expected: u8, actual: u8 },
+    #[error("ReadDTCInformation subfunction 0x{sub_function:02X} is not implemented by this request builder")]
+    UnsupportedDtcSubFunction { sub_function: u8 },
+    #[error("ReadDTCInformation subfunction 0x{sub_function:02X} requires a status mask")]
+    MissingDtcStatusMask { sub_function: u8 },
 }
 
 impl UdsRequest {
-    pub fn encode(&self) -> Vec<u8> {
+    pub fn encode(&self) -> Result<Vec<u8>, UdsError> {
         match self {
-            Self::DiagnosticSessionControl { session } => vec![0x10, *session],
+            Self::DiagnosticSessionControl { session } => Ok(vec![0x10, *session]),
             Self::ReadDataByIdentifier { did } => {
-                vec![0x22, (did >> 8) as u8, *did as u8]
+                Ok(vec![0x22, (did >> 8) as u8, *did as u8])
             }
             Self::ReadDtcInformation {
                 sub_function,
                 status_mask,
             } => {
-                let mut out = vec![0x19, *sub_function];
-                if let Some(mask) = status_mask {
-                    out.push(*mask);
+                match (*sub_function, status_mask) {
+                    (0x01 | 0x02, Some(mask)) => Ok(vec![0x19, *sub_function, *mask]),
+                    (0x01 | 0x02, None) => Err(UdsError::MissingDtcStatusMask {
+                        sub_function: *sub_function,
+                    }),
+                    _ => Err(UdsError::UnsupportedDtcSubFunction {
+                        sub_function: *sub_function,
+                    }),
                 }
-                out
             }
             Self::TesterPresent {
                 suppress_positive_response,
             } => {
-                vec![
+                Ok(vec![
                     0x3E,
                     if *suppress_positive_response {
                         0x80
                     } else {
                         0x00
                     },
-                ]
+                ])
             }
         }
     }
@@ -134,8 +142,45 @@ mod tests {
     #[test]
     fn encodes_read_did() {
         assert_eq!(
-            UdsRequest::ReadDataByIdentifier { did: 0xF190 }.encode(),
+            UdsRequest::ReadDataByIdentifier { did: 0xF190 }.encode().unwrap(),
             vec![0x22, 0xF1, 0x90]
+        );
+    }
+
+
+    #[test]
+    fn encodes_supported_dtc_status_subfunctions() {
+        assert_eq!(
+            UdsRequest::ReadDtcInformation {
+                sub_function: 0x02,
+                status_mask: Some(0x08),
+            }
+            .encode(),
+            Ok(vec![0x19, 0x02, 0x08])
+        );
+    }
+
+    #[test]
+    fn rejects_dtc_subfunction_without_required_status_mask() {
+        assert_eq!(
+            UdsRequest::ReadDtcInformation {
+                sub_function: 0x01,
+                status_mask: None,
+            }
+            .encode(),
+            Err(UdsError::MissingDtcStatusMask { sub_function: 0x01 })
+        );
+    }
+
+    #[test]
+    fn rejects_unimplemented_dtc_subfunction() {
+        assert_eq!(
+            UdsRequest::ReadDtcInformation {
+                sub_function: 0x04,
+                status_mask: None,
+            }
+            .encode(),
+            Err(UdsError::UnsupportedDtcSubFunction { sub_function: 0x04 })
         );
     }
 
