@@ -20,4 +20,4 @@ Physical programming must remain disabled unless a dedicated test plan covers po
 
 ## Current CI
 
-GitHub Actions currently runs formatting, Clippy, unit tests, release CLI build, example profile validation, example plugin validation and a virtual ECU smoke test on Ubuntu. Hardware-in-the-loop and real-vehicle validation are not part of CI.
+GitHub Actions runs formatting, Clippy, unit tests, release CLI build, example profile validation, example plugin validation and a virtual ECU smoke test on Ubuntu, Windows and macOS. Hardware-in-the-loop and real-vehicle validation are not part of CI.
