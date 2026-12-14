@@ -41,6 +41,7 @@ All notable changes to OAE Platform will be documented here.
 - Allow virtual CAN endpoint filters to distinguish Standard and Extended identifier formats when required.
 - Reject zero UDS P2/P2* deadlines before response-bearing requests; reject zero timing negotiated from a session response without replacing the previous valid timing.
 - Reject non-ASCII Intel HEX record lines before byte slicing to prevent malformed Unicode input from triggering a parser panic.
+- Validate declared limitations even on Proposed vehicle/ECU operation capabilities.
 - Check UDS NRC 0x78 pending-response limits before incrementing the counter, including the maximum u16 limit.
 
 ### Not yet implemented
