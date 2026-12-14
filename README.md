@@ -20,7 +20,7 @@
       oae-core/       Shared domain types, capabilities, and safety decisions
       oae-can/        CAN frame model and validation
       oae-transport/  Hardware-independent VCI adapter contracts
-      oae-isotp/      Classical CAN ISO-TP frame primitives
+      oae-isotp/      Classical CAN ISO-TP framing and receive reassembly
       oae-uds/        UDS request/response primitives (ISO 14229)
       oae-obd/        OBD-II modes, DTC parsing and common PID decoders
       oae-firmware/   Read-only Intel HEX parser and binary diff
@@ -40,9 +40,9 @@
 
 ## Current foundation
 
-The initial implementation establishes typed domain models, CAN frame validation, a hardware-independent adapter contract, Classical CAN ISO-TP frame primitives, UDS request/response primitives, OBD-II request and common PID/DTC decoders, read-only Intel HEX parsing and binary comparison, evidence-backed vehicle/ECU profile validation, plugin manifest permission validation, a deterministic virtual ECU, and a CLI demonstration.
+The initial implementation establishes typed domain models, CAN frame validation, a hardware-independent adapter contract, Classical CAN ISO-TP frame primitives and receive reassembly, UDS request/response primitives, OBD-II request and common PID/DTC decoders, read-only Intel HEX parsing and binary comparison, evidence-backed vehicle/ECU profile validation, plugin manifest permission validation, a deterministic virtual ECU, and a CLI demonstration.
 
-The CLI also validates vehicle profiles and plugin manifests, inspects Intel HEX files, compares binary files, and exercises a virtual ECU. It intentionally does not implement physical ECU flashing, security-access bypasses, immobilizer operations, or safety-system modification. ISO-TP currently provides frame parsing and segmentation primitives only; it is not yet a timed transport session with flow-control handling. Plugin manifests are validated, but plugin loading and sandbox enforcement are not implemented.
+The CLI also validates vehicle profiles and plugin manifests, inspects Intel HEX files, compares binary files, and exercises a virtual ECU. It intentionally does not implement physical ECU flashing, security-access bypasses, immobilizer operations, or safety-system modification. ISO-TP includes Classical CAN frame parsing, segmentation and receive-side reassembly with sequence checking. Timed sessions, flow-control scheduling, timeout handling and physical transport integration remain unimplemented. Plugin manifests are validated, but plugin loading and sandbox enforcement are not implemented.
 
 ## Quick start
 
