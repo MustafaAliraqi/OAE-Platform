@@ -26,6 +26,7 @@ Higher-level workflows may depend on lower-level contracts. Transport and protoc
 - OEM profiles are versioned data with provenance.
 - Every diagnostic result records vehicle/ECU identity, adapter, profile version, timestamp and test context.
 - Programming is a separate workflow with policy gates, not a generic side effect of UDS transport.
+- Firmware parsers are read-only and must preserve sparse address semantics and validate source checksums.
 
 ## Error model
 
@@ -41,4 +42,4 @@ Vehicle Profile -> ECU Profile -> Required Capabilities -> Adapter Selection -> 
 
 ## Current implementation boundary
 
-The workspace now includes shared domain types, CAN frame validation, adapter traits, Classical CAN ISO-TP frame parsing/segmentation primitives, basic UDS primitives, a deterministic virtual ECU and a CLI. It does not yet include a physical CAN socket, J2534 DLL loader, ISO-TP session timing/flow-control engine, OEM profile loader, desktop UI, firmware parser or physical programming.
+The workspace now includes shared domain types, CAN frame validation, adapter traits, Classical CAN ISO-TP frame parsing/segmentation primitives, basic UDS primitives, a read-only Intel HEX parser, binary diffing, a deterministic virtual ECU and a CLI. It does not yet include a physical CAN socket, J2534 DLL loader, ISO-TP session timing/flow-control engine, OEM profile loader, desktop UI, A2L parser or physical programming.
