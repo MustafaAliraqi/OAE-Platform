@@ -8,10 +8,22 @@ use thiserror::Error;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IsoTpFrame {
-    Single { payload: Vec<u8> },
-    First { total_length: usize, payload: Vec<u8> },
-    Consecutive { sequence_number: u8, payload: Vec<u8> },
-    FlowControl { status: u8, block_size: u8, st_min: u8 },
+    Single {
+        payload: Vec<u8>,
+    },
+    First {
+        total_length: usize,
+        payload: Vec<u8>,
+    },
+    Consecutive {
+        sequence_number: u8,
+        payload: Vec<u8>,
+    },
+    FlowControl {
+        status: u8,
+        block_size: u8,
+        st_min: u8,
+    },
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -28,8 +40,6 @@ pub enum IsoTpError {
     PayloadTooLarge,
     #[error("unsupported PCI frame type: {0}")]
     UnsupportedFrameType(u8),
-    #[error("sequence number must be in the range 0..=15")]
-    InvalidSequenceNumber,
 }
 
 pub fn decode_frame(data: &[u8]) -> Result<IsoTpFrame, IsoTpError> {
@@ -115,7 +125,11 @@ pub fn segment_classic(payload: &[u8]) -> Result<Vec<Vec<u8>>, IsoTpError> {
     Ok(frames)
 }
 
-pub fn encode_flow_control(status: u8, block_size: u8, st_min: u8) -> Result<Vec<u8>, IsoTpError> {
+pub fn encode_flow_control(
+    status: u8,
+    block_size: u8,
+    st_min: u8,
+) -> Result<Vec<u8>, IsoTpError> {
     if status > 2 {
         return Err(IsoTpError::UnsupportedFrameType(status));
     }
