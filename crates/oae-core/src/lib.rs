@@ -179,8 +179,14 @@ mod tests {
         }
         .evaluate(OperationKind::Configuration);
         assert!(!result.allowed);
-        assert!(result.reasons.iter().any(|reason| reason.contains("backup")));
-        assert!(result.reasons.iter().any(|reason| reason.contains("recovery")));
+        assert!(result
+            .reasons
+            .iter()
+            .any(|reason| reason.contains("backup")));
+        assert!(result
+            .reasons
+            .iter()
+            .any(|reason| reason.contains("recovery")));
     }
 
     #[test]
