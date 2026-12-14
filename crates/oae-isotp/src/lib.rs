@@ -206,10 +206,7 @@ mod tests {
     #[test]
     fn rejects_reserved_st_min_values() {
         for value in [0x80, 0xF0, 0xFA, 0xFF] {
-            assert_eq!(
-                st_min_duration(value),
-                Err(IsoTpError::InvalidStMin(value))
-            );
+            assert_eq!(st_min_duration(value), Err(IsoTpError::InvalidStMin(value)));
         }
         assert!(decode_frame(&[0x30, 0x00, 0x80]).is_err());
         assert!(encode_flow_control(0, 0, 0xFA).is_err());
