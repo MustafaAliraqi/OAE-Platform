@@ -114,7 +114,9 @@ impl UdsResponse {
                     actual: service,
                 })
             }
-            Self::Negative { request_service, .. } if request_service != request.service_id() => {
+            Self::Negative {
+                request_service, ..
+            } if request_service != request.service_id() => {
                 Err(UdsError::UnexpectedNegativeService {
                     expected: request.service_id(),
                     actual: request_service,
