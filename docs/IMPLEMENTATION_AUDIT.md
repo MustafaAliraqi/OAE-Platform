@@ -40,7 +40,7 @@ A capability must be labelled independently for each operation. For example, rea
 ## Confirmed defects and hardening work
 
 ### CI and release pipeline
-- The merged ISO-TP reassembly change caused `cargo fmt --all -- --check` to fail on Linux, Windows and macOS. The formatter diff was identical in substance: extra blank line and three long match/extend expressions. Because formatting is the first step, Clippy and tests were skipped on those jobs. This is a confirmed CI failure, not a protocol failure.
+- Earlier intermediate ISO-TP commits had formatting failures; those were corrected before PR #6 was merged. Always verify CI against the current main SHA rather than relying on historical runs.
 - The release workflow originally merged artifacts with duplicate filenames: Linux and macOS both produced `oae`. The later platform-specific rename prevents one executable overwriting the other.
 - The release workflow must run quality checks before building release assets; the audit branch adds this gate.
 - No committed `Cargo.lock` was present in the inspected tree. Add and review one before reproducible application releases.
@@ -62,7 +62,7 @@ A capability must be labelled independently for each operation. For example, rea
 - SecurityAccess, RequestDownload/TransferData/TransferExit and RoutineControl require authorized, ECU-specific implementations and safety review. No generic unlock or bypass behavior belongs in this foundation.
 
 ### OBD-II
-- The response decoder currently accepts a Mode 01 PID response without checking that the returned PID matches the requested PID. The audit branch adds request-aware PID correlation.
+- Mode 01 response correlation now checks the requested PID in the request-aware decoder. The decoder still needs a complete per-PID length and formula catalogue.
 - PID data lengths and formulas must be represented per PID, not inferred from a generic response parser.
 - Add supported-PID bitmap discovery and use it to avoid assuming every PID exists.
 - Implement legislated modes incrementally from licensed/authorized SAE J1979 data. Separate standardized PIDs from manufacturer-specific enhanced diagnostics.
@@ -195,3 +195,10 @@ This audit branch:
 - Repairs the release workflow so it runs quality checks and emits uniquely named platform artifacts.
 
 These changes still require CI to pass. They do not create physical VCI support or vehicle coverage.
+
+
+## Follow-up audit: UDS transaction layer
+
+The current implementation now includes a synchronous UdsClient over a caller-supplied complete-payload channel. It sends encoded requests, correlates response service IDs, continues after NRC 0x78 under P2*, bounds the number of pending responses, checks DID and selected subfunction/session echoes, and learns P2/P2* from a successful DiagnosticSessionControl response. Negative response payloads must contain exactly the three UDS bytes.
+
+This is not an integrated diagnostic path. No implementation in the repository currently adapts CanChannel into an ISO-TP session that UdsClient can use. The client also does not own S3 session lifetime, periodic TesterPresent scheduling, cancellation, multi-client arbitration, or service-specific decoders beyond the implemented echo checks. The transaction manager uses the caller-supplied initial timing values; it does not assume one universal OEM timing profile.
