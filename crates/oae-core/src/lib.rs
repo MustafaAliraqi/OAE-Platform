@@ -22,7 +22,14 @@ pub struct DeviceInfo {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TransportKind {
-    SocketCan, J2534, Usb, Serial, Ethernet, Bluetooth, Simulator, Unknown,
+    SocketCan,
+    J2534,
+    Usb,
+    Serial,
+    Ethernet,
+    Bluetooth,
+    Simulator,
+    Unknown,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -60,7 +67,11 @@ pub struct EcuIdentity {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OperationKind { ReadOnly, Configuration, Programming }
+pub enum OperationKind {
+    ReadOnly,
+    Configuration,
+    Programming,
+}
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SafetyContext {
@@ -89,8 +100,14 @@ impl VehicleIdentity {
     /// Checks VIN shape only; it does not authenticate or fully decode a vehicle.
     pub fn validate_vin(vin: &str) -> Result<(), DomainError> {
         let valid = vin.len() == 17
-            && vin.bytes().all(|b| b.is_ascii_alphanumeric() && !matches!(b, b'I' | b'O' | b'Q'));
-        if valid { Ok(()) } else { Err(DomainError::InvalidVin) }
+            && vin
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() && !matches!(b, b'I' | b'O' | b'Q'));
+        if valid {
+            Ok(())
+        } else {
+            Err(DomainError::InvalidVin)
+        }
     }
 }
 
@@ -98,18 +115,35 @@ impl SafetyContext {
     /// Policy prerequisites only. This does not prove a physical operation is safe.
     pub fn evaluate(&self, operation: OperationKind) -> SafetyDecision {
         let mut reasons = Vec::new();
-        if !self.vehicle_identity_confirmed { reasons.push("vehicle identity is unconfirmed".into()); }
-        if !self.ecu_identity_confirmed { reasons.push("ECU identity is unconfirmed".into()); }
+        if !self.vehicle_identity_confirmed {
+            reasons.push("vehicle identity is unconfirmed".into());
+        }
+        if !self.ecu_identity_confirmed {
+            reasons.push("ECU identity is unconfirmed".into());
+        }
         if operation != OperationKind::ReadOnly {
-            if !self.stable_power_confirmed { reasons.push("stable power is unconfirmed".into()); }
-            if !self.compatibility_verified { reasons.push("operation compatibility is unverified".into()); }
-            if !self.explicit_user_authorization { reasons.push("explicit authorization is missing".into()); }
+            if !self.stable_power_confirmed {
+                reasons.push("stable power is unconfirmed".into());
+            }
+            if !self.compatibility_verified {
+                reasons.push("operation compatibility is unverified".into());
+            }
+            if !self.explicit_user_authorization {
+                reasons.push("explicit authorization is missing".into());
+            }
         }
         if operation == OperationKind::Programming {
-            if !self.backup_verified { reasons.push("verified backup is missing".into()); }
-            if !self.recovery_plan_verified { reasons.push("validated recovery plan is missing".into()); }
+            if !self.backup_verified {
+                reasons.push("verified backup is missing".into());
+            }
+            if !self.recovery_plan_verified {
+                reasons.push("validated recovery plan is missing".into());
+            }
         }
-        SafetyDecision { allowed: reasons.is_empty(), reasons }
+        SafetyDecision {
+            allowed: reasons.is_empty(),
+            reasons,
+        }
     }
 }
 
@@ -120,7 +154,10 @@ mod tests {
     #[test]
     fn validates_vin_shape() {
         assert!(VehicleIdentity::validate_vin("1HGCM82633A004352").is_ok());
-        assert_eq!(VehicleIdentity::validate_vin("INVALID"), Err(DomainError::InvalidVin));
+        assert_eq!(
+            VehicleIdentity::validate_vin("INVALID"),
+            Err(DomainError::InvalidVin)
+        );
     }
 
     #[test]
