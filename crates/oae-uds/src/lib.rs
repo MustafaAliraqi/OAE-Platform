@@ -48,7 +48,7 @@ impl UdsRequest {
     pub fn encode(&self) -> Result<Vec<u8>, UdsError> {
         match self {
             Self::DiagnosticSessionControl { session } => Ok(vec![0x10, *session]),
-            Self::ReadDataByIdentifier { did } => Ok(vec![0x22, (did >> 8) as u8, *did as u8])
+            Self::ReadDataByIdentifier { did } => Ok(vec![0x22, (did >> 8) as u8, *did as u8]),
             Self::ReadDtcInformation {
                 sub_function,
                 status_mask,
