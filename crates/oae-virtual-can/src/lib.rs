@@ -200,7 +200,6 @@ impl VirtualCanBus {
     }
 }
 
-
 /// Shared virtual CAN network. Each connected channel owns one bus endpoint.
 #[derive(Debug, Clone)]
 pub struct VirtualCanNetwork {
