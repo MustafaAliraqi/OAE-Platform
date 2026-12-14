@@ -260,6 +260,9 @@ fn validate_operations(ecu: &EcuProfile) -> Result<(), ProfileError> {
         if !operations.insert(capability.operation) {
             return Err(ProfileError::DuplicateOperation(capability.operation));
         }
+        for limitation in &capability.limitations {
+            require_non_empty(limitation, "operation.limitations[]")?;
+        }
         if capability.level == EvidenceLevel::Proposed {
             continue;
         }
@@ -292,10 +295,6 @@ fn validate_operations(ecu: &EcuProfile) -> Result<(), ProfileError> {
             validate_optional_text(&item.simulator, "evidence.simulator")?;
             validate_optional_text(&item.code_commit, "evidence.code_commit")?;
         }
-        for limitation in &capability.limitations {
-            require_non_empty(limitation, "operation.limitations[]")?;
-        }
-
         if capability.level == EvidenceLevel::Reviewed
             && !capability.evidence.iter().any(|item| {
                 has_text(&item.reviewed_by) && item.reviewed_at.as_deref().is_some_and(is_iso_date)
@@ -466,6 +465,20 @@ mod tests {
         assert_eq!(
             profile.validate(),
             Err(ProfileError::DuplicateEvidenceId("test-001".into()))
+        );
+    }
+
+    #[test]
+    fn proposed_capability_still_rejects_blank_limitations() {
+        let mut profile = sample();
+        let capability = &mut profile.ecu_profiles[0].operations[0];
+        capability.level = EvidenceLevel::Proposed;
+        capability.evidence.clear();
+        capability.limitations = vec!["   ".into()];
+
+        assert_eq!(
+            profile.validate(),
+            Err(ProfileError::EmptyField("operation.limitations[]"))
         );
     }
 
