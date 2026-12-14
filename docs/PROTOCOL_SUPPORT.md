@@ -5,6 +5,7 @@
 - CAN 2.0 / Classical CAN frame model with standard/extended identifier range checks and CAN FD payload-length validation.
 - Classical CAN ISO-TP single, first, consecutive and flow-control frame parsing.
 - Classical CAN ISO-TP payload segmentation and receive-side reassembly with sequence checking, bounded 12-bit length, reset and padding truncation.
+- Deterministic Classical CAN ISO-TP transmit state machine: First Frame / Single Frame start, Flow Control CTS/WAIT/OVERFLOW, block-size enforcement, STmin pacing, WAIT-frame limits and N_Bs timeout checks. The caller supplies time and performs actual I/O.
 - ISO-TP STmin decoding for 0x00–0x7F milliseconds and 0xF1–0xF9 100-microsecond units; reserved values are rejected.
 - UDS request encoding for DiagnosticSessionControl (0x10), ReadDataByIdentifier (0x22), ReadDtcInformation (0x19) and TesterPresent (0x3E).
 - Basic UDS positive/negative response decoding and response-service correlation.
@@ -20,9 +21,9 @@ The list above describes source functionality, not proof of full ISO/SAE conform
 - No complete CAN FD ISO-TP payload handling or CAN FD escape-length support.
 
 ### ISO-TP (ISO 15765-2)
-- No timed transmit/receive session state machine.
-- No automatic Flow Control generation/transmission, block-size enforcement, WAIT limits or OVERFLOW handling.
-- No N_Bs/N_Cr timeout handling, cancellation or deterministic scheduler.
+- No integrated bidirectional timed session coordinating transmitter, receiver, transport I/O and cancellation.
+- The transmit state machine returns frames to the caller; it does not send Flow Control or Consecutive Frames through a physical adapter.
+- No receive-side N_Cr timeout, automatic Flow Control generation, cancellation token or wall-clock scheduler.
 - No normal-fixed, extended or mixed addressing implementation.
 - No extended 32-bit First Frame length form or complete CAN FD support.
 - No per-channel multi-ECU transfer demultiplexing, padding policy or hardware integration.
