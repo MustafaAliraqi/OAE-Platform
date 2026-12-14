@@ -53,6 +53,7 @@ A capability must be labelled independently for each operation. For example, rea
 - STmin must be decoded as 0–127 ms or 100–900 microseconds for values 0xF1–0xF9; reserved values must be rejected. The audit branch adds a checked decoder and applies it to Flow Control parsing/encoding.
 - A receiver must enforce declared length and sequence number. The current synchronous channel adapter implements N_Cr, automatic Flow Control (block size 0/STmin 0), bounded reassembly and Flow Control overflow handling. Cancellation, extended addressing, CAN FD, configurable receive block size and multi-ECU concurrency remain absent.
 - The current transmitter/channel adapter waits for Flow Control after First Frame, obeys block size and STmin, handles WAIT/OVERFLOW and N_Bs, and checks monotonic logical time in the standalone transmitter state machine. This is Classical CAN normal addressing only.
+- The channel adapter rechecks receive deadlines after driver calls, rejects zero-length Classical CAN Single Frames and empty outbound payloads, and uses a wider WAIT counter so the configured 255-frame limit cannot saturate and loop indefinitely. These are regression-tested software edge cases; they do not establish hardware conformance.
 
 ### UDS
 - A response-pending negative response (NRC 0x78) is not a final transaction result. The transaction engine must continue waiting within the P2* policy rather than report it as an ordinary terminal negative response.
