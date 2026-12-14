@@ -1,8 +1,8 @@
 # OAE Platform
 
-**Open Automotive Engineering Platform** — an extensible, open platform for automotive diagnostics, vehicle-network analysis, ECU data engineering, and (only where explicitly validated) programming workflows.
+**Open Automotive Engineering Platform** — an extensible platform for automotive diagnostics, vehicle-network analysis, ECU data engineering and (only where explicitly validated) programming workflows.
 
-> Status: early foundation / experimental. This repository is not yet a universal vehicle diagnostic or ECU flashing product. Hardware support and vehicle coverage are capability-based and must be proven by repeatable tests.
+> Status: early foundation / experimental. This is not a universal vehicle diagnostic or ECU flashing product. Hardware support and vehicle coverage are capability-based and must be proven by repeatable tests.
 
 ## Project goals
 
@@ -20,7 +20,7 @@
       oae-core/       Shared domain types, capabilities, and safety decisions
       oae-can/        CAN frame model and validation
       oae-transport/  Hardware-independent VCI adapter contracts
-      oae-isotp/      Classical CAN ISO-TP framing and receive reassembly
+      oae-isotp/      Classical CAN ISO-TP frame primitives and reassembly
       oae-uds/        UDS request/response primitives (ISO 14229)
       oae-obd/        OBD-II modes, DTC parsing and common PID decoders
       oae-firmware/   Read-only Intel HEX parser and binary diff
@@ -28,46 +28,43 @@
       oae-plugin-api/ Plugin manifest and permission validation
       oae-simulator/  Deterministic virtual ECU for development and tests
       oae-cli/        Initial command-line entry point
-    docs/
-      ARCHITECTURE.md
-      ROADMAP.md
-      PROTOCOL_SUPPORT.md
-      HARDWARE_SUPPORT.md
-      SAFETY.md
-      DATA_MODEL.md
-      TESTING.md
-      RELEASE.md
 
-## Current foundation
+## Current implementation boundary
 
-The initial implementation establishes typed domain models, CAN frame validation, a hardware-independent adapter contract, Classical CAN ISO-TP frame primitives and receive reassembly, UDS request/response primitives, OBD-II request and common PID/DTC decoders, read-only Intel HEX parsing and binary comparison, evidence-backed vehicle/ECU profile validation, plugin manifest permission validation, a deterministic virtual ECU, and a CLI demonstration.
+The workspace includes shared domain types, CAN frame validation, hardware-independent adapter traits, Classical CAN ISO-TP parsing/segmentation/reassembly, basic UDS request/response codecs, OBD-II request and common PID/DTC decoders, read-only Intel HEX parsing and binary comparison, evidence-backed profile validation, plugin manifest validation, a minimal virtual ECU and a CLI.
 
-The CLI also validates vehicle profiles and plugin manifests, inspects Intel HEX files, compares binary files, and exercises a virtual ECU. It intentionally does not implement physical ECU flashing, security-access bypasses, immobilizer operations, or safety-system modification. ISO-TP includes Classical CAN frame parsing, segmentation and receive-side reassembly with sequence checking. Timed sessions, flow-control scheduling, timeout handling and physical transport integration remain unimplemented. Plugin manifests are validated, but plugin loading and sandbox enforcement are not implemented.
+The ISO-TP implementation is not a complete timed session: flow-control scheduling, block-size handling, N_Bs/N_Cr timeouts, addressing modes, CAN FD and physical transport integration are not implemented. UDS does not yet provide a transaction manager, P2/P2* lifecycle, S3 keep-alive, complete service codecs or OEM-specific behavior. Plugin manifests are validated, but plugin loading and sandbox enforcement are not implemented. No physical VCI driver or physical ECU programming workflow exists.
+
+The CLI validates vehicle profiles and plugin manifests, inspects Intel HEX files, compares binary files, shows policy prerequisites and exercises a virtual ECU. Simulator success is not evidence of hardware or vehicle compatibility.
 
 ## Quick start
 
 Requirements: Rust stable toolchain.
 
     cargo fmt --all -- --check
+    cargo clippy --workspace --all-targets -- -D warnings
     cargo test --workspace
     cargo run -p oae-cli -- about
     cargo run -p oae-cli -- simulate-vin
     cargo run -p oae-cli -- validate-vehicle-profile examples/profiles/example-vehicle.json
     cargo run -p oae-cli -- validate-plugin-manifest examples/plugins/example-parser.json
 
-## Design principles
+## Engineering principles
 
-1. **Evidence over claims:** a vehicle or function is supported only when its exact ECU/software variant and test evidence are recorded.
-2. **Capabilities over assumptions:** the application queries adapter capabilities instead of assuming every VCI supports every bus or feature.
-3. **Layer separation:** transport, protocol, OEM behavior, diagnostic workflows, and programming policy are separate concerns.
-4. **Safe by default:** no write operation is exposed by this foundation. Future programming work requires compatibility checks, explicit authorization, stable-power checks, backup/recovery planning, and hardware validation.
-5. **Open interfaces, replaceable implementations:** integrations are behind traits and versioned contracts.
-6. **Respect data rights:** OEM documents, calibration definitions, firmware, and vendor SDKs must be used only under appropriate rights.
+1. **Evidence over claims:** support is recorded per operation and exact ECU/software variant.
+2. **Capabilities over assumptions:** query adapter capabilities instead of assuming every VCI supports every bus or feature.
+3. **Layer separation:** transport, protocol, OEM behavior, diagnostic workflows and programming policy remain separate.
+4. **Safe by default:** no physical write operation is exposed by this foundation. Future programming requires exact compatibility, explicit authorization, monitored power, verified backup/recovery and bench validation.
+5. **Open interfaces, replaceable implementations:** integrations use versioned contracts.
+6. **Respect data rights:** OEM documents, calibration definitions, firmware and vendor SDKs must be used only under appropriate rights.
+7. **Unknown stays unknown:** missing ECU IDs, addresses, DID definitions, pinouts and compatibility data must not be filled with guesses.
 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Detailed implementation audit and missing-work register](docs/IMPLEMENTATION_AUDIT.md)
+- [Standards and data-source register](docs/STANDARDS_AND_DATA_SOURCES.md)
 - [Protocol support policy](docs/PROTOCOL_SUPPORT.md)
 - [Hardware support policy](docs/HARDWARE_SUPPORT.md)
 - [Safety model](docs/SAFETY.md)
@@ -80,4 +77,4 @@ Requirements: Rust stable toolchain.
 
 ## License
 
-The repository currently has no committed LICENSE file and GitHub reports no repository license metadata. The project owner's previously selected license must be added verbatim before redistribution terms can be stated. Do not infer a license from the repository name or source headers.
+The repository currently has no committed LICENSE file and GitHub reports no repository license metadata. The project owner's selected license must be added verbatim before redistribution terms can be stated. Do not infer a license from the repository name or source headers.
