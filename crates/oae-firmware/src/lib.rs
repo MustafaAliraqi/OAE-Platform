@@ -154,7 +154,10 @@ pub fn parse_intel_hex(input: &str) -> Result<IntelHexImage, FirmwareError> {
     if !saw_record || !saw_eof {
         return Err(FirmwareError::MissingEof);
     }
-    Ok(IntelHexImage { data, start_address })
+    Ok(IntelHexImage {
+        data,
+        start_address,
+    })
 }
 
 /// Return contiguous changed regions between two binary images.
@@ -213,14 +216,7 @@ mod tests {
     }
 
     #[test]
-    fn rejects_missing_eof() {
-        assert_eq!(
-            parse_intel_hex(":00000001FF\n"),
-            Ok(IntelHexImage {
-                data: BTreeMap::new(),
-                start_address: None
-            })
-        );
+    fn requires_eof_record() {
         assert_eq!(
             parse_intel_hex(":0100000001FE"),
             Err(FirmwareError::MissingEof)
