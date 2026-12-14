@@ -14,3 +14,6 @@ clap.workspace = true
 oae-core = { path = "../oae-core" }
 oae-simulator = { path = "../oae-simulator" }
 oae-uds = { path = "../oae-uds" }
+oae-firmware = { path = "../oae-firmware" }
+oae-vehicle-db = { path = "../oae-vehicle-db" }
+oae-plugin-api = { path = "../oae-plugin-api" }
