@@ -530,8 +530,8 @@ impl IsoTpTransmitter {
     }
 
     pub fn on_flow_control(&mut self, data: &[u8], now: Duration) -> Result<(), IsoTpTxError> {
-        let wait_frames = match self.state {
-            TxState::AwaitingFlowControl { wait_frames, .. } => wait_frames,
+        let wait_frames = match &self.state {
+            TxState::AwaitingFlowControl { wait_frames, .. } => *wait_frames,
             TxState::Idle => return Err(IsoTpTxError::NotStarted),
             TxState::Sending { .. } => return Err(IsoTpTxError::Busy),
         };
