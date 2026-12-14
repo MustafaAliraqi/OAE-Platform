@@ -288,6 +288,7 @@ mod tests {
     use super::*;
     use oae_transport::TransportError;
     use oae_uds::{UdsClient, UdsRequest, UdsResponse, UdsTiming};
+    use oae_virtual_can::VirtualCanNetwork;
     use std::collections::VecDeque;
 
     const TX_ID: u32 = 0x7E0;
@@ -422,6 +423,72 @@ mod tests {
         assert_eq!(
             channel.channel().sent,
             vec![can_frame(TX_ID, &[0x30, 0x00, 0x00])]
+        );
+    }
+
+
+    #[test]
+    fn end_to_end_uds_transaction_over_virtual_can_and_multiframe_isotp() {
+        let network = VirtualCanNetwork::new();
+        let tester_can = network.connect(None).unwrap();
+        let ecu_can = network.connect(None).unwrap();
+
+        let mut ecu_channel = IsoTpCanChannel::new(
+            ecu_can,
+            RX_ID,
+            TX_ID,
+            CanFormat::Standard,
+            Duration::from_secs(1),
+            Duration::from_secs(1),
+            2,
+        )
+        .unwrap();
+
+        let ecu = std::thread::spawn(move || {
+            let request = ecu_channel
+                .receive_payload(Duration::from_secs(2))
+                .unwrap()
+                .unwrap();
+            assert_eq!(request, vec![0x22, 0xF1, 0x90]);
+
+            let response = [
+                vec![0x62, 0xF1, 0x90],
+                b"1HGCM82633A004352".to_vec(),
+            ]
+            .concat();
+            ecu_channel.send_payload(&response).unwrap();
+        });
+
+        let tester_channel = IsoTpCanChannel::new(
+            tester_can,
+            TX_ID,
+            RX_ID,
+            CanFormat::Standard,
+            Duration::from_secs(1),
+            Duration::from_secs(1),
+            2,
+        )
+        .unwrap();
+        let mut uds = UdsClient::new(
+            tester_channel,
+            UdsTiming::new(Duration::from_secs(2), Duration::from_secs(3), 2),
+        );
+
+        let response = uds
+            .execute(&UdsRequest::ReadDataByIdentifier { did: 0xF190 })
+            .unwrap();
+        ecu.join().unwrap();
+
+        assert_eq!(
+            response,
+            Some(UdsResponse::Positive {
+                service: 0x62,
+                payload: [
+                    vec![0xF1, 0x90],
+                    b"1HGCM82633A004352".to_vec(),
+                ]
+                .concat(),
+            })
         );
     }
 
