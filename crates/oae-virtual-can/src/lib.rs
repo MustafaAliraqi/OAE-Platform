@@ -478,11 +478,12 @@ mod tests {
     fn closing_or_dropping_a_channel_retires_its_endpoint() {
         let network = VirtualCanNetwork::with_queue_capacity(1);
         let mut sender = network.connect(None).unwrap();
-        let receiver = network.connect(None).unwrap();
+        let mut explicitly_closed = network.connect(None).unwrap();
+        explicitly_closed.close().unwrap();
+        let dropped = network.connect(None).unwrap();
+        drop(dropped);
 
-        drop(receiver);
-
-        // A stale closed endpoint must not accumulate frames or block live peers.
+        // Stale closed endpoints must not accumulate frames or block live peers.
         sender.send(&frame(0x123)).unwrap();
         sender.send(&frame(0x124)).unwrap();
         assert_eq!(
