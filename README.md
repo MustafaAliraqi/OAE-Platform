@@ -22,6 +22,7 @@
       oae-transport/  Hardware-independent VCI adapter contracts
       oae-isotp/      Classical CAN ISO-TP frame primitives
       oae-uds/        UDS request/response primitives (ISO 14229)
+      oae-firmware/   Read-only Intel HEX parser and binary diff
       oae-simulator/  Deterministic virtual ECU for development and tests
       oae-cli/        Initial command-line entry point
     docs/
@@ -34,7 +35,7 @@
 
 ## Current foundation
 
-The initial implementation establishes typed domain models, CAN frame validation, a hardware-independent adapter contract, Classical CAN ISO-TP frame primitives, a small UDS service layer, a deterministic virtual ECU, and a CLI demonstration.
+The initial implementation establishes typed domain models, CAN frame validation, a hardware-independent adapter contract, Classical CAN ISO-TP frame primitives, a small UDS service layer, read-only Intel HEX parsing and binary comparison, a deterministic virtual ECU, and a CLI demonstration.
 
 It intentionally does not implement physical ECU flashing, security-access bypasses, immobilizer operations, or safety-system modification. ISO-TP currently provides frame parsing and segmentation primitives only; it is not yet a timed transport session with flow-control handling.
 
