@@ -449,6 +449,9 @@ impl<C: UdsChannel> UdsClient<C> {
             UdsRequest::TesterPresent {
                 suppress_positive_response: true
             }
+        ) || matches!(
+            request,
+            UdsRequest::DiagnosticSessionControl { session } if *session & 0x80 != 0
         ) {
             return Ok(None);
         }
@@ -691,6 +694,17 @@ mod transaction_tests {
             Ok(None)
         );
         assert_eq!(client.channel().sent, vec![vec![0x3E, 0x80]]);
+    }
+
+
+    #[test]
+    fn suppresses_diagnostic_session_control_positive_response_when_bit_is_set() {
+        let mut client = client(&[]);
+        assert_eq!(
+            client.execute(&UdsRequest::DiagnosticSessionControl { session: 0x83 }),
+            Ok(None)
+        );
+        assert_eq!(client.channel().sent, vec![vec![0x10, 0x83]]);
     }
 
     #[test]
