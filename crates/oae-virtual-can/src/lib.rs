@@ -328,12 +328,14 @@ impl VirtualCanChannel {
         if self.closed {
             return Ok(());
         }
-        self.closed = true;
-        self.bus
+        let mut bus = self
+            .bus
             .lock()
-            .map_err(|_| TransportError::Adapter("virtual CAN bus lock poisoned".into()))?
-            .unregister_endpoint(self.endpoint)
-            .map_err(|error| TransportError::Adapter(error.to_string()))
+            .map_err(|_| TransportError::Adapter("virtual CAN bus lock poisoned".into()))?;
+        bus.unregister_endpoint(self.endpoint)
+            .map_err(|error| TransportError::Adapter(error.to_string()))?;
+        self.closed = true;
+        Ok(())
     }
 }
 
