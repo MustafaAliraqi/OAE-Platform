@@ -426,7 +426,6 @@ mod tests {
         );
     }
 
-
     #[test]
     fn end_to_end_uds_transaction_over_virtual_can_and_multiframe_isotp() {
         let network = VirtualCanNetwork::new();
@@ -451,11 +450,7 @@ mod tests {
                 .unwrap();
             assert_eq!(request, vec![0x22, 0xF1, 0x90]);
 
-            let response = [
-                vec![0x62, 0xF1, 0x90],
-                b"1HGCM82633A004352".to_vec(),
-            ]
-            .concat();
+            let response = [vec![0x62, 0xF1, 0x90], b"1HGCM82633A004352".to_vec()].concat();
             ecu_channel.send_payload(&response).unwrap();
         });
 
@@ -483,11 +478,7 @@ mod tests {
             response,
             Some(UdsResponse::Positive {
                 service: 0x62,
-                payload: [
-                    vec![0xF1, 0x90],
-                    b"1HGCM82633A004352".to_vec(),
-                ]
-                .concat(),
+                payload: [vec![0xF1, 0x90], b"1HGCM82633A004352".to_vec(),].concat(),
             })
         );
     }

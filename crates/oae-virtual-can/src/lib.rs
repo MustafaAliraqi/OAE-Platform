@@ -226,10 +226,7 @@ impl VirtualCanNetwork {
         }
     }
 
-    pub fn connect(
-        &self,
-        filter: Option<CanFilter>,
-    ) -> Result<VirtualCanChannel, TransportError> {
+    pub fn connect(&self, filter: Option<CanFilter>) -> Result<VirtualCanChannel, TransportError> {
         let endpoint = self
             .bus
             .lock()
@@ -267,9 +264,9 @@ impl CanChannel for VirtualCanChannel {
         if self.closed {
             return Err(TransportError::NotConnected);
         }
-        let deadline = Instant::now()
-            .checked_add(timeout)
-            .ok_or_else(|| TransportError::InvalidConfiguration("receive timeout is too large".into()))?;
+        let deadline = Instant::now().checked_add(timeout).ok_or_else(|| {
+            TransportError::InvalidConfiguration("receive timeout is too large".into())
+        })?;
 
         loop {
             let received = self
@@ -401,14 +398,11 @@ mod tests {
         assert_eq!(bus.pending(receiver).unwrap(), 2);
     }
 
-
     #[test]
     fn virtual_channels_implement_can_channel_and_route_frames() {
         let network = VirtualCanNetwork::new();
         let mut sender = network.connect(None).unwrap();
-        let mut receiver = network
-            .connect(Some(CanFilter::new(0x7E8, 0x7F8)))
-            .unwrap();
+        let mut receiver = network.connect(Some(CanFilter::new(0x7E8, 0x7F8))).unwrap();
         let outgoing = frame(0x7E8);
 
         sender.send(&outgoing).unwrap();
