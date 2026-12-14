@@ -1,0 +1,21 @@
+{
+  "manifest_version": 1,
+  "id": "org.oae.example-parser",
+  "name": "Example Data Parser",
+  "version": "0.1.0",
+  "api_version": "1.0.0",
+  "kind": "wasm_data",
+  "permissions": [
+    "filesystem_read"
+  ],
+  "platforms": [
+    "any"
+  ],
+  "capabilities": {
+    "can_classic": false,
+    "can_fd": false,
+    "doip": false,
+    "k_line": false,
+    "j2534": false
+  }
+}
