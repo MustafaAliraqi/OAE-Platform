@@ -21,6 +21,11 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Require an explicit project license before building release assets
+        shell: bash
+        run: |
+          test -s LICENSE || { echo "A committed LICENSE file is required before publishing."; exit 1; }
+          ! grep -q 'license = "UNLICENSED"' Cargo.toml || { echo "Replace the UNLICENSED Cargo metadata with the selected license."; exit 1; }
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Clippy
