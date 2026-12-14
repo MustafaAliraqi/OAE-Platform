@@ -451,3 +451,263 @@ mod reassembly_tests {
         );
     }
 }
+
+
+/// Deterministic transmit-side Classical CAN ISO-TP flow-control state machine.
+/// The caller supplies monotonic logical time; this type performs no I/O.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum IsoTpTxError {
+    #[error("an ISO-TP transmission is already active")]
+    Busy,
+    #[error("no ISO-TP transmission is active")]
+    NotStarted,
+    #[error("flow-control response timed out")]
+    FlowControlTimeout,
+    #[error("receiver reported overflow")]
+    ReceiverOverflow,
+    #[error("maximum number of WAIT flow-control frames exceeded")]
+    WaitFrameLimitExceeded,
+    #[error("received a non-flow-control frame while awaiting flow control")]
+    ExpectedFlowControl,
+    #[error(transparent)]
+    Frame(#[from] IsoTpError),
+}
+
+#[derive(Debug, Clone)]
+enum TxState {
+    Idle,
+    AwaitingFlowControl { deadline: Duration, wait_frames: u8 },
+    Sending {
+        block_size: u8,
+        sent_in_block: u16,
+        st_min: Duration,
+        next_send_at: Duration,
+        wait_frames: u8,
+    },
+}
+
+/// Classical CAN normal-addressing transmitter. The adapter sends returned
+/// frames and feeds received Flow Control frames into on_flow_control.
+#[derive(Debug, Clone)]
+pub struct IsoTpTransmitter {
+    remaining: std::collections::VecDeque<Vec<u8>>,
+    state: TxState,
+    flow_control_timeout: Duration,
+    max_wait_frames: u8,
+}
+
+impl IsoTpTransmitter {
+    pub fn new(flow_control_timeout: Duration, max_wait_frames: u8) -> Self {
+        Self {
+            remaining: std::collections::VecDeque::new(),
+            state: TxState::Idle,
+            flow_control_timeout,
+            max_wait_frames,
+        }
+    }
+
+    pub fn is_active(&self) -> bool {
+        !matches!(self.state, TxState::Idle)
+    }
+
+    /// Start a payload. Returns the Single Frame or First Frame to transmit.
+    pub fn start(&mut self, payload: &[u8], now: Duration) -> Result<Vec<u8>, IsoTpTxError> {
+        if self.is_active() {
+            return Err(IsoTpTxError::Busy);
+        }
+        let mut frames = segment_classic(payload)?.into_iter();
+        let first = frames.next().ok_or(IsoTpTxError::NotStarted)?;
+        self.remaining = frames.collect();
+        if self.remaining.is_empty() {
+            self.state = TxState::Idle;
+        } else {
+            self.state = TxState::AwaitingFlowControl {
+                deadline: now.saturating_add(self.flow_control_timeout),
+                wait_frames: 0,
+            };
+        }
+        Ok(first)
+    }
+
+    pub fn on_flow_control(&mut self, data: &[u8], now: Duration) -> Result<(), IsoTpTxError> {
+        let wait_frames = match self.state {
+            TxState::AwaitingFlowControl { wait_frames, .. } => wait_frames,
+            TxState::Idle => return Err(IsoTpTxError::NotStarted),
+            TxState::Sending { .. } => return Err(IsoTpTxError::Busy),
+        };
+        let flow = decode_frame(data)?;
+        let IsoTpFrame::FlowControl { status, block_size, st_min } = flow else {
+            return Err(IsoTpTxError::ExpectedFlowControl);
+        };
+        match status {
+            0 => {
+                self.state = TxState::Sending {
+                    block_size,
+                    sent_in_block: 0,
+                    st_min: st_min_duration(st_min)?,
+                    next_send_at: now,
+                    wait_frames: 0,
+                };
+                Ok(())
+            }
+            1 => {
+                let next_wait = wait_frames.saturating_add(1);
+                if next_wait > self.max_wait_frames {
+                    self.reset();
+                    return Err(IsoTpTxError::WaitFrameLimitExceeded);
+                }
+                self.state = TxState::AwaitingFlowControl {
+                    deadline: now.saturating_add(self.flow_control_timeout),
+                    wait_frames: next_wait,
+                };
+                Ok(())
+            }
+            2 => {
+                self.reset();
+                Err(IsoTpTxError::ReceiverOverflow)
+            }
+            _ => Err(IsoTpTxError::Frame(IsoTpError::UnsupportedFrameType(status))),
+        }
+    }
+
+    /// Return a permitted Consecutive Frame, or None while waiting/completed.
+    /// Calling this method also checks the N_Bs flow-control timeout.
+    pub fn poll(&mut self, now: Duration) -> Result<Option<Vec<u8>>, IsoTpTxError> {
+        match self.state.clone() {
+            TxState::Idle => Ok(None),
+            TxState::AwaitingFlowControl { deadline, .. } => {
+                if now >= deadline {
+                    self.reset();
+                    Err(IsoTpTxError::FlowControlTimeout)
+                } else {
+                    Ok(None)
+                }
+            }
+            TxState::Sending {
+                block_size,
+                sent_in_block,
+                st_min,
+                next_send_at,
+                wait_frames,
+            } => {
+                if now < next_send_at {
+                    return Ok(None);
+                }
+                let Some(frame) = self.remaining.pop_front() else {
+                    self.state = TxState::Idle;
+                    return Ok(None);
+                };
+                if self.remaining.is_empty() {
+                    self.state = TxState::Idle;
+                } else {
+                    let sent = sent_in_block.saturating_add(1);
+                    if block_size != 0 && sent >= u16::from(block_size) {
+                        self.state = TxState::AwaitingFlowControl {
+                            deadline: now.saturating_add(self.flow_control_timeout),
+                            wait_frames,
+                        };
+                    } else {
+                        self.state = TxState::Sending {
+                            block_size,
+                            sent_in_block: sent,
+                            st_min,
+                            next_send_at: now.saturating_add(st_min),
+                            wait_frames,
+                        };
+                    }
+                }
+                Ok(Some(frame))
+            }
+        }
+    }
+
+    pub fn reset(&mut self) {
+        self.remaining.clear();
+        self.state = TxState::Idle;
+    }
+}
+
+#[cfg(test)]
+mod transmitter_tests {
+    use super::*;
+
+    fn at(ms: u64) -> Duration {
+        Duration::from_millis(ms)
+    }
+
+    #[test]
+    fn waits_for_flow_control_and_obeys_stmin() {
+        let mut tx = IsoTpTransmitter::new(at(100), 3);
+        let payload: Vec<u8> = (0..20).collect();
+        let first = tx.start(&payload, at(0)).unwrap();
+        assert_eq!(decode_frame(&first).unwrap(), IsoTpFrame::First {
+            total_length: 20,
+            payload: payload[..6].to_vec(),
+        });
+        assert_eq!(tx.poll(at(0)).unwrap(), None);
+        tx.on_flow_control(&[0x30, 0x00, 0x05], at(1)).unwrap();
+        let cf1 = tx.poll(at(1)).unwrap().unwrap();
+        assert_eq!(decode_frame(&cf1).unwrap(), IsoTpFrame::Consecutive {
+            sequence_number: 1,
+            payload: payload[6..13].to_vec(),
+        });
+        assert_eq!(tx.poll(at(5)).unwrap(), None);
+        let cf2 = tx.poll(at(6)).unwrap().unwrap();
+        assert_eq!(decode_frame(&cf2).unwrap(), IsoTpFrame::Consecutive {
+            sequence_number: 2,
+            payload: payload[13..20].to_vec(),
+        });
+        assert!(!tx.is_active());
+    }
+
+    #[test]
+    fn enforces_block_size_and_requires_another_flow_control() {
+        let mut tx = IsoTpTransmitter::new(at(50), 2);
+        tx.start(&(0..30).collect::<Vec<u8>>(), at(0)).unwrap();
+        tx.on_flow_control(&[0x30, 0x01, 0x00], at(1)).unwrap();
+        assert!(tx.poll(at(1)).unwrap().is_some());
+        assert!(tx.poll(at(1)).unwrap().is_none());
+        assert!(tx.is_active());
+        tx.on_flow_control(&[0x30, 0x00, 0x00], at(2)).unwrap();
+        while tx.poll(at(2)).unwrap().is_some() {}
+        assert!(!tx.is_active());
+    }
+
+    #[test]
+    fn handles_wait_and_overflow_flow_control_statuses() {
+        let mut tx = IsoTpTransmitter::new(at(100), 1);
+        tx.start(&(0..20).collect::<Vec<u8>>(), at(0)).unwrap();
+        tx.on_flow_control(&[0x31, 0x00, 0x00], at(1)).unwrap();
+        assert!(tx.poll(at(1)).unwrap().is_none());
+        assert_eq!(
+            tx.on_flow_control(&[0x32, 0x00, 0x00], at(2)),
+            Err(IsoTpTxError::ReceiverOverflow)
+        );
+        assert!(!tx.is_active());
+    }
+
+    #[test]
+    fn enforces_wait_limit_and_flow_control_timeout() {
+        let mut tx = IsoTpTransmitter::new(at(10), 1);
+        tx.start(&(0..20).collect::<Vec<u8>>(), at(0)).unwrap();
+        tx.on_flow_control(&[0x31, 0x00, 0x00], at(1)).unwrap();
+        assert_eq!(
+            tx.on_flow_control(&[0x31, 0x00, 0x00], at(2)),
+            Err(IsoTpTxError::WaitFrameLimitExceeded)
+        );
+        tx.start(&(0..20).collect::<Vec<u8>>(), at(3)).unwrap();
+        assert_eq!(tx.poll(at(13)), Err(IsoTpTxError::FlowControlTimeout));
+        assert!(!tx.is_active());
+    }
+
+    #[test]
+    fn rejects_non_flow_control_and_busy_start() {
+        let mut tx = IsoTpTransmitter::new(at(10), 2);
+        tx.start(&(0..20).collect::<Vec<u8>>(), at(0)).unwrap();
+        assert_eq!(tx.start(&[1, 2], at(0)), Err(IsoTpTxError::Busy));
+        assert_eq!(
+            tx.on_flow_control(&[0x01, 0xAA], at(1)),
+            Err(IsoTpTxError::ExpectedFlowControl)
+        );
+    }
+}
