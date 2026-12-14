@@ -13,6 +13,7 @@ All notable changes to OAE Platform will be documented here.
 - ISO-TP STmin decoding for millisecond and microsecond encodings with reserved-value rejection.
 - Request-aware OBD-II PID response correlation.
 - UDS ReadDTCInformation request validation for supported subfunctions 0x01 and 0x02.
+- UDS transaction manager over a pluggable complete-payload channel, including P2/P2* timeouts, NRC 0x78 continuation, bounded pending responses, response echo checks and session timing negotiation.
 - Intel HEX control-record address validation.
 - Configuration-change safety prerequisites for verified backup and recovery.
 - Detailed implementation audit, missing-data acquisition plan, standards register and provenance requirements.
@@ -26,7 +27,7 @@ All notable changes to OAE Platform will be documented here.
 
 ### Not yet implemented
 - Physical VCI drivers and real hardware validation.
-- Integrated bidirectional ISO-TP session orchestration, receive-side N_Cr timeout and physical transport scheduling; UDS P2/P2* timing and transaction workflows.
+- Integrated bidirectional ISO-TP session orchestration, receive-side N_Cr timeout and physical transport scheduling; UDS S3 keep-alive and full service-specific workflows.
 - Complete OBD-II coverage and OEM diagnostic profiles.
 - Sandboxed plugin runtime.
 - Desktop UI and production packaging.
