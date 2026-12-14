@@ -22,7 +22,8 @@
       oae-transport/  Hardware-independent VCI adapter contracts
       oae-virtual-can/ Deterministic in-memory CAN bus and fault injection
       oae-isotp/      Classical CAN ISO-TP frame primitives and reassembly
-      oae-uds/        UDS request/response primitives (ISO 14229)
+      oae-uds/        UDS codecs and P2/P2* transaction manager (ISO 14229)
+      oae-diagnostic/ Classical CAN ISO-TP adapter over CanChannel, integrated with UDS
       oae-obd/        OBD-II modes, DTC parsing and common PID decoders
       oae-firmware/   Read-only Intel HEX parser and binary diff
       oae-vehicle-db/ Evidence-backed vehicle and ECU profile schema

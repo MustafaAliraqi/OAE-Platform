@@ -16,7 +16,7 @@ All notable changes to OAE Platform will be documented here.
 - UDS transaction manager over a pluggable complete-payload channel, including P2/P2* timeouts, NRC 0x78 continuation, bounded pending responses, response echo checks and session timing negotiation.
 - Bounded virtual CAN endpoint queues with atomic overflow rejection.
 - OBD-II supported-PID bitmap decoding and strict input-length checks for the implemented standard PID decoders.
-- UDS transaction manager over a pluggable complete-payload channel, including P2/P2* timeouts, NRC 0x78 continuation, bounded pending responses, response echo checks and session timing negotiation.
+- Classical CAN ISO-TP adapter over CanChannel, integrated with UdsClient; includes N_Bs/N_Cr, Flow Control, block-size and STmin handling.
 - Intel HEX control-record address validation.
 - Configuration-change safety prerequisites for verified backup and recovery.
 - Detailed implementation audit, missing-data acquisition plan, standards register and provenance requirements.

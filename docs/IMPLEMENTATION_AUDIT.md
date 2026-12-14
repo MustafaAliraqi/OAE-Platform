@@ -4,7 +4,7 @@ Audit baseline: the `main` tree inspected for this report, with the protocol-har
 
 ## Executive finding
 
-OAE is an early Rust workspace and a useful starting architecture. It is not yet a working multi-VCI automotive diagnostic product. The repository contains protocol codecs, validation primitives, a small simulator and CLI. It does not contain a real vehicle connection path: no physical adapter driver, no end-to-end ISO-TP/UDS transaction engine, no OEM data pack and no tested vehicle profile.
+OAE is an early Rust workspace and a useful starting architecture. It is not yet a working multi-VCI automotive diagnostic product. The repository contains protocol codecs, validation primitives, a small simulator and CLI. It now contains a software connection path from a supplied CanChannel through Classical CAN normal-addressing ISO-TP into UDS transactions, but no physical adapter driver, no OEM data pack and no tested vehicle profile.
 
 Do not infer support for a make, model, ECU, VCI or programming operation from a schema entry, protocol enum, example JSON file or simulator response.
 
@@ -27,13 +27,13 @@ A capability must be labelled independently for each operation. For example, rea
 |---|---|---|
 | CAN | Identifier, payload and basic CAN FD length validation | No bus I/O, timestamps, error/remote frame model, bus state, arbitration scheduling or capture/replay |
 | Transport | Adapter/channel traits and channel configuration validation | No SocketCAN, J2534, USB, serial, Bluetooth or Ethernet implementation |
-| ISO-TP | Classical CAN frame parsing, segmentation, basic reassembly | No session scheduler, flow-control exchange, block-size enforcement, N_Bs/N_Cr timers, addressing modes, CAN FD or extended-length format |
-| UDS | Session control, ReadDataByIdentifier, ReadDTCInformation and TesterPresent request encoders; basic response decoder | No P2/P2* transaction engine, response-pending lifecycle, session manager, DID codecs, routines, download/upload or OEM profile |
+| ISO-TP | Classical CAN parser, segmenter, reassembler, transmitter state machine and synchronous CanChannel adapter | Normal addressing only; no CAN FD, extended addressing, cancellation, async scheduling or multi-ECU demultiplexing |
+| UDS | Session control, ReadDataByIdentifier, ReadDTCInformation and TesterPresent codecs; UdsClient with P2/P2*, NRC 0x78, pending bound and selected echo checks | No S3 scheduler, broad service codecs, DID dictionaries, routines, download/upload or OEM profile |
 | OBD-II | Modes 01/03/07/0A, common RPM/speed/coolant decoders and basic DTC formatting | No complete SAE J1979 mode/PID catalogue, freeze-frame, clear-DTC, readiness, Mode 06/09/08 or multi-ECU arbitration |
 | Firmware | Intel HEX parser and contiguous binary diff | No S-record, sparse image workspace, cryptographic integrity/signature, A2L/calibration model or ECU-specific memory layout |
 | Vehicle DB | JSON profile schema and evidence-level validation | No persistent database, migrations, signing, trusted provenance, review service or real OEM/vehicle data set |
 | Plugins | Manifest schema, SemVer and basic permission validation | No runtime, sandbox, capability enforcement, signature verification, distribution or compatibility negotiation |
-| Simulator | Minimal deterministic virtual ECU for a few UDS requests | No virtual CAN bus, timing, fault injection, ECU topology, transport simulation or OEM behavior |
+| Simulator | Minimal deterministic virtual ECU plus separate deterministic virtual CAN bus | Virtual ECU is not yet wired end-to-end through the virtual bus and ISO-TP; no OEM behavior |
 | CLI | About, simulator, safety check, profile/manifest validation, HEX inspection and binary diff | No workshop workflow, device discovery, scan/report, logs or UI |
 | Safety | Default-deny decision prerequisites | Boolean assertions are not sensor evidence; no voltage monitor, verified backup service, signed authorization or recovery validation |
 
@@ -44,7 +44,7 @@ A capability must be labelled independently for each operation. For example, rea
 - The release workflow originally merged artifacts with duplicate filenames: Linux and macOS both produced `oae`. The later platform-specific rename prevents one executable overwriting the other.
 - The release workflow must run quality checks before building release assets; the audit branch adds this gate.
 - No committed `Cargo.lock` was present in the inspected tree. Add and review one before reproducible application releases.
-- No root `LICENSE` file exists and GitHub reports no license metadata. Cargo says `UNLICENSED`. Publishing is intentionally blocked until the owner's actual license is committed. Never substitute a guessed license.
+- The repository now carries MIT for original project code. This does not license third-party dependencies, standards, OEM data, firmware or vendor SDKs. A dependency license inventory and SBOM are still absent.
 - No SBOM, dependency-license report, signed binaries, provenance attestation or release signature is currently published.
 
 ### CAN and ISO-TP
@@ -56,14 +56,14 @@ A capability must be labelled independently for each operation. For example, rea
 
 ### UDS
 - A response-pending negative response (NRC 0x78) is not a final transaction result. The transaction engine must continue waiting within the P2* policy rather than report it as an ordinary terminal negative response.
-- P2/P2* timing, S3 session timeout, TesterPresent scheduling and cancellation must be coordinated with ISO-TP and the adapter.
+- P2/P2* timing and NRC 0x78 continuation are implemented in UdsClient. S3 session timeout, periodic TesterPresent scheduling, cancellation and multi-request serialization still need a session coordinator.
 - ReadDTCInformation now rejects unsupported subfunctions and missing status masks; only subfunctions 0x01 and 0x02 are currently implemented. Additional subfunctions need typed parameter layouts and golden vectors.
 - Positive response service correlation is necessary but not sufficient: response lengths, DID echoes, subfunction echoes and service-specific payload formats need validation.
 - SecurityAccess, RequestDownload/TransferData/TransferExit and RoutineControl require authorized, ECU-specific implementations and safety review. No generic unlock or bypass behavior belongs in this foundation.
 
 ### OBD-II
 - Mode 01 response correlation now checks the requested PID in the request-aware decoder. The decoder still needs a complete per-PID length and formula catalogue.
-- PID data lengths and formulas must be represented per PID, not inferred from a generic response parser.
+- The implemented RPM, speed and coolant decoders enforce exact data lengths; a complete per-PID length/formula catalogue remains absent.
 - Add supported-PID bitmap discovery and use it to avoid assuming every PID exists.
 - Implement legislated modes incrementally from licensed/authorized SAE J1979 data. Separate standardized PIDs from manufacturer-specific enhanced diagnostics.
 - Multi-ECU replies must preserve source address and ECU identity; do not merge replies from different ECUs into one anonymous value.
@@ -209,3 +209,10 @@ This is not an integrated diagnostic path. No implementation in the repository c
 The request-aware Mode 01 decoder checks the response PID against the requested PID. The implemented PID decoders now reject both truncated and overlong data fields rather than silently ignoring extra bytes. A supported-PID bitmap decoder interprets the four-byte bitmap for aligned ranges 0x00 through 0xE0 and avoids representing the out-of-range 0x100 bit as a u8 PID.
 
 This remains a small subset: there is no complete J1979 PID length/formula catalogue, no live supported-PID discovery workflow across ECUs, no readiness/monitor decoder, and no multi-ECU source-address aggregation.
+
+
+## Follow-up audit: integrated Classical CAN diagnostic path
+
+A new oae-diagnostic crate now implements IsoTpCanChannel over the existing CanChannel contract and implements UdsChannel for that adapter. It sends Single/First/Consecutive Frames, waits for Flow Control, honors the receiver block size and STmin, handles WAIT/OVERFLOW and N_Bs, and receives Single/Multi-Frame responses with automatic Flow Control and N_Cr handling. A mock-channel integration test exercises UdsClient -> ISO-TP -> CAN-frame send/receive and DID echo correlation.
+
+The adapter is synchronous, Classical CAN only, and normal-addressing only. Its receive Flow Control currently advertises block size zero and STmin zero. It does not implement CAN FD ISO-TP, normal-fixed/extended/mixed addressing, cancellation, multiple concurrent channels, physical hardware discovery, or a VCI driver. The mock test proves software behavior against a scripted channel, not hardware or vehicle compatibility.
