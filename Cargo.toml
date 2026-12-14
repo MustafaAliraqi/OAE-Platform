@@ -1,6 +1,14 @@
 [workspace]
 resolver = "2"
-members = ["crates/oae-core", "crates/oae-can", "crates/oae-uds", "crates/oae-simulator", "crates/oae-cli"]
+members = [
+    "crates/oae-core",
+    "crates/oae-can",
+    "crates/oae-transport",
+    "crates/oae-isotp",
+    "crates/oae-uds",
+    "crates/oae-simulator",
+    "crates/oae-cli",
+]
 
 [workspace.package]
 version = "0.1.0"
