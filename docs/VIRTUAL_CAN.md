@@ -11,6 +11,7 @@
 - Attach monotonically increasing logical timestamps and source endpoint IDs.
 - Inject one-shot drop or duplicate faults.
 - Inspect pending queue depth and receive frames in FIFO order.
+- Bound each endpoint receive queue (default 1024 frames); a send that would overflow any recipient fails atomically without partial delivery. The one-shot fault remains armed when a send is rejected by queue capacity.
 
 ## Determinism and limitations
 
