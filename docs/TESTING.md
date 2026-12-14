@@ -20,4 +20,4 @@ Physical programming must remain disabled unless a dedicated test plan covers po
 
 ## Current CI
 
-GitHub Actions runs formatting, Clippy, unit tests, release CLI build, example profile validation, example plugin validation and a virtual ECU smoke test on Ubuntu, Windows and macOS. A separate Rust 1.75 MSRV job runs Clippy, tests and a CLI build on Ubuntu; formatting is checked with the stable toolchain in the cross-platform matrix. Release assets are gated on the full OS quality matrix and the Rust 1.75 MSRV job. Hardware-in-the-loop and real-vehicle validation are not part of CI.
+GitHub Actions runs formatting, Clippy, unit tests, release CLI build, example profile validation, example plugin validation and a virtual ECU smoke test on Ubuntu, Windows and macOS. A separate Rust 1.85 MSRV job runs Clippy, tests and a CLI build on Ubuntu; formatting is checked with the stable toolchain in the cross-platform matrix. Release assets are gated on the full OS quality matrix and the Rust 1.85 MSRV job. Hardware-in-the-loop and real-vehicle validation are not part of CI.
