@@ -69,9 +69,24 @@ pub enum ManifestError {
     ForbiddenWasmPermission,
     #[error("native driver plugins must explicitly request hardware access")]
     NativeDriverNeedsHardwarePermission,
+    #[error("plugin manifest JSON is invalid: {0}")]
+    Json(String),
 }
 
 impl PluginManifest {
+    pub fn from_json(input: &str) -> Result<Self, ManifestError> {
+        let manifest: Self = serde_json::from_str(input)
+            .map_err(|error| ManifestError::Json(error.to_string()))?;
+        manifest.validate()?;
+        Ok(manifest)
+    }
+
+    pub fn to_json(&self) -> Result<String, ManifestError> {
+        self.validate()?;
+        serde_json::to_string_pretty(self)
+            .map_err(|error| ManifestError::Json(error.to_string()))
+    }
+
     pub fn validate(&self) -> Result<(), ManifestError> {
         if self.manifest_version != 1 {
             return Err(ManifestError::UnsupportedManifestVersion);
@@ -177,5 +192,12 @@ mod tests {
         let mut manifest = wasm_manifest();
         manifest.version = "latest".into();
         assert_eq!(manifest.validate(), Err(ManifestError::InvalidVersion));
+    }
+
+    #[test]
+    fn manifest_json_round_trip() {
+        let manifest = wasm_manifest();
+        let encoded = manifest.to_json().unwrap();
+        assert_eq!(PluginManifest::from_json(&encoded).unwrap(), manifest);
     }
 }
