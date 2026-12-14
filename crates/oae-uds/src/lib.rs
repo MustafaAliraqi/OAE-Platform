@@ -210,7 +210,6 @@ impl UdsResponse {
 mod tests {
     use super::*;
 
-
     #[test]
     fn decodes_the_implemented_request_subset() {
         assert_eq!(
@@ -693,7 +692,6 @@ mod transaction_tests {
         );
         assert_eq!(client.channel().sent, vec![vec![0x3E, 0x80]]);
     }
-
 
     #[test]
     fn validates_tester_present_positive_response_echo() {
