@@ -132,7 +132,7 @@ impl SafetyContext {
                 reasons.push("explicit authorization is missing".into());
             }
         }
-        if operation == OperationKind::Programming {
+        if matches!(operation, OperationKind::Configuration | OperationKind::Programming) {
             if !self.backup_verified {
                 reasons.push("verified backup is missing".into());
             }
@@ -165,6 +165,22 @@ mod tests {
         let result = SafetyContext::default().evaluate(OperationKind::Programming);
         assert!(!result.allowed);
         assert_eq!(result.reasons.len(), 7);
+    }
+
+    #[test]
+    fn configuration_requires_backup_and_recovery() {
+        let result = SafetyContext {
+            vehicle_identity_confirmed: true,
+            ecu_identity_confirmed: true,
+            stable_power_confirmed: true,
+            compatibility_verified: true,
+            explicit_user_authorization: true,
+            ..SafetyContext::default()
+        }
+        .evaluate(OperationKind::Configuration);
+        assert!(!result.allowed);
+        assert!(result.reasons.iter().any(|reason| reason.contains("backup")));
+        assert!(result.reasons.iter().any(|reason| reason.contains("recovery")));
     }
 
     #[test]
