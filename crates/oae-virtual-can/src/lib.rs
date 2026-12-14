@@ -20,15 +20,30 @@ use thiserror::Error;
 pub struct CanFilter {
     pub id: u32,
     pub mask: u32,
+    /// Optional CAN identifier format. None preserves identifier-only filtering.
+    pub format: Option<oae_can::CanFormat>,
 }
 
 impl CanFilter {
     pub const fn new(id: u32, mask: u32) -> Self {
-        Self { id, mask }
+        Self {
+            id,
+            mask,
+            format: None,
+        }
+    }
+
+    pub const fn with_format(id: u32, mask: u32, format: oae_can::CanFormat) -> Self {
+        Self {
+            id,
+            mask,
+            format: Some(format),
+        }
     }
 
     pub fn matches(&self, frame: &CanFrame) -> bool {
-        frame.id & self.mask == self.id & self.mask
+        self.format.map_or(true, |format| format == frame.format)
+            && frame.id & self.mask == self.id & self.mask
     }
 }
 
@@ -506,6 +521,20 @@ mod tests {
         );
         assert_eq!(bus.send(first, frame(0x124)).unwrap(), 1);
         assert_eq!(bus.receive(third).unwrap().unwrap().frame.id, 0x124);
+    }
+
+    #[test]
+    fn filters_can_distinguish_standard_and_extended_identifiers() {
+        let standard_filter =
+            CanFilter::with_format(0x7E8, 0x7FF, CanFormat::Standard);
+        let standard = frame(0x7E8);
+        let extended = CanFrame {
+            format: CanFormat::Extended,
+            ..standard.clone()
+        };
+
+        assert!(standard_filter.matches(&standard));
+        assert!(!standard_filter.matches(&extended));
     }
 
     #[test]
