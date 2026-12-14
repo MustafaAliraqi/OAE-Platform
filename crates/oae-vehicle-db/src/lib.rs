@@ -210,10 +210,7 @@ fn has_text(value: &Option<String>) -> bool {
     value.as_ref().is_some_and(|text| !text.trim().is_empty())
 }
 
-fn validate_optional_text(
-    value: &Option<String>,
-    field: &'static str,
-) -> Result<(), ProfileError> {
+fn validate_optional_text(value: &Option<String>, field: &'static str) -> Result<(), ProfileError> {
     if let Some(text) = value {
         require_non_empty(text, field)?;
     }
@@ -301,8 +298,7 @@ fn validate_operations(ecu: &EcuProfile) -> Result<(), ProfileError> {
 
         if capability.level == EvidenceLevel::Reviewed
             && !capability.evidence.iter().any(|item| {
-                has_text(&item.reviewed_by)
-                    && item.reviewed_at.as_deref().is_some_and(is_iso_date)
+                has_text(&item.reviewed_by) && item.reviewed_at.as_deref().is_some_and(is_iso_date)
             })
         {
             return Err(ProfileError::MissingReviewMetadata(capability.operation));
@@ -316,7 +312,9 @@ fn validate_operations(ecu: &EcuProfile) -> Result<(), ProfileError> {
                     && has_text(&item.code_commit)
             })
         {
-            return Err(ProfileError::IncompleteSimulationEvidence(capability.operation));
+            return Err(ProfileError::IncompleteSimulationEvidence(
+                capability.operation,
+            ));
         }
 
         if capability.level >= EvidenceLevel::HardwareTested
@@ -447,12 +445,10 @@ mod tests {
         );
     }
 
-
     #[test]
     fn rejects_invalid_evidence_calendar_dates() {
         let mut profile = sample();
-        profile.ecu_profiles[0].operations[0].evidence[0].tested_at =
-            Some("2026-02-30".into());
+        profile.ecu_profiles[0].operations[0].evidence[0].tested_at = Some("2026-02-30".into());
         assert_eq!(
             profile.validate(),
             Err(ProfileError::InvalidEvidenceDate("2026-02-30".into()))
@@ -490,7 +486,9 @@ mod tests {
         profile.ecu_profiles[0].operations[0].level = EvidenceLevel::Simulated;
         assert_eq!(
             profile.validate(),
-            Err(ProfileError::IncompleteSimulationEvidence(OperationKind::ReadDtc))
+            Err(ProfileError::IncompleteSimulationEvidence(
+                OperationKind::ReadDtc
+            ))
         );
     }
 
