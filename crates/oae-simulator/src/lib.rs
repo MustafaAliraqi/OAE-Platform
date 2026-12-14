@@ -28,10 +28,10 @@ impl VirtualEcu {
     pub fn handle(&mut self, request: &UdsRequest) -> UdsResponse {
         match request {
             UdsRequest::DiagnosticSessionControl { session } => {
-                self.session = *session;
+                self.session = *session & 0x7F;
                 UdsResponse::Positive {
                     service: 0x50,
-                    payload: vec![*session, 0x00, 0x32, 0x01, 0xF4],
+                    payload: vec![*session & 0x7F, 0x00, 0x32, 0x01, 0xF4],
                 }
             }
             UdsRequest::ReadDataByIdentifier { did: 0xF190 } => {
@@ -179,17 +179,19 @@ impl<C: UdsChannel> VirtualEcuNode<C> {
             Err(error) => return Err(error.into()),
         };
 
-        if matches!(
+        let suppress_positive_response = matches!(
             &request,
             UdsRequest::TesterPresent {
                 suppress_positive_response: true
             }
-        ) {
-            let _ = self.ecu.handle(&request);
+        ) || matches!(
+            &request,
+            UdsRequest::DiagnosticSessionControl { session } if *session & 0x80 != 0
+        );
+        let response = self.ecu.handle(&request);
+        if suppress_positive_response {
             return Ok(true);
         }
-
-        let response = self.ecu.handle(&request);
         self.channel
             .send(&response.encode())
             .map_err(VirtualEcuNodeError::Channel)?;
