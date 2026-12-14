@@ -754,10 +754,11 @@ mod transaction_tests {
 
     #[test]
     fn pending_response_limit_cannot_wrap_at_u16_maximum() {
-        let responses = vec![&[0x7F, 0x22, 0x78][..]; usize::from(u16::MAX) + 1];
         let channel = MockChannel {
             sent: Vec::new(),
-            responses: responses.iter().map(|bytes| bytes.to_vec()).collect(),
+            responses: (0..=u16::MAX)
+                .map(|_| vec![0x7F, 0x22, 0x78])
+                .collect(),
         };
         let mut client = UdsClient::new(
             channel,
