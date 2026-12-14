@@ -75,6 +75,7 @@ A capability must be labelled independently for each operation. For example, rea
 - Add test vectors for extended segment/linear addressing, start linear/segment address, identical overlaps, conflicting overlaps, boundary overflow, malformed record counts and trailing data after EOF.
 - Sparse addresses must remain sparse. Never silently fill gaps or infer an ECU memory map.
 - Binary comparison should be supplemented with SHA-256, image metadata, region labels only when backed by an ECU-specific memory map, and read-only guarantees.
+- Intel HEX parsing now rejects non-ASCII record lines before byte-indexed slicing; this prevents malformed Unicode input from causing a UTF-8 string-boundary panic. The regression test exercises that malformed-input case.
 - Vehicle profile validation now checks duplicate evidence IDs/protocols, non-empty variant and ECU identity fields, real YYYY-MM-DD dates, reviewer metadata for Reviewed claims, simulator/code commit metadata for Simulated claims, and adapter/ECU/method/date metadata for HardwareTested/VehicleTested claims. This validates schema completeness, not truth or cryptographic authenticity; profile signing and trusted review history remain absent.
 - The example vehicle profile is intentionally illustrative; it is not evidence for a real make/model.
 
