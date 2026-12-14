@@ -4,13 +4,15 @@
 
 - UDS request encoding for DiagnosticSessionControl (0x10), ReadDataByIdentifier (0x22), ReadDtcInformation (0x19) and TesterPresent (0x3E).
 - Basic positive/negative response decoding and positive-service validation.
+- Classical CAN ISO-TP single, first, consecutive and flow-control frame parsing.
+- Classical CAN ISO-TP payload segmentation into frames.
 
-These are message primitives only. They are not a complete UDS stack and do not include transport segmentation, timing, session keep-alive scheduling, security access, routine control, download/upload or OEM-specific behavior.
+ISO-TP support is currently a set of frame primitives. It does not yet implement a timed transport session, receive reassembly, flow-control scheduling, padding policy, extended/mixed addressing, or CAN FD escape-length formats. UDS primitives do not yet implement timing, session keep-alive scheduling, security access, routine control, download/upload or OEM-specific behavior.
 
 ## Planned
 
-- Classical CAN and CAN FD frame transport.
-- ISO-TP (ISO 15765-2) segmentation/reassembly.
+- ISO-TP session state machine, reassembly, flow-control and timing.
+- Classical CAN and CAN FD transport.
 - OBD-II / legislated diagnostics.
 - UDS (ISO 14229) workflow and timing layer.
 - KWP2000 for applicable legacy vehicles.
