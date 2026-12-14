@@ -74,6 +74,7 @@ Requirements: Rust stable toolchain.
 - [Vehicle and ECU data model](docs/DATA_MODEL.md)
 - [Testing strategy](docs/TESTING.md)
 - [Release policy](docs/RELEASE.md)
+- [Changelog](CHANGELOG.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 
