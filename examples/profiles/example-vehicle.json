@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "profile_id": "org.example.platform.model",
+  "manufacturer": "Example Motors",
+  "platform": "Example Platform",
+  "model": "Example Model",
+  "model_years": {
+    "first": 2020,
+    "last": 2024
+  },
+  "variants": [
+    "Example powertrain variant"
+  ],
+  "ecu_profiles": [
+    {
+      "profile_id": "org.example.ecm.example",
+      "logical_name": "EngineControl",
+      "supplier": null,
+      "hardware_numbers": [],
+      "software_numbers": [],
+      "protocols": [
+        "uds"
+      ],
+      "operations": [
+        {
+          "operation": "read_dtc",
+          "level": "proposed",
+          "evidence": [],
+          "limitations": [
+            "Illustrative schema only; no vehicle or ECU has been tested."
+          ]
+        }
+      ]
+    }
+  ]
+}
