@@ -6,9 +6,11 @@
 - Classical CAN ISO-TP single, first, consecutive and flow-control frame parsing.
 - Classical CAN ISO-TP payload segmentation and receive-side reassembly with sequence checking, bounded 12-bit length, reset and padding truncation.
 - Deterministic Classical CAN ISO-TP transmit state machine: First Frame / Single Frame start, Flow Control CTS/WAIT/OVERFLOW, block-size enforcement, STmin pacing, WAIT-frame limits and N_Bs timeout checks. The caller supplies time and performs actual I/O.
+- Bounded virtual CAN endpoint queues with atomic queue-overflow rejection.
 - ISO-TP STmin decoding for 0x00–0x7F milliseconds and 0xF1–0xF9 100-microsecond units; reserved values are rejected.
 - UDS request encoding for DiagnosticSessionControl (0x10), ReadDataByIdentifier (0x22), ReadDtcInformation (0x19) and TesterPresent (0x3E).
-- Basic UDS positive/negative response decoding and response-service correlation.
+- Basic UDS positive/negative response decoding and response-service correlation; negative responses must have exactly three bytes.
+- UDS transaction manager over a complete-payload channel: P2 timeout, P2* continuation for NRC 0x78, bounded response-pending count, DID/subfunction/session echo validation, TesterPresent suppression, and P2/P2* learning from a valid DiagnosticSessionControl response.
 - UDS transaction manager over a complete-payload channel: P2 timeout, P2* handling for NRC 0x78, bounded response-pending count, DID/subfunction echo validation, TesterPresent suppression, and P2/P2* learning from a valid DiagnosticSessionControl response.
 - Validated ReadDTCInformation request builder for supported subfunctions 0x01 and 0x02; missing status masks and unimplemented subfunctions are rejected.
 - OBD-II request encoding for Mode 01, Mode 03, Mode 07 and Mode 0A; standardized two-byte DTC formatting and common PID decoders for RPM, vehicle speed and coolant temperature.
