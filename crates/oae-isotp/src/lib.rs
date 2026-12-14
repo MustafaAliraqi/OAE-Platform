@@ -452,7 +452,6 @@ mod reassembly_tests {
     }
 }
 
-
 /// Deterministic transmit-side Classical CAN ISO-TP flow-control state machine.
 /// The caller supplies monotonic logical time; this type performs no I/O.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
@@ -476,7 +475,10 @@ pub enum IsoTpTxError {
 #[derive(Debug, Clone)]
 enum TxState {
     Idle,
-    AwaitingFlowControl { deadline: Duration, wait_frames: u8 },
+    AwaitingFlowControl {
+        deadline: Duration,
+        wait_frames: u8,
+    },
     Sending {
         block_size: u8,
         sent_in_block: u16,
@@ -536,7 +538,12 @@ impl IsoTpTransmitter {
             TxState::Sending { .. } => return Err(IsoTpTxError::Busy),
         };
         let flow = decode_frame(data)?;
-        let IsoTpFrame::FlowControl { status, block_size, st_min } = flow else {
+        let IsoTpFrame::FlowControl {
+            status,
+            block_size,
+            st_min,
+        } = flow
+        else {
             return Err(IsoTpTxError::ExpectedFlowControl);
         };
         match status {
@@ -566,7 +573,9 @@ impl IsoTpTransmitter {
                 self.reset();
                 Err(IsoTpTxError::ReceiverOverflow)
             }
-            _ => Err(IsoTpTxError::Frame(IsoTpError::UnsupportedFrameType(status))),
+            _ => Err(IsoTpTxError::Frame(IsoTpError::UnsupportedFrameType(
+                status,
+            ))),
         }
     }
 
@@ -640,23 +649,32 @@ mod transmitter_tests {
         let mut tx = IsoTpTransmitter::new(at(100), 3);
         let payload: Vec<u8> = (0..20).collect();
         let first = tx.start(&payload, at(0)).unwrap();
-        assert_eq!(decode_frame(&first).unwrap(), IsoTpFrame::First {
-            total_length: 20,
-            payload: payload[..6].to_vec(),
-        });
+        assert_eq!(
+            decode_frame(&first).unwrap(),
+            IsoTpFrame::First {
+                total_length: 20,
+                payload: payload[..6].to_vec(),
+            }
+        );
         assert_eq!(tx.poll(at(0)).unwrap(), None);
         tx.on_flow_control(&[0x30, 0x00, 0x05], at(1)).unwrap();
         let cf1 = tx.poll(at(1)).unwrap().unwrap();
-        assert_eq!(decode_frame(&cf1).unwrap(), IsoTpFrame::Consecutive {
-            sequence_number: 1,
-            payload: payload[6..13].to_vec(),
-        });
+        assert_eq!(
+            decode_frame(&cf1).unwrap(),
+            IsoTpFrame::Consecutive {
+                sequence_number: 1,
+                payload: payload[6..13].to_vec(),
+            }
+        );
         assert_eq!(tx.poll(at(5)).unwrap(), None);
         let cf2 = tx.poll(at(6)).unwrap().unwrap();
-        assert_eq!(decode_frame(&cf2).unwrap(), IsoTpFrame::Consecutive {
-            sequence_number: 2,
-            payload: payload[13..20].to_vec(),
-        });
+        assert_eq!(
+            decode_frame(&cf2).unwrap(),
+            IsoTpFrame::Consecutive {
+                sequence_number: 2,
+                payload: payload[13..20].to_vec(),
+            }
+        );
         assert!(!tx.is_active());
     }
 
