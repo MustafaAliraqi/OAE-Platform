@@ -51,6 +51,8 @@ pub enum VirtualBusError {
     InvalidEndpoint(usize),
     #[error(transparent)]
     InvalidFrame(#[from] CanFrameError),
+    #[error("endpoint {endpoint} receive queue is full (capacity {capacity})")]
+    QueueFull { endpoint: usize, capacity: usize },
 }
 
 #[derive(Debug, Default)]
@@ -63,16 +65,41 @@ struct Endpoint {
 ///
 /// Endpoints receive matching frames from all other endpoints. The sender
 /// does not receive its own transmission.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct VirtualCanBus {
     endpoints: Vec<Endpoint>,
     next_tick: u64,
     fault: FaultInjection,
+    queue_capacity: usize,
+}
+
+impl Default for VirtualCanBus {
+    fn default() -> Self {
+        Self {
+            endpoints: Vec::new(),
+            next_tick: 0,
+            fault: FaultInjection::None,
+            queue_capacity: 1024,
+        }
+    }
 }
 
 impl VirtualCanBus {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Create a bus with a fixed per-endpoint receive queue capacity.
+    /// Capacity zero intentionally prevents all successful deliveries.
+    pub fn with_queue_capacity(queue_capacity: usize) -> Self {
+        Self {
+            queue_capacity,
+            ..Self::default()
+        }
+    }
+
+    pub fn queue_capacity(&self) -> usize {
+        self.queue_capacity
     }
 
     /// Register an endpoint. None accepts every CAN identifier.
@@ -98,8 +125,9 @@ impl VirtualCanBus {
         }
         frame.validate()?;
 
-        let fault = std::mem::take(&mut self.fault);
+        let fault = self.fault;
         if fault == FaultInjection::DropNext {
+            self.fault = FaultInjection::None;
             return Ok(0);
         }
 
@@ -108,6 +136,21 @@ impl VirtualCanBus {
         } else {
             1
         };
+        for (index, endpoint) in self.endpoints.iter().enumerate() {
+            if index != sender
+                && endpoint
+                    .filter
+                    .map_or(true, |filter| filter.matches(&frame))
+                && endpoint.inbox.len().saturating_add(copies) > self.queue_capacity
+            {
+                return Err(VirtualBusError::QueueFull {
+                    endpoint: index,
+                    capacity: self.queue_capacity,
+                });
+            }
+        }
+
+        self.fault = FaultInjection::None;
         let mut delivered = 0;
 
         for _ in 0..copies {
@@ -220,6 +263,43 @@ mod tests {
             Err(VirtualBusError::InvalidFrame(_))
         ));
         assert_eq!(bus.receive(99), Err(VirtualBusError::InvalidEndpoint(99)));
+    }
+
+
+    #[test]
+    fn bounded_queue_rejects_overflow_without_partial_delivery() {
+        let mut bus = VirtualCanBus::with_queue_capacity(1);
+        let sender = bus.register_endpoint(None);
+        let first = bus.register_endpoint(None);
+        let second = bus.register_endpoint(None);
+
+        assert_eq!(bus.send(sender, frame(0x123)).unwrap(), 2);
+        assert_eq!(
+            bus.send(sender, frame(0x124)),
+            Err(VirtualBusError::QueueFull {
+                endpoint: first,
+                capacity: 1,
+            })
+        );
+        assert_eq!(bus.pending(first).unwrap(), 1);
+        assert_eq!(bus.pending(second).unwrap(), 1);
+        assert_eq!(bus.receive(first).unwrap().unwrap().frame.id, 0x123);
+    }
+
+    #[test]
+    fn duplicate_fault_is_preserved_when_queue_capacity_rejects_send() {
+        let mut bus = VirtualCanBus::with_queue_capacity(1);
+        let sender = bus.register_endpoint(None);
+        let receiver = bus.register_endpoint(None);
+        bus.send(sender, frame(0x123)).unwrap();
+        bus.inject_once(FaultInjection::DuplicateNext);
+        assert!(matches!(
+            bus.send(sender, frame(0x124)),
+            Err(VirtualBusError::QueueFull { .. })
+        ));
+        bus.receive(receiver).unwrap();
+        assert_eq!(bus.send(sender, frame(0x124)).unwrap(), 2);
+        assert_eq!(bus.pending(receiver).unwrap(), 2);
     }
 
     #[test]
