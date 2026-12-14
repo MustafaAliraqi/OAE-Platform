@@ -9,7 +9,7 @@ VIN is useful for identification but must not be treated as proof of installed E
 ## ECU profile fields
 
 A profile should include:
-- Stable profile ID and semantic version.
+- Stable profile ID and schema version.
 - Manufacturer, vehicle platform, model year range and powertrain variant.
 - ECU supplier, logical name, hardware number, software number, calibration ID and bootloader ID (where known).
 - Physical/network addressing and transport requirements.
@@ -29,7 +29,11 @@ Every claim must carry provenance. Suggested evidence states:
 - vehicle_tested
 - oem_validated
 
-Evidence states apply per operation, not to the vehicle as a whole. A vehicle may be vehicle-tested for DTC reading but untested for programming.
+Evidence states apply per operation, not to the vehicle as a whole. A vehicle may be vehicle-tested for DTC reading but untested for programming. Higher evidence levels require test dates and methods; vehicle-specific claims should record the exact vehicle variant and ECU identifiers.
+
+## Plugin manifest
+
+Plugins declare a reverse-domain identifier, semantic version, OAE API version, execution kind, requested permissions, supported platforms and hardware capabilities. A manifest is metadata, not proof of safety. The eventual runtime must enforce permissions and isolate native driver code from the application core.
 
 ## Data rights
 
