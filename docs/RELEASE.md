@@ -12,7 +12,7 @@ Use Semantic Versioning for public crates and plugin API contracts. During the e
 
 ## Automated release workflow
 
-Pushing a version tag matching `v*.*.*` starts the release workflow. It builds the CLI on Linux, Windows and macOS, collects the executables, generates SHA-256 checksums and publishes a GitHub Release with generated notes.
+Pushing a version tag matching `v*.*.*` starts the release workflow. The quality gate must pass formatting, Clippy, tests and smoke checks on Linux, Windows and macOS before the CLI assets are built on their target systems. The workflow collects the executables, generates SHA-256 checksums and publishes a GitHub Release with generated notes.
 
 The repository now contains an MIT `LICENSE` and matching Cargo workspace metadata for original project code. The release workflow still checks that a root license exists and that Cargo metadata is not `UNLICENSED`. This does not grant rights to third-party dependencies, OEM standards/data, firmware or vendor SDKs.
 
@@ -21,7 +21,7 @@ The repository now contains an MIT `LICENSE` and matching Cargo workspace metada
 A release candidate must pass:
 - Formatting, Clippy with warnings denied, all workspace tests and release builds.
 - CLI example profile/plugin validation and simulator smoke tests.
-- Dependency/license review and an SBOM.
+- A committed Cargo.lock, dependency/license review and an SBOM.
 - Documentation review and changelog update.
 - Cross-platform build checks for declared platforms.
 - Verification that support claims match recorded test evidence.
@@ -34,6 +34,6 @@ Any release containing physical adapter or programming support must additionally
 - Source archive and matching tag (provided by GitHub Releases).
 - SHA-256 checksums.
 - Release notes and exact source revision.
-- SBOM and license notices remain a required follow-up before stable distribution.
+- SBOM, dependency license notices, signed binaries and build provenance remain required before stable distribution.
 
 Do not label the platform production-ready or universally compatible while required capabilities remain simulator-only or unverified.
