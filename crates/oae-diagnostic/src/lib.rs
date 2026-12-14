@@ -143,6 +143,12 @@ impl<C: CanChannel> IsoTpCanChannel<C> {
                 return Ok(None);
             };
 
+            // A driver may return after its requested timeout. Do not accept a
+            // frame that arrived after the ISO-TP deadline.
+            if Instant::now() >= deadline {
+                return Ok(None);
+            }
+
             if frame.id != self.rx_id {
                 continue;
             }
@@ -299,6 +305,7 @@ mod tests {
     struct MockCan {
         incoming: VecDeque<CanFrame>,
         sent: Vec<CanFrame>,
+        receive_delay: Duration,
     }
 
     impl CanChannel for MockCan {
@@ -308,6 +315,9 @@ mod tests {
         }
 
         fn receive(&mut self, _timeout: Duration) -> Result<Option<CanFrame>, TransportError> {
+            if !self.receive_delay.is_zero() {
+                thread::sleep(self.receive_delay);
+            }
             Ok(self.incoming.pop_front())
         }
 
@@ -392,6 +402,20 @@ mod tests {
             Err(IsoTpCanError::ReceiverOverflow)
         ));
         assert_eq!(channel.channel().sent.len(), 1);
+    }
+
+    #[test]
+    fn rejects_a_frame_returned_after_the_receive_deadline() {
+        let mut mock = MockCan::default();
+        mock.incoming
+            .push_back(can_frame(RX_ID, &[0x03, 0x62, 0xF1, 0x90]));
+        mock.receive_delay = Duration::from_millis(10);
+        let mut channel = channel(mock);
+
+        assert_eq!(
+            channel.receive_payload(Duration::from_millis(1)).unwrap(),
+            None
+        );
     }
 
     #[test]
