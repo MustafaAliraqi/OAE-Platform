@@ -286,10 +286,10 @@ impl<C: CanChannel> UdsChannel for IsoTpCanChannel<C> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use oae_simulator::VirtualEcuNode;
     use oae_transport::TransportError;
     use oae_uds::{UdsClient, UdsRequest, UdsResponse, UdsTiming};
     use oae_virtual_can::VirtualCanNetwork;
-    use oae_simulator::VirtualEcuNode;
     use std::collections::VecDeque;
 
     const TX_ID: u32 = 0x7E0;

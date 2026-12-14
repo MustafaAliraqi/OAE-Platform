@@ -75,9 +75,7 @@ impl UdsRequest {
             return Err(UdsError::EmptyPayload);
         };
         match service {
-            0x10 if bytes.len() == 2 => Ok(Self::DiagnosticSessionControl {
-                session: bytes[1],
-            }),
+            0x10 if bytes.len() == 2 => Ok(Self::DiagnosticSessionControl { session: bytes[1] }),
             0x10 => Err(UdsError::MalformedRequest { service }),
             0x22 if bytes.len() == 3 => Ok(Self::ReadDataByIdentifier {
                 did: u16::from_be_bytes([bytes[1], bytes[2]]),
@@ -98,11 +96,9 @@ impl UdsRequest {
                 Ok(request)
             }
             0x19 => Err(UdsError::MalformedRequest { service }),
-            0x3E if bytes.len() == 2 && bytes[1] & 0x7F == 0 => {
-                Ok(Self::TesterPresent {
-                    suppress_positive_response: bytes[1] & 0x80 != 0,
-                })
-            }
+            0x3E if bytes.len() == 2 && bytes[1] & 0x7F == 0 => Ok(Self::TesterPresent {
+                suppress_positive_response: bytes[1] & 0x80 != 0,
+            }),
             0x3E if bytes.len() == 2 => {
                 Err(UdsError::InvalidTesterPresentSubFunction { value: bytes[1] })
             }

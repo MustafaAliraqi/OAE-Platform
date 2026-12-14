@@ -78,7 +78,6 @@ impl VirtualEcu {
     }
 }
 
-
 #[derive(Debug, thiserror::Error)]
 pub enum VirtualEcuNodeError {
     #[error("virtual ECU payload channel failed: {0}")]
