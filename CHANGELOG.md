@@ -7,6 +7,9 @@ All notable changes to OAE Platform will be documented here.
 ### Added
 - Rust workspace foundation with core domain, CAN, adapter contracts, ISO-TP, UDS and OBD-II primitives.
 - Classical CAN ISO-TP receive-side reassembly with sequence validation, payload bounds, reset handling and regression tests.
+- Deterministic ISO-TP transmit state machine with Flow Control CTS/WAIT/OVERFLOW handling, STmin pacing, block-size enforcement, WAIT limits and N_Bs timeout checks.
+- Deterministic in-memory virtual CAN bus with filters, source identity, logical timestamps and drop/duplicate fault injection.
+- MIT project license and matching Cargo workspace license metadata.
 - ISO-TP STmin decoding for millisecond and microsecond encodings with reserved-value rejection.
 - Request-aware OBD-II PID response correlation.
 - UDS ReadDTCInformation request validation for supported subfunctions 0x01 and 0x02.
@@ -23,10 +26,10 @@ All notable changes to OAE Platform will be documented here.
 
 ### Not yet implemented
 - Physical VCI drivers and real hardware validation.
-- Timed ISO-TP sessions, transmit flow-control scheduling and UDS timing/workflows.
+- Integrated bidirectional ISO-TP session orchestration, receive-side N_Cr timeout and physical transport scheduling; UDS P2/P2* timing and transaction workflows.
 - Complete OBD-II coverage and OEM diagnostic profiles.
 - Sandboxed plugin runtime.
 - Desktop UI and production packaging.
 - Calibration map engine and complete firmware analysis.
 - Controlled ECU programming, backup and recovery workflows.
-- Project license confirmation, SBOM and public release.
+- SBOM, dependency-license inventory and signed public release.
