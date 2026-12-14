@@ -5,6 +5,7 @@ All notable changes to OAE Platform will be documented here.
 ## Unreleased
 
 ### Added
+- Raise the declared Rust MSRV from 1.75 to 1.85 after CI showed the resolved clap 4.6.10 manifest requires Cargo Edition 2024 support.
 - Explicit roadmap with verified implementation boundaries, ordered engineering phases, external data dependencies and safety acceptance gates.
 - Rust workspace foundation with core domain, CAN, adapter contracts, ISO-TP, UDS and OBD-II primitives.
 - Classical CAN ISO-TP receive-side reassembly with sequence validation, payload bounds, reset handling and regression tests.
