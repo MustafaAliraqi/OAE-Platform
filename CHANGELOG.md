@@ -37,6 +37,8 @@ All notable changes to OAE Platform will be documented here.
 - Enforce exact byte lengths for the implemented OBD RPM, vehicle-speed and coolant-temperature PID decoders, and validate request shape before request-aware response decoding.
 - Require canonical uppercase ASCII VIN characters and reject excluded I/O/Q characters in the VIN shape validator.
 - Retire virtual CAN endpoints on close/drop so stale closed-channel queues cannot consume capacity or block active peers.
+- Reject zero UDS P2/P2* deadlines before response-bearing requests; reject zero timing negotiated from a session response without replacing the previous valid timing.
+- Check UDS NRC 0x78 pending-response limits before incrementing the counter, including the maximum u16 limit.
 
 ### Not yet implemented
 - Physical VCI drivers and real hardware validation.
