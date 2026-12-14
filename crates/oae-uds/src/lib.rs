@@ -42,6 +42,16 @@ pub enum UdsError {
     UnsupportedDtcSubFunction { sub_function: u8 },
     #[error("ReadDTCInformation subfunction 0x{sub_function:02X} requires a status mask")]
     MissingDtcStatusMask { sub_function: u8 },
+    #[error("ReadDataByIdentifier positive response is missing its DID echo")]
+    MissingDidEcho,
+    #[error("ReadDataByIdentifier response DID mismatch: expected 0x{expected:04X}, got 0x{actual:04X}")]
+    UnexpectedDidEcho { expected: u16, actual: u16 },
+    #[error("ReadDTCInformation positive response is missing its subfunction echo")]
+    MissingDtcSubFunctionEcho,
+    #[error("ReadDTCInformation response subfunction mismatch: expected 0x{expected:02X}, got 0x{actual:02X}")]
+    UnexpectedDtcSubFunctionEcho { expected: u8, actual: u8 },
+    #[error("DiagnosticSessionControl positive response is missing timing parameters")]
+    MalformedSessionTiming,
 }
 
 impl UdsRequest {
@@ -94,7 +104,7 @@ impl UdsResponse {
             return Err(UdsError::EmptyPayload);
         };
         if service == 0x7F {
-            if bytes.len() < 3 {
+            if bytes.len() != 3 {
                 return Err(UdsError::MalformedNegativeResponse);
             }
             return Ok(Self::Negative {
@@ -211,6 +221,292 @@ mod tests {
                 expected: 0x22,
                 actual: 0x19
             })
+        );
+    }
+}
+
+/// Minimal payload transport expected by the UDS transaction manager.
+/// Implementations normally wrap an ISO-TP session. receive must honor its
+/// timeout and return a complete UDS payload, not a raw CAN frame.
+pub trait UdsChannel {
+    fn send(&mut self, payload: &[u8]) -> Result<(), String>;
+    fn receive(&mut self, timeout: std::time::Duration) -> Result<Option<Vec<u8>>, String>;
+}
+
+/// Server timing values negotiated through a successful 0x50 response.
+/// They are supplied explicitly; the library does not assume OEM defaults.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UdsTiming {
+    pub p2: std::time::Duration,
+    pub p2_star: std::time::Duration,
+    pub max_response_pending: u16,
+}
+
+impl UdsTiming {
+    pub const fn new(
+        p2: std::time::Duration,
+        p2_star: std::time::Duration,
+        max_response_pending: u16,
+    ) -> Self {
+        Self { p2, p2_star, max_response_pending }
+    }
+}
+
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum UdsTransactionError {
+    #[error(transparent)]
+    Codec(#[from] UdsError),
+    #[error("UDS channel send failed: {0}")]
+    Send(String),
+    #[error("UDS channel receive failed: {0}")]
+    Receive(String),
+    #[error("UDS response timed out while waiting in {phase}")]
+    Timeout { phase: &'static str },
+    #[error("maximum response-pending count exceeded ({limit})")]
+    TooManyResponsePending { limit: u16 },
+}
+
+/// Synchronous UDS request/response transaction manager.
+///
+/// It correlates positive and negative responses, handles NRC 0x78 using P2*,
+/// validates the DID/subfunction echoes for implemented request types, and
+/// learns P2/P2* from DiagnosticSessionControl positive responses.
+///
+/// This expects a complete-payload channel (typically ISO-TP). It does not
+/// implement ISO-TP, S3 keep-alive scheduling, security access, OEM-specific
+/// codecs, or physical adapter I/O.
+pub struct UdsClient<C> {
+    channel: C,
+    timing: UdsTiming,
+}
+
+impl<C: UdsChannel> UdsClient<C> {
+    pub fn new(channel: C, timing: UdsTiming) -> Self {
+        Self { channel, timing }
+    }
+
+    pub fn timing(&self) -> UdsTiming { self.timing }
+    pub fn channel(&self) -> &C { &self.channel }
+    pub fn channel_mut(&mut self) -> &mut C { &mut self.channel }
+    pub fn into_inner(self) -> C { self.channel }
+
+    /// Execute one request. Ok(None) is returned only for TesterPresent
+    /// when its suppress-positive-response bit was requested.
+    pub fn execute(
+        &mut self,
+        request: &UdsRequest,
+    ) -> Result<Option<UdsResponse>, UdsTransactionError> {
+        use std::time::Instant;
+
+        let encoded = request.encode()?;
+        self.channel.send(&encoded).map_err(UdsTransactionError::Send)?;
+
+        if matches!(request, UdsRequest::TesterPresent { suppress_positive_response: true }) {
+            return Ok(None);
+        }
+
+        let mut phase = "P2";
+        let mut deadline = Instant::now() + self.timing.p2;
+        let mut pending_count = 0u16;
+
+        loop {
+            let now = Instant::now();
+            if now >= deadline {
+                return Err(UdsTransactionError::Timeout { phase });
+            }
+            let remaining = deadline.saturating_duration_since(now);
+            let bytes = self.channel.receive(remaining)
+                .map_err(UdsTransactionError::Receive)?
+                .ok_or(UdsTransactionError::Timeout { phase })?;
+
+            if Instant::now() > deadline {
+                return Err(UdsTransactionError::Timeout { phase });
+            }
+
+            let response = UdsResponse::decode(&bytes)?;
+            let response = UdsResponse::ensure_for(request, response)?;
+
+            if matches!(response, UdsResponse::Negative { code: 0x78, .. }) {
+                pending_count = pending_count.saturating_add(1);
+                if pending_count > self.timing.max_response_pending {
+                    return Err(UdsTransactionError::TooManyResponsePending {
+                        limit: self.timing.max_response_pending,
+                    });
+                }
+                phase = "P2*";
+                deadline = Instant::now() + self.timing.p2_star;
+                continue;
+            }
+
+            self.validate_service_echo(request, &response)?;
+            self.learn_session_timing(request, &response)?;
+            return Ok(Some(response));
+        }
+    }
+
+    fn validate_service_echo(
+        &self,
+        request: &UdsRequest,
+        response: &UdsResponse,
+    ) -> Result<(), UdsTransactionError> {
+        let UdsResponse::Positive { payload, .. } = response else { return Ok(()); };
+
+        match request {
+            UdsRequest::ReadDataByIdentifier { did } => {
+                if payload.len() < 2 {
+                    return Err(UdsError::MissingDidEcho.into());
+                }
+                let actual = u16::from_be_bytes([payload[0], payload[1]]);
+                if actual != *did {
+                    return Err(UdsError::UnexpectedDidEcho { expected: *did, actual }.into());
+                }
+            }
+            UdsRequest::ReadDtcInformation { sub_function, .. } => {
+                let Some(&actual) = payload.first() else {
+                    return Err(UdsError::MissingDtcSubFunctionEcho.into());
+                };
+                if actual & 0x7F != sub_function & 0x7F {
+                    return Err(UdsError::UnexpectedDtcSubFunctionEcho {
+                        expected: *sub_function & 0x7F,
+                        actual: actual & 0x7F,
+                    }.into());
+                }
+            }
+            UdsRequest::DiagnosticSessionControl { session } => {
+                let Some(&actual) = payload.first() else {
+                    return Err(UdsError::MalformedSessionTiming.into());
+                };
+                if actual & 0x7F != session & 0x7F {
+                    return Err(UdsError::UnexpectedDtcSubFunctionEcho {
+                        expected: *session & 0x7F,
+                        actual: actual & 0x7F,
+                    }.into());
+                }
+                if payload.len() < 5 {
+                    return Err(UdsError::MalformedSessionTiming.into());
+                }
+            }
+            UdsRequest::TesterPresent { .. } => {}
+        }
+        Ok(())
+    }
+
+    fn learn_session_timing(
+        &mut self,
+        request: &UdsRequest,
+        response: &UdsResponse,
+    ) -> Result<(), UdsTransactionError> {
+        if !matches!(request, UdsRequest::DiagnosticSessionControl { .. }) {
+            return Ok(());
+        }
+        let UdsResponse::Positive { payload, .. } = response else { return Ok(()); };
+        if payload.len() < 5 {
+            return Err(UdsError::MalformedSessionTiming.into());
+        }
+        let p2_ms = u16::from_be_bytes([payload[1], payload[2]]) as u64;
+        let p2_star_10ms = u16::from_be_bytes([payload[3], payload[4]]) as u64;
+        self.timing.p2 = std::time::Duration::from_millis(p2_ms);
+        self.timing.p2_star = std::time::Duration::from_millis(p2_star_10ms.saturating_mul(10));
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod transaction_tests {
+    use super::*;
+    use std::collections::VecDeque;
+    use std::time::Duration;
+
+    #[derive(Default)]
+    struct MockChannel {
+        sent: Vec<Vec<u8>>,
+        responses: VecDeque<Vec<u8>>,
+    }
+
+    impl UdsChannel for MockChannel {
+        fn send(&mut self, payload: &[u8]) -> Result<(), String> {
+            self.sent.push(payload.to_vec());
+            Ok(())
+        }
+        fn receive(&mut self, _timeout: Duration) -> Result<Option<Vec<u8>>, String> {
+            Ok(self.responses.pop_front())
+        }
+    }
+
+    fn client(responses: &[&[u8]]) -> UdsClient<MockChannel> {
+        let channel = MockChannel {
+            sent: Vec::new(),
+            responses: responses.iter().map(|bytes| bytes.to_vec()).collect(),
+        };
+        UdsClient::new(
+            channel,
+            UdsTiming::new(Duration::from_millis(50), Duration::from_millis(500), 3),
+        )
+    }
+
+    #[test]
+    fn correlates_did_echo_and_sends_encoded_request() {
+        let mut client = client(&[&[0x62, 0xF1, 0x90, b'1']]);
+        let response = client.execute(&UdsRequest::ReadDataByIdentifier { did: 0xF190 }).unwrap();
+        assert_eq!(response, Some(UdsResponse::Positive {
+            service: 0x62,
+            payload: vec![0xF1, 0x90, b'1'],
+        }));
+        assert_eq!(client.channel().sent, vec![vec![0x22, 0xF1, 0x90]]);
+    }
+
+    #[test]
+    fn rejects_mismatched_did_echo() {
+        let mut client = client(&[&[0x62, 0xF1, 0x91, 0x00]]);
+        assert_eq!(
+            client.execute(&UdsRequest::ReadDataByIdentifier { did: 0xF190 }),
+            Err(UdsTransactionError::Codec(UdsError::UnexpectedDidEcho {
+                expected: 0xF190, actual: 0xF191,
+            }))
+        );
+    }
+
+    #[test]
+    fn continues_after_response_pending_using_p2_star() {
+        let mut client = client(&[&[0x7F, 0x22, 0x78], &[0x62, 0xF1, 0x90, b'1']]);
+        assert!(client.execute(&UdsRequest::ReadDataByIdentifier { did: 0xF190 }).unwrap().is_some());
+    }
+
+    #[test]
+    fn learns_server_timing_from_session_control_response() {
+        let mut client = client(&[&[0x50, 0x03, 0x00, 0x32, 0x01, 0xF4]]);
+        client.execute(&UdsRequest::DiagnosticSessionControl { session: 0x03 }).unwrap();
+        assert_eq!(client.timing().p2, Duration::from_millis(50));
+        assert_eq!(client.timing().p2_star, Duration::from_millis(5000));
+    }
+
+    #[test]
+    fn enforces_pending_response_limit() {
+        let mut client = client(&[
+            &[0x7F, 0x22, 0x78], &[0x7F, 0x22, 0x78],
+            &[0x7F, 0x22, 0x78], &[0x7F, 0x22, 0x78],
+        ]);
+        assert_eq!(
+            client.execute(&UdsRequest::ReadDataByIdentifier { did: 0xF190 }),
+            Err(UdsTransactionError::TooManyResponsePending { limit: 3 })
+        );
+    }
+
+    #[test]
+    fn suppress_positive_response_returns_without_waiting() {
+        let mut client = client(&[]);
+        assert_eq!(
+            client.execute(&UdsRequest::TesterPresent { suppress_positive_response: true }),
+            Ok(None)
+        );
+        assert_eq!(client.channel().sent, vec![vec![0x3E, 0x80]]);
+    }
+
+    #[test]
+    fn rejects_negative_response_with_trailing_bytes() {
+        assert_eq!(
+            UdsResponse::decode(&[0x7F, 0x22, 0x31, 0x00]),
+            Err(UdsError::MalformedNegativeResponse)
         );
     }
 }
