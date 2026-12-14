@@ -32,6 +32,7 @@ All notable changes to OAE Platform will be documented here.
 - Release workflow previously skipped explicit test/lint quality checks before packaging.
 - Reject zero-length Classical CAN ISO-TP single frames and empty outbound payloads.
 - Enforce the ISO-TP receive deadline even when an adapter returns a frame after its requested timeout.
+- Prevent the ISO-TP Flow Control WAIT counter from saturating at its maximum 8-bit value.
 
 ### Not yet implemented
 - Physical VCI drivers and real hardware validation.
