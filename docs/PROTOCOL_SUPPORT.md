@@ -14,7 +14,7 @@
 - Classical CAN normal-addressing ISO-TP adapter over the existing CanChannel trait: outgoing segmentation, Flow Control CTS/WAIT/OVERFLOW, block-size and STmin enforcement, N_Bs timeout, incoming reassembly, automatic unlimited-block-size Flow Control and N_Cr timeout.
 - VirtualCanNetwork/VirtualCanChannel adapter implementing CanChannel, plus a one-request-at-a-time synthetic VirtualEcuNode over UdsChannel. The integration test exercises UdsClient -> ISO-TP -> virtual CAN -> VirtualEcuNode and a multi-frame VIN response.
 - Validated ReadDTCInformation request builder for supported subfunctions 0x01 and 0x02; missing status masks and unimplemented subfunctions are rejected.
-- OBD-II request encoding for Mode 01, Mode 03, Mode 07 and Mode 0A; request-shape/PID-echo validation, standardized two-byte DTC formatting, supported-PID bitmap decoding for 0x00–0xE0 ranges, and exact-length decoders for RPM, vehicle speed and coolant temperature.
+- OBD-II request encoding for Mode 01, Mode 03, Mode 07 and Mode 0A; request-shape/PID-echo validation, standardized two-byte DTC formatting, four-byte supported-PID bitmap decoding for aligned 0x00–0xE0 bases, with the 0x100 continuation represented without u8 wraparound, and exact-length decoders for RPM, vehicle speed and coolant temperature.
 
 The list above describes source functionality, not proof of full ISO/SAE conformance or support for a real ECU.
 
