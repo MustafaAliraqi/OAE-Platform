@@ -457,11 +457,11 @@ impl<C: UdsChannel> UdsClient<C> {
             UdsRequest::DiagnosticSessionControl { session } if *session & 0x80 != 0
         );
 
+        let encoded = request.encode()?;
+
         if !suppress_positive_response {
             self.timing.validate()?;
         }
-
-        let encoded = request.encode()?;
         self.channel
             .send(&encoded)
             .map_err(UdsTransactionError::Send)?;
