@@ -217,7 +217,7 @@ mod tests {
 
     #[test]
     fn rejects_nonzero_address_on_extended_address_record() {
-        let input = ":020001020000FB\\n:00000001FF";
+        let input = ":020001020000FB\n:00000001FF";
         assert_eq!(
             parse_intel_hex(input),
             Err(FirmwareError::InvalidRecord { line: 1 })
