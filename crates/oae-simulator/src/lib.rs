@@ -13,11 +13,13 @@ pub struct VirtualEcu {
 
 impl Default for VirtualEcu {
     fn default() -> Self {
-        Self::new("1HGCM82633A004352")
+        Self::new("00000000000000000")
     }
 }
 
 impl VirtualEcu {
+    /// Use a caller-supplied 17-byte VIN-shaped test payload. This does not
+    /// verify the VIN check digit, manufacturer assignment or vehicle identity.
     pub fn new(vin: impl Into<String>) -> Self {
         Self {
             vin: vin.into(),
@@ -211,7 +213,7 @@ mod tests {
             response,
             UdsResponse::Positive {
                 service: 0x62,
-                payload: [vec![0xF1, 0x90], b"1HGCM82633A004352".to_vec()].concat(),
+                payload: [vec![0xF1, 0x90], b"00000000000000000".to_vec()].concat(),
             }
         );
     }

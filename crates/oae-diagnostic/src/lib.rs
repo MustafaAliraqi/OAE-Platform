@@ -472,7 +472,7 @@ mod tests {
             response,
             Some(UdsResponse::Positive {
                 service: 0x62,
-                payload: [vec![0xF1, 0x90], b"1HGCM82633A004352".to_vec()].concat(),
+                payload: [vec![0xF1, 0x90], b"00000000000000000".to_vec()].concat(),
             })
         );
     }

@@ -79,7 +79,7 @@ fn run() -> Result<(), Box<dyn Error>> {
                 UdsResponse::Positive { payload, .. } if payload.len() >= 2 => {
                     let vin = String::from_utf8_lossy(&payload[2..]);
                     VehicleIdentity::validate_vin(&vin)?;
-                    println!("Virtual ECU VIN: {vin}");
+                    println!("Synthetic virtual ECU VIN-shaped payload: {vin}");
                 }
                 other => return Err(format!("unexpected simulator response: {other:?}").into()),
             }
