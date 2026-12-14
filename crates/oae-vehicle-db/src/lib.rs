@@ -101,6 +101,8 @@ pub struct TestEvidence {
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ProfileError {
+    #[error("unsupported vehicle profile schema version: {0}")]
+    UnsupportedSchemaVersion(u16),
     #[error("required profile field is empty: {0}")]
     EmptyField(&'static str),
     #[error("invalid model year range")]
@@ -111,14 +113,21 @@ pub enum ProfileError {
     DuplicateOperation(OperationKind),
     #[error("non-proposed capability requires evidence: {0:?}")]
     MissingEvidence(OperationKind),
-    #[error("hardware/vehicle tested capability requires test date and method: {0:?}")]
+    #[error("evidence record is missing its identifier or description: {0:?}")]
+    IncompleteEvidenceRecord(OperationKind),
+    #[error("hardware/vehicle tested capability lacks date, method, adapter or ECU identity: {0:?}")]
     IncompleteTestEvidence(OperationKind),
+    #[error("OEM-validated capability requires a source reference: {0:?}")]
+    MissingOemSource(OperationKind),
     #[error("profile JSON is invalid: {0}")]
     Json(String),
 }
 
 impl VehicleProfile {
     pub fn validate(&self) -> Result<(), ProfileError> {
+        if self.schema_version != 1 {
+            return Err(ProfileError::UnsupportedSchemaVersion(self.schema_version));
+        }
         require_non_empty(&self.profile_id, "profile_id")?;
         require_non_empty(&self.manufacturer, "manufacturer")?;
         require_non_empty(&self.platform, "platform")?;
@@ -164,30 +173,59 @@ fn require_non_empty(value: &str, field: &'static str) -> Result<(), ProfileErro
     }
 }
 
+fn has_text(value: &Option<String>) -> bool {
+    value.as_ref().is_some_and(|text| !text.trim().is_empty())
+}
+
 fn validate_operations(ecu: &EcuProfile) -> Result<(), ProfileError> {
     let mut operations = HashSet::new();
     for capability in &ecu.operations {
         if !operations.insert(capability.operation) {
             return Err(ProfileError::DuplicateOperation(capability.operation));
         }
-        if capability.level != EvidenceLevel::Proposed && capability.evidence.is_empty() {
+        if capability.level == EvidenceLevel::Proposed {
+            continue;
+        }
+        if capability.evidence.is_empty() {
             return Err(ProfileError::MissingEvidence(capability.operation));
         }
-        if matches!(
-            capability.level,
-            EvidenceLevel::HardwareTested
-                | EvidenceLevel::VehicleTested
-                | EvidenceLevel::OemValidated
-        ) && !capability.evidence.iter().any(|item| {
-            item.tested_at
-                .as_ref()
-                .is_some_and(|value| !value.trim().is_empty())
-                && item
-                    .test_method
-                    .as_ref()
-                    .is_some_and(|value| !value.trim().is_empty())
+        if capability.evidence.iter().any(|item| {
+            item.evidence_id.trim().is_empty() || item.description.trim().is_empty()
         }) {
+            return Err(ProfileError::IncompleteEvidenceRecord(capability.operation));
+        }
+
+        if capability.level >= EvidenceLevel::HardwareTested
+            && !capability.evidence.iter().any(|item| {
+                has_text(&item.tested_at)
+                    && has_text(&item.test_method)
+                    && has_text(&item.adapter)
+                    && has_text(&item.ecu_hardware_number)
+            })
+        {
             return Err(ProfileError::IncompleteTestEvidence(capability.operation));
+        }
+
+        if capability.level >= EvidenceLevel::VehicleTested
+            && !capability.evidence.iter().any(|item| {
+                has_text(&item.vehicle_variant)
+                    && has_text(&item.ecu_hardware_number)
+                    && has_text(&item.ecu_software_number)
+                    && has_text(&item.adapter)
+                    && has_text(&item.tested_at)
+                    && has_text(&item.test_method)
+            })
+        {
+            return Err(ProfileError::IncompleteTestEvidence(capability.operation));
+        }
+
+        if capability.level == EvidenceLevel::OemValidated
+            && !capability
+                .evidence
+                .iter()
+                .any(|item| has_text(&item.source_reference))
+        {
+            return Err(ProfileError::MissingOemSource(capability.operation));
         }
     }
     Ok(())
@@ -242,12 +280,32 @@ mod tests {
     }
 
     #[test]
+    fn rejects_unsupported_schema_version() {
+        let mut profile = sample();
+        profile.schema_version = 2;
+        assert_eq!(
+            profile.validate(),
+            Err(ProfileError::UnsupportedSchemaVersion(2))
+        );
+    }
+
+    #[test]
     fn rejects_vehicle_test_claim_without_evidence() {
         let mut profile = sample();
         profile.ecu_profiles[0].operations[0].evidence.clear();
         assert_eq!(
             profile.validate(),
             Err(ProfileError::MissingEvidence(OperationKind::ReadDtc))
+        );
+    }
+
+    #[test]
+    fn rejects_vehicle_test_without_ecu_software_identity() {
+        let mut profile = sample();
+        profile.ecu_profiles[0].operations[0].evidence[0].ecu_software_number = None;
+        assert_eq!(
+            profile.validate(),
+            Err(ProfileError::IncompleteTestEvidence(OperationKind::ReadDtc))
         );
     }
 
