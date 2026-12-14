@@ -94,7 +94,6 @@ mod tests {
         );
     }
 
-
     #[test]
     fn echoes_supported_dtc_subfunction_in_simulated_response() {
         let mut ecu = VirtualEcu::default();

@@ -742,7 +742,6 @@ mod transmitter_tests {
         assert!(!tx.is_active());
     }
 
-
     #[test]
     fn rejects_a_backwards_logical_clock() {
         let mut tx = IsoTpTransmitter::new(at(10), 2);

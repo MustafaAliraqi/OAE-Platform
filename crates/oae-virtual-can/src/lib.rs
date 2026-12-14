@@ -265,7 +265,6 @@ mod tests {
         assert_eq!(bus.receive(99), Err(VirtualBusError::InvalidEndpoint(99)));
     }
 
-
     #[test]
     fn bounded_queue_rejects_overflow_without_partial_delivery() {
         let mut bus = VirtualCanBus::with_queue_capacity(1);
