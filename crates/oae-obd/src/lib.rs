@@ -127,9 +127,6 @@ pub fn decode_trouble_codes(bytes: &[u8]) -> Result<Vec<TroubleCode>, ObdError> 
         let digit_two = first & 0x0F;
         let digit_three = second >> 4;
         let digit_four = second & 0x0F;
-        if digit_two > 0x0F || digit_three > 0x0F || digit_four > 0x0F {
-            return Err(ObdError::InvalidTroubleCode);
-        }
         codes.push(TroubleCode(format!(
             "{prefix}{digit_one:X}{digit_two:X}{digit_three:X}{digit_four:X}"
         )));
