@@ -173,7 +173,7 @@ mod tests {
         let mut bus = VirtualCanBus::new();
         let tester = bus.register_endpoint(None);
         let engine = bus.register_endpoint(Some(CanFilter::new(0x7E8, 0x7F8)));
-        let body = bus.register_endpoint(Some(CanFilter::new(0x700, 0x700)));
+        let body = bus.register_endpoint(Some(CanFilter::new(0x700, 0x7F8)));
 
         assert_eq!(bus.send(tester, frame(0x7E8)).unwrap(), 1);
         assert_eq!(bus.pending(engine).unwrap(), 1);
