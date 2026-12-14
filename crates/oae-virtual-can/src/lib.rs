@@ -525,8 +525,7 @@ mod tests {
 
     #[test]
     fn filters_can_distinguish_standard_and_extended_identifiers() {
-        let standard_filter =
-            CanFilter::with_format(0x7E8, 0x7FF, CanFormat::Standard);
+        let standard_filter = CanFilter::with_format(0x7E8, 0x7FF, CanFormat::Standard);
         let standard = frame(0x7E8);
         let extended = CanFrame {
             format: CanFormat::Extended,
