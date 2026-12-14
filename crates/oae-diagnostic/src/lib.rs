@@ -167,7 +167,7 @@ impl<C: CanChannel> IsoTpCanChannel<C> {
         let mut deadline = Instant::now()
             .checked_add(self.n_bs)
             .ok_or(IsoTpCanError::InvalidTimeout)?;
-        let mut wait_count = 0u8;
+        let mut wait_count = 0u16;
 
         loop {
             let Some(frame) = self.receive_matching_until(deadline)? else {
@@ -186,8 +186,8 @@ impl<C: CanChannel> IsoTpCanChannel<C> {
             match status {
                 0 => return Ok((block_size, st_min_duration(st_min)?)),
                 1 => {
-                    wait_count = wait_count.saturating_add(1);
-                    if wait_count > self.max_wait_frames {
+                    wait_count += 1;
+                    if wait_count > u16::from(self.max_wait_frames) {
                         return Err(IsoTpCanError::WaitFrameLimitExceeded);
                     }
                     deadline = Instant::now()
@@ -357,6 +357,29 @@ mod tests {
             channel.channel().sent,
             vec![can_frame(TX_ID, &[0x03, 0x22, 0xF1, 0x90])]
         );
+    }
+
+    #[test]
+    fn wait_frame_limit_does_not_wrap_at_u8_maximum() {
+        let mut mock = MockCan::default();
+        mock.incoming.extend(
+            (0..256).map(|_| can_frame(RX_ID, &[0x31, 0x00, 0x00])),
+        );
+        let mut channel = IsoTpCanChannel::new(
+            mock,
+            TX_ID,
+            RX_ID,
+            CanFormat::Standard,
+            Duration::from_millis(100),
+            Duration::from_millis(100),
+            u8::MAX,
+        )
+        .unwrap();
+
+        assert!(matches!(
+            channel.send_payload(&[0x55; 20]),
+            Err(IsoTpCanError::WaitFrameLimitExceeded)
+        ));
     }
 
     #[test]
