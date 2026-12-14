@@ -45,9 +45,25 @@ impl VirtualEcu {
                 request_service: 0x22,
                 code: 0x31,
             },
-            UdsRequest::ReadDtcInformation { .. } => UdsResponse::Positive {
+            UdsRequest::ReadDtcInformation {
+                sub_function: 0x01,
+                status_mask: Some(_),
+            } => UdsResponse::Positive {
                 service: 0x59,
-                payload: vec![0x02, 0x00, 0x00, 0x00],
+                // Synthetic fixture: all status bits reported available, zero DTCs.
+                payload: vec![0x01, 0xFF, 0x01, 0x00, 0x00],
+            },
+            UdsRequest::ReadDtcInformation {
+                sub_function: 0x02,
+                status_mask: Some(_),
+            } => UdsResponse::Positive {
+                service: 0x59,
+                // Synthetic fixture: no matching DTC records.
+                payload: vec![0x02, 0xFF],
+            },
+            UdsRequest::ReadDtcInformation { .. } => UdsResponse::Negative {
+                request_service: 0x19,
+                code: 0x12,
             },
             UdsRequest::TesterPresent { .. } => UdsResponse::Positive {
                 service: 0x7E,
@@ -74,6 +90,38 @@ mod tests {
             UdsResponse::Positive {
                 service: 0x62,
                 payload: [vec![0xF1, 0x90], b"1HGCM82633A004352".to_vec()].concat(),
+            }
+        );
+    }
+
+
+    #[test]
+    fn echoes_supported_dtc_subfunction_in_simulated_response() {
+        let mut ecu = VirtualEcu::default();
+        let response = ecu.handle(&UdsRequest::ReadDtcInformation {
+            sub_function: 0x01,
+            status_mask: Some(0xFF),
+        });
+        assert_eq!(
+            response,
+            UdsResponse::Positive {
+                service: 0x59,
+                payload: vec![0x01, 0xFF, 0x01, 0x00, 0x00],
+            }
+        );
+    }
+
+    #[test]
+    fn rejects_unsupported_dtc_subfunction_in_simulator() {
+        let mut ecu = VirtualEcu::default();
+        assert_eq!(
+            ecu.handle(&UdsRequest::ReadDtcInformation {
+                sub_function: 0x04,
+                status_mask: None,
+            }),
+            UdsResponse::Negative {
+                request_service: 0x19,
+                code: 0x12,
             }
         );
     }
