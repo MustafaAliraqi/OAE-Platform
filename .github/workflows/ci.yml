@@ -44,6 +44,8 @@ jobs:
   msrv:
     name: Minimum Rust version (1.75)
     runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: "1.75"
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@1.75
