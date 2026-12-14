@@ -2,7 +2,8 @@
 
 //! Deterministic virtual ECU for development and tests; not an OEM ECU model.
 
-use oae_uds::{UdsRequest, UdsResponse};
+use oae_uds::{UdsChannel, UdsError, UdsRequest, UdsResponse};
+use std::time::Duration;
 
 #[derive(Debug, Clone)]
 pub struct VirtualEcu {
@@ -74,6 +75,126 @@ impl VirtualEcu {
 
     pub fn current_session(&self) -> u8 {
         self.session
+    }
+}
+
+
+#[derive(Debug, thiserror::Error)]
+pub enum VirtualEcuNodeError {
+    #[error("virtual ECU payload channel failed: {0}")]
+    Channel(String),
+    #[error(transparent)]
+    Codec(#[from] UdsError),
+}
+
+/// One-request-at-a-time UDS server over a complete-payload channel.
+/// A channel can be an ISO-TP adapter; this node is a synthetic ECU fixture,
+/// not a model of any OEM implementation.
+pub struct VirtualEcuNode<C> {
+    channel: C,
+    ecu: VirtualEcu,
+}
+
+impl<C: UdsChannel> VirtualEcuNode<C> {
+    pub fn new(channel: C) -> Self {
+        Self::with_ecu(channel, VirtualEcu::default())
+    }
+
+    pub fn with_ecu(channel: C, ecu: VirtualEcu) -> Self {
+        Self { channel, ecu }
+    }
+
+    pub fn ecu(&self) -> &VirtualEcu {
+        &self.ecu
+    }
+
+    pub fn channel(&self) -> &C {
+        &self.channel
+    }
+
+    pub fn into_inner(self) -> C {
+        self.channel
+    }
+
+    /// Serve one complete UDS request. Returns false when no request arrived
+    /// before timeout; suppressed TesterPresent requests produce no response.
+    pub fn serve_once(&mut self, timeout: Duration) -> Result<bool, VirtualEcuNodeError> {
+        let Some(payload) = self
+            .channel
+            .receive(timeout)
+            .map_err(VirtualEcuNodeError::Channel)?
+        else {
+            return Ok(false);
+        };
+
+        let request = match UdsRequest::decode(&payload) {
+            Ok(request) => request,
+            Err(UdsError::UnsupportedService { service }) => {
+                let response = UdsResponse::Negative {
+                    request_service: service,
+                    code: 0x11,
+                };
+                self.channel
+                    .send(&response.encode())
+                    .map_err(VirtualEcuNodeError::Channel)?;
+                return Ok(true);
+            }
+            Err(UdsError::UnsupportedDtcSubFunction { .. }) => {
+                let response = UdsResponse::Negative {
+                    request_service: 0x19,
+                    code: 0x12,
+                };
+                self.channel
+                    .send(&response.encode())
+                    .map_err(VirtualEcuNodeError::Channel)?;
+                return Ok(true);
+            }
+            Err(UdsError::MalformedRequest { service })
+            | Err(UdsError::MissingDtcStatusMask {
+                sub_function: service,
+            }) => {
+                let request_service = if service == 0x01 || service == 0x02 {
+                    0x19
+                } else {
+                    service
+                };
+                let response = UdsResponse::Negative {
+                    request_service,
+                    code: 0x13,
+                };
+                self.channel
+                    .send(&response.encode())
+                    .map_err(VirtualEcuNodeError::Channel)?;
+                return Ok(true);
+            }
+            Err(UdsError::InvalidTesterPresentSubFunction { .. }) => {
+                let response = UdsResponse::Negative {
+                    request_service: 0x3E,
+                    code: 0x12,
+                };
+                self.channel
+                    .send(&response.encode())
+                    .map_err(VirtualEcuNodeError::Channel)?;
+                return Ok(true);
+            }
+            Err(error) => return Err(error.into()),
+        };
+
+        if matches!(
+            request,
+            UdsRequest::TesterPresent {
+                suppress_positive_response: true
+            }
+        ) {
+            let _ = self.ecu.handle(&request);
+            return Ok(true);
+        }
+
+        let response = self.ecu.handle(&request);
+        self.channel
+            .send(&response.encode())
+            .map_err(VirtualEcuNodeError::Channel)?;
+        Ok(true)
     }
 }
 
