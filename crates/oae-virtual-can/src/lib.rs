@@ -92,11 +92,7 @@ impl VirtualCanBus {
 
     /// Transmit a frame to every matching peer endpoint.
     /// Returns the number of copies delivered across all peer endpoints.
-    pub fn send(
-        &mut self,
-        sender: usize,
-        frame: CanFrame,
-    ) -> Result<usize, VirtualBusError> {
+    pub fn send(&mut self, sender: usize, frame: CanFrame) -> Result<usize, VirtualBusError> {
         if sender >= self.endpoints.len() {
             return Err(VirtualBusError::InvalidEndpoint(sender));
         }
@@ -107,7 +103,11 @@ impl VirtualCanBus {
             return Ok(0);
         }
 
-        let copies = if fault == FaultInjection::DuplicateNext { 2 } else { 1 };
+        let copies = if fault == FaultInjection::DuplicateNext {
+            2
+        } else {
+            1
+        };
         let mut delivered = 0;
 
         for _ in 0..copies {
@@ -219,10 +219,7 @@ mod tests {
             bus.send(endpoint, frame(0x800)),
             Err(VirtualBusError::InvalidFrame(_))
         ));
-        assert_eq!(
-            bus.receive(99),
-            Err(VirtualBusError::InvalidEndpoint(99))
-        );
+        assert_eq!(bus.receive(99), Err(VirtualBusError::InvalidEndpoint(99)));
     }
 
     #[test]
