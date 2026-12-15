@@ -32,7 +32,7 @@ Each operation receives its own evidence state. Support for reading DTCs does no
 
 ### Remaining
 - [ ] Commit and review Cargo.lock; use locked dependency resolution in CI and release jobs.
-- [ ] Verify the declared Rust 1.85 MSRV in CI rather than relying only on stable.
+- [x] Verify the declared Rust 1.85 MSRV in CI (passed on the current audit PR head); keep the check mandatory as dependencies change.
 - [ ] Generate a dependency/license inventory from the resolved dependency graph; review every license and exception.
 - [ ] Add an SBOM and publish it with each release.
 - [ ] Add dependency vulnerability/advisory checks and define how exceptions are reviewed.
