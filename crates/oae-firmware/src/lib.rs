@@ -69,7 +69,13 @@ pub fn parse_intel_hex(input: &str) -> Result<IntelHexImage, FirmwareError> {
         if saw_eof {
             return Err(FirmwareError::DataAfterEof { line: line_number });
         }
-        if !line.starts_with(':') || line.len() < 11 || (line.len() - 1) % 2 != 0 {
+        // Intel HEX records are ASCII. Reject non-ASCII input before byte-indexed
+        // slicing so malformed UTF-8 text cannot trigger a string-boundary panic.
+        if !line.is_ascii()
+            || !line.starts_with(':')
+            || line.len() < 11
+            || (line.len() - 1) % 2 != 0
+        {
             return Err(FirmwareError::InvalidRecord { line: line_number });
         }
 
@@ -204,6 +210,15 @@ mod tests {
         assert_eq!(image.data.len(), 16);
         assert_eq!(image.data.get(&0x0100), Some(&0x21));
         assert_eq!(image.data.get(&0x010F), Some(&0x01));
+    }
+
+    #[test]
+    fn rejects_non_ascii_record_without_panicking() {
+        let input = ":0١0000001FF";
+        assert_eq!(
+            parse_intel_hex(input),
+            Err(FirmwareError::InvalidRecord { line: 1 })
+        );
     }
 
     #[test]

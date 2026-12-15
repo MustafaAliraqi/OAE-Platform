@@ -378,6 +378,14 @@ impl UdsTiming {
             max_response_pending,
         }
     }
+
+    /// Validate configured server-response deadlines before a request is sent.
+    pub fn validate(self) -> Result<(), UdsTransactionError> {
+        if self.p2.is_zero() || self.p2_star.is_zero() {
+            return Err(UdsTransactionError::InvalidTiming);
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Error, PartialEq, Eq)]
@@ -439,12 +447,7 @@ impl<C: UdsChannel> UdsClient<C> {
     ) -> Result<Option<UdsResponse>, UdsTransactionError> {
         use std::time::Instant;
 
-        let encoded = request.encode()?;
-        self.channel
-            .send(&encoded)
-            .map_err(UdsTransactionError::Send)?;
-
-        if matches!(
+        let suppress_positive_response = matches!(
             request,
             UdsRequest::TesterPresent {
                 suppress_positive_response: true
@@ -452,7 +455,18 @@ impl<C: UdsChannel> UdsClient<C> {
         ) || matches!(
             request,
             UdsRequest::DiagnosticSessionControl { session } if *session & 0x80 != 0
-        ) {
+        );
+
+        let encoded = request.encode()?;
+
+        if !suppress_positive_response {
+            self.timing.validate()?;
+        }
+        self.channel
+            .send(&encoded)
+            .map_err(UdsTransactionError::Send)?;
+
+        if suppress_positive_response {
             return Ok(None);
         }
 
@@ -482,12 +496,12 @@ impl<C: UdsChannel> UdsClient<C> {
             let response = UdsResponse::ensure_for(request, response)?;
 
             if matches!(&response, UdsResponse::Negative { code: 0x78, .. }) {
-                pending_count = pending_count.saturating_add(1);
-                if pending_count > self.timing.max_response_pending {
+                if pending_count >= self.timing.max_response_pending {
                     return Err(UdsTransactionError::TooManyResponsePending {
                         limit: self.timing.max_response_pending,
                     });
                 }
+                pending_count += 1;
                 phase = "P2*";
                 deadline = Instant::now()
                     .checked_add(self.timing.p2_star)
@@ -584,8 +598,14 @@ impl<C: UdsChannel> UdsClient<C> {
         }
         let p2_ms = u16::from_be_bytes([payload[1], payload[2]]) as u64;
         let p2_star_10ms = u16::from_be_bytes([payload[3], payload[4]]) as u64;
-        self.timing.p2 = std::time::Duration::from_millis(p2_ms);
-        self.timing.p2_star = std::time::Duration::from_millis(p2_star_10ms.saturating_mul(10));
+        let negotiated = UdsTiming::new(
+            std::time::Duration::from_millis(p2_ms),
+            std::time::Duration::from_millis(p2_star_10ms * 10),
+            self.timing.max_response_pending,
+        );
+        negotiated.validate()?;
+        self.timing.p2 = negotiated.p2;
+        self.timing.p2_star = negotiated.p2_star;
         Ok(())
     }
 }
@@ -704,6 +724,53 @@ mod transaction_tests {
             Ok(None)
         );
         assert_eq!(client.channel().sent, vec![vec![0x10, 0x83]]);
+    }
+
+    #[test]
+    fn rejects_zero_initial_timing_before_sending_request() {
+        let channel = MockChannel::default();
+        let mut client = UdsClient::new(
+            channel,
+            UdsTiming::new(Duration::ZERO, Duration::from_secs(1), 2),
+        );
+
+        assert_eq!(
+            client.execute(&UdsRequest::ReadDataByIdentifier { did: 0xF190 }),
+            Err(UdsTransactionError::InvalidTiming)
+        );
+        assert!(client.channel().sent.is_empty());
+    }
+
+    #[test]
+    fn rejects_zero_server_negotiated_timing() {
+        let mut client = client(&[&[0x50, 0x03, 0x00, 0x00, 0x00, 0x00]]);
+        assert_eq!(
+            client.execute(&UdsRequest::DiagnosticSessionControl { session: 0x03 }),
+            Err(UdsTransactionError::InvalidTiming)
+        );
+        assert_eq!(client.timing().p2, Duration::from_millis(50));
+        assert_eq!(client.timing().p2_star, Duration::from_millis(500));
+    }
+
+    #[test]
+    fn pending_response_limit_cannot_wrap_at_u16_maximum() {
+        let channel = MockChannel {
+            sent: Vec::new(),
+            responses: (0..=u16::MAX).map(|_| vec![0x7F, 0x22, 0x78]).collect(),
+        };
+        let mut client = UdsClient::new(
+            channel,
+            UdsTiming::new(
+                Duration::from_millis(50),
+                Duration::from_millis(500),
+                u16::MAX,
+            ),
+        );
+
+        assert_eq!(
+            client.execute(&UdsRequest::ReadDataByIdentifier { did: 0xF190 }),
+            Err(UdsTransactionError::TooManyResponsePending { limit: u16::MAX })
+        );
     }
 
     #[test]

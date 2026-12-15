@@ -13,8 +13,12 @@ env:
 
 jobs:
   quality:
-    name: Release quality gate
-    runs-on: ubuntu-latest
+    name: Release quality (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -39,9 +43,28 @@ jobs:
       - name: Run virtual ECU smoke test
         run: cargo run -p oae-cli -- simulate-vin
 
+  msrv:
+    name: Release minimum Rust version (1.85)
+    runs-on: ubuntu-latest
+    env:
+      RUSTUP_TOOLCHAIN: "1.85"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.85"
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test --workspace
+      - name: Build CLI
+        run: cargo build -p oae-cli --release
+
   build:
     name: Build CLI (${{ matrix.asset_name }})
-    needs: quality
+    needs: [quality, msrv]
     strategy:
       fail-fast: false
       matrix:
