@@ -2,6 +2,7 @@
 
 use std::error::Error;
 use std::fs;
+use std::io::{self, Write};
 use std::path::PathBuf;
 
 use clap::{Parser, Subcommand};
@@ -20,7 +21,7 @@ use oae_vehicle_db::VehicleProfile;
 )]
 struct Cli {
     #[command(subcommand)]
-    command: Command,
+    command: Option<Command>,
 }
 
 #[derive(Debug, Subcommand)]
@@ -64,7 +65,94 @@ fn main() {
 
 fn run() -> Result<(), Box<dyn Error>> {
     let cli = Cli::parse();
+
     match cli.command {
+        Some(command) => run_command(command),
+        None => interactive_menu(),
+    }
+}
+
+fn interactive_menu() -> Result<(), Box<dyn Error>> {
+    loop {
+        println!();
+        println!("==============================================");
+        println!("       OAE - Automotive Engineering Platform");
+        println!("==============================================");
+        println!("  1. About this platform");
+        println!("  2. Run virtual ECU VIN simulation");
+        println!("  3. Check programming safety policy");
+        println!("  4. Validate a vehicle profile");
+        println!("  5. Validate a plugin manifest");
+        println!("  6. Inspect an Intel HEX file");
+        println!("  7. Compare two binary files");
+        println!("  0. Exit");
+        print!("Select an option: ");
+        io::stdout().flush()?;
+
+        let mut choice = String::new();
+        if io::stdin().read_line(&mut choice)? == 0 {
+            break;
+        }
+
+        match choice.trim() {
+            "1" => run_command(Command::About)?,
+            "2" => run_command(Command::SimulateVin)?,
+            "3" => run_command(Command::SafetyCheck)?,
+            "4" => {
+                if let Some(path) = prompt_path("Vehicle profile JSON path")? {
+                    run_command(Command::ValidateVehicleProfile { path })?;
+                }
+            }
+            "5" => {
+                if let Some(path) = prompt_path("Plugin manifest JSON path")? {
+                    run_command(Command::ValidatePluginManifest { path })?;
+                }
+            }
+            "6" => {
+                if let Some(path) = prompt_path("Intel HEX file path")? {
+                    run_command(Command::InspectIntelHex { path })?;
+                }
+            }
+            "7" => {
+                let before = prompt_path("Original binary file path")?;
+                let after = if before.is_some() {
+                    prompt_path("New binary file path")?
+                } else {
+                    None
+                };
+
+                if let (Some(before), Some(after)) = (before, after) {
+                    run_command(Command::DiffBinary { before, after })?;
+                }
+            }
+            "0" => break,
+            _ => println!("Unknown option. Choose a number from the menu."),
+        }
+    }
+
+    println!("OAE Platform closed.");
+    Ok(())
+}
+
+fn prompt_path(prompt: &str) -> Result<Option<PathBuf>, Box<dyn Error>> {
+    print!("{prompt}: ");
+    io::stdout().flush()?;
+
+    let mut input = String::new();
+    if io::stdin().read_line(&mut input)? == 0 {
+        return Ok(None);
+    }
+
+    let value = input.trim().trim_matches('"').trim();
+    if value.is_empty() {
+        return Ok(None);
+    }
+
+    Ok(Some(PathBuf::from(value)))
+}
+
+fn run_command(command: Command) -> Result<(), Box<dyn Error>> {
+    match command {
         Command::About => {
             println!("OAE Platform 0.1.0");
             println!("Status: experimental foundation");
@@ -141,6 +229,7 @@ fn run() -> Result<(), Box<dyn Error>> {
             }
         }
     }
+
     Ok(())
 }
 
