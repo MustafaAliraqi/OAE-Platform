@@ -42,7 +42,7 @@ jobs:
         run: cargo run -p oae-cli -- simulate-vin
       - name: Check interactive menu
         shell: bash
-        run: printf '0\\n' | cargo run -p oae-cli --quiet
+        run: printf '0\n' | cargo run -p oae-cli --quiet
 
   msrv:
     name: Minimum Rust version (1.85)
