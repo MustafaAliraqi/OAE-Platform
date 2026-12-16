@@ -81,3 +81,20 @@ Requirements: Rust stable toolchain.
 ## License
 
 This project is licensed under the MIT License; see [LICENSE](LICENSE). Third-party components and datasets retain their own licenses and attribution requirements. The MIT license for this repository does not relicense third-party dependencies or grant rights to OEM standards, firmware, calibration files, vendor SDKs, or vehicle data.
+
+
+## Run the desktop application
+
+Download the latest **portable desktop package** from [GitHub Releases](https://github.com/MustafaAliraqi/OAE-Platform/releases), extract it, then open the launcher inside the extracted folder:
+
+- **Windows:** double-click `OAE-Platform.bat`.
+- **macOS:** double-click `OAE-Platform.command`. If macOS blocks the first launch, use the Gatekeeper/Open Anyway flow for an app downloaded from the internet.
+- **Linux:** run `./OAE-Platform.sh` from the extracted folder.
+
+The launcher opens an interactive menu. Choose a tool by number; file-based tools ask for the required file paths. The portable packages include the compiled program, so Rust is not required to run them. The command-line options remain available for scripts and advanced use. This is a terminal application, not a graphical window or browser application.
+
+A portable desktop package is published when a `vX.Y.Z` tag is pushed. The release workflow builds Windows x86-64, Linux x86-64 and Apple Silicon (macOS ARM64) packages.
+
+### Mobile status
+
+There are currently no Android APK or iOS IPA builds. The existing project is a Rust command-line program without a mobile user interface or mobile application shell. A proper mobile app requires a dedicated interface and platform integration; simply renaming or cross-compiling the CLI would not create a usable mobile application.
