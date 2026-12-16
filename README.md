@@ -103,3 +103,10 @@ There are currently no Android APK or iOS IPA builds. The existing project is a 
 ### Publish the first release without using Git commands
 
 Open the repository's **Actions** tab, select **Release**, click **Run workflow**, choose the `main` branch, enter a version such as `v0.1.0`, then click **Run workflow**. After the quality checks and desktop builds succeed, GitHub publishes the Windows, macOS and Linux portable packages under [Releases](https://github.com/MustafaAliraqi/OAE-Platform/releases). Future releases can also be triggered by pushing a matching version tag.
+
+
+## Mobile interface (PWA)
+
+A mobile-first Arabic interface is available in `mobile-app/`. It is an installable Progressive Web App (PWA) for Android and iPhone browsers, with an offline app shell. It is currently a UI prototype: it does not connect to a physical vehicle/VCI and does not yet call the Rust diagnostic engines.
+
+The `Deploy mobile web app` GitHub Actions workflow publishes the folder to GitHub Pages when Pages is configured to use **GitHub Actions**. Once deployed, open the Pages URL on Android Chrome and use **Install app / Add to Home screen**; on iPhone, open the URL in Safari, tap **Share**, then **Add to Home Screen**. The iOS PWA is not an App Store IPA. A signed IPA requires a native iOS wrapper, Apple signing assets and an appropriate Apple Developer account. Android APK packaging can be added with a Capacitor/Android wrapper after the web UI and native integration are ready.
