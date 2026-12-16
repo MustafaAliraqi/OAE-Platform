@@ -40,6 +40,9 @@ jobs:
         run: cargo run -p oae-cli -- validate-plugin-manifest examples/plugins/example-parser.json
       - name: Run virtual ECU smoke test
         run: cargo run -p oae-cli -- simulate-vin
+      - name: Check interactive menu
+        shell: bash
+        run: printf '0\\n' | cargo run -p oae-cli --quiet
 
   msrv:
     name: Minimum Rust version (1.85)
