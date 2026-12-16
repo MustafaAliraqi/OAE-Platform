@@ -107,6 +107,6 @@ Open the repository's **Actions** tab, select **Release**, click **Run workflow*
 
 ## Mobile interface (PWA)
 
-A mobile-first Arabic interface is available in `mobile-app/`. It is an installable Progressive Web App (PWA) for Android and iPhone browsers, with an offline app shell. It is currently a UI prototype: it does not connect to a physical vehicle/VCI and does not yet call the Rust diagnostic engines.
+A mobile-first Arabic interface is available in `mobile-app/`. It is an installable Progressive Web App (PWA) for Android and iPhone browsers, with an offline app shell. It is currently a UI prototype: it does not connect to a physical vehicle/VCI and does not yet call the Rust diagnostic engines. The Firmware workspace now includes browser-local, read-only Intel HEX structural/checksum inspection and binary comparison with SHA-256; these tools run on selected files in the browser and are not a bridge to the Rust engine.
 
 The `Deploy mobile web app` GitHub Actions workflow publishes the folder to GitHub Pages when Pages is configured to use **GitHub Actions**. Once deployed, open the Pages URL on Android Chrome and use **Install app / Add to Home screen**; on iPhone, open the URL in Safari, tap **Share**, then **Add to Home Screen**. The iOS PWA is not an App Store IPA. A signed IPA requires a native iOS wrapper, Apple signing assets and an appropriate Apple Developer account. Android APK packaging can be added with a Capacitor/Android wrapper after the web UI and native integration are ready.
