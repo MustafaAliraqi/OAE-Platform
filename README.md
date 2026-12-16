@@ -93,7 +93,7 @@ Download the latest **portable desktop package** from [GitHub Releases](https://
 
 The launcher opens an interactive menu. Choose a tool by number; file-based tools ask for the required file paths. The portable packages include the compiled program, so Rust is not required to run them. The command-line options remain available for scripts and advanced use. This is a terminal application, not a graphical window or browser application.
 
-A portable desktop package is published when a `vX.Y.Z` tag is pushed. The release workflow builds Windows x86-64, Linux x86-64 and Apple Silicon (macOS ARM64) packages.
+A portable desktop package is published when a `vX.Y.Z` tag is pushed. The release workflow builds Windows x86-64, Linux x86-64 and macOS packages.
 
 ### Mobile status
 
