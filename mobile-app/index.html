@@ -102,6 +102,7 @@
   <footer>OAE Platform · واجهة أولية قيد التطوير · لا تتصل بمركبة فعلية</footer>
 </div>
 <nav class="bottom"><div class="nav"><button class="active" data-go="home"><i>⌂</i>الرئيسية</button><button data-go="diagnostics"><i>⌁</i>التشخيص</button><button data-go="ecu"><i>▦</i>المركبة</button><button data-go="settings"><i>⚙</i>الإعدادات</button></div></nav>
+<script src="./workbench.js"></script>
 <script>
   const views=[...document.querySelectorAll(".view")];
   function go(id){views.forEach(v=>v.classList.toggle("active",v.id===id));document.querySelectorAll("[data-go]").forEach(b=>b.classList.toggle("active",b.closest(".nav")&&b.dataset.go===id));window.scrollTo({top:0,behavior:"smooth"});}
