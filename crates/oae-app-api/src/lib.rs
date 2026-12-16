@@ -23,7 +23,7 @@ pub enum AppRequest {
     SimulateVirtualEcuVin,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "result", rename_all = "snake_case")]
 pub enum AppResponse {
     Status {
@@ -57,7 +57,7 @@ pub enum AppResponse {
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ChangedRegion {
     pub start: usize,
     pub end_exclusive: usize,
@@ -167,6 +167,9 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
 }
 
 fn decode_hex(input: &str) -> Result<Vec<u8>, AppApiError> {
+    if input.len() > MAX_BINARY_BYTES * 3 {
+        return Err(AppApiError::InputTooLarge { limit: MAX_BINARY_BYTES });
+    }
     let compact: Vec<(usize, u8)> = input.bytes().enumerate()
         .filter(|(_, byte)| !byte.is_ascii_whitespace() && *byte != b'_' && *byte != b'-')
         .collect();
