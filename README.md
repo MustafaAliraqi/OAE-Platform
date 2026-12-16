@@ -98,3 +98,8 @@ A portable desktop package is published when a `vX.Y.Z` tag is pushed. The relea
 ### Mobile status
 
 There are currently no Android APK or iOS IPA builds. The existing project is a Rust command-line program without a mobile user interface or mobile application shell. A proper mobile app requires a dedicated interface and platform integration; simply renaming or cross-compiling the CLI would not create a usable mobile application.
+
+
+### Publish the first release without using Git commands
+
+Open the repository's **Actions** tab, select **Release**, click **Run workflow**, choose the `main` branch, enter a version such as `v0.1.0`, then click **Run workflow**. After the quality checks and desktop builds succeed, GitHub publishes the Windows, macOS and Linux portable packages under [Releases](https://github.com/MustafaAliraqi/OAE-Platform/releases). Future releases can also be triggered by pushing a matching version tag.
