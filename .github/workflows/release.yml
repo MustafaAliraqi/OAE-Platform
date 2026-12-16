@@ -76,7 +76,7 @@ jobs:
             binary: oae.exe
             launcher: launchers/windows/OAE-Platform.bat
           - os: macos-latest
-            bundle_name: oae-platform-macos-aarch64.tar.gz
+            bundle_name: oae-platform-macos.tar.gz
             binary: oae
             launcher: launchers/macos/OAE-Platform.command
     runs-on: ${{ matrix.os }}
@@ -94,13 +94,13 @@ jobs:
           New-Item -ItemType Directory -Force -Path "dist/oae-platform" | Out-Null
           Copy-Item "target/release/oae.exe" "dist/oae-platform/oae.exe"
           Copy-Item "${{ matrix.launcher }}" "dist/oae-platform/OAE-Platform.bat"
-          @"
-          OAE Platform portable desktop package
-
-          Run OAE-Platform.bat to open the interactive menu.
-          This package includes the compiled CLI and does not require Rust.
-          The project is experimental; physical VCI support and ECU programming are not implemented.
-          "@ | Set-Content -Path "dist/oae-platform/README.txt" -Encoding utf8
+          @(
+            "OAE Platform portable desktop package",
+            "",
+            "Run OAE-Platform.bat to open the interactive menu.",
+            "This package includes the compiled CLI and does not require Rust.",
+            "The project is experimental; physical VCI support and ECU programming are not implemented."
+          ) | Set-Content -Path "dist/oae-platform/README.txt" -Encoding utf8
           Compress-Archive -Path "dist/oae-platform/*" -DestinationPath "${{ matrix.bundle_name }}" -Force
       - name: Create macOS and Linux portable package
         if: runner.os != 'Windows'
