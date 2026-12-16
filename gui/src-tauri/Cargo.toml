@@ -1,0 +1,22 @@
+[package]
+name = "oae-gui"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[lib]
+name = "oae_gui_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+oae-core = { path = "../../crates/oae-core" }
+oae-firmware = { path = "../../crates/oae-firmware" }
+oae-plugin-api = { path = "../../crates/oae-plugin-api" }
+oae-simulator = { path = "../../crates/oae-simulator" }
+oae-uds = { path = "../../crates/oae-uds" }
+oae-vehicle-db = { path = "../../crates/oae-vehicle-db" }

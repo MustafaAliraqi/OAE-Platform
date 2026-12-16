@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OAE Platform</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef2f6;--card:#fff;--text:#0f1b2d;--line:#c9d4e0;--accent:#08747c}
+@media(prefers-color-scheme:dark){:root{--bg:#080e19;--card:#101a2a;--text:#eef4ff;--line:#263750;--accent:#42d7df}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 system-ui,sans-serif;display:flex;min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+nav{width:220px;padding:14px;border-inline-end:1px solid var(--line)}
+button{font:inherit;cursor:pointer;color:inherit;background:none;border:1px solid transparent;border-radius:8px;padding:8px 12px}
+nav button{display:block;width:100%;text-align:start}
+nav button[aria-current=true]{background:var(--card);border-color:var(--accent)}
+main{flex:1;padding:22px;min-width:0}
+label{display:block;margin:12px 0}
+#run{border-color:var(--accent);color:var(--accent);font-weight:700}
+pre{direction:ltr;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:640px){body{flex-direction:column}nav{width:auto;display:flex;overflow-x:auto;border:0}nav button{width:auto;white-space:nowrap}}
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+<main><h1 id="title"></h1><div id="inputs"></div><button id="run">تشغيل</button><pre id="out" aria-live="polite"></pre></main>
+<script src="app.js"></script>
+</body>
+</html>
