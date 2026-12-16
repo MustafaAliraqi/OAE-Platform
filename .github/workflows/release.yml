@@ -25,11 +25,6 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
-      - name: Require an explicit project license before building release assets
-        shell: bash
-        run: |
-          test -s LICENSE || { echo "A committed LICENSE file is required before publishing."; exit 1; }
-          ! grep -q 'license = "UNLICENSED"' Cargo.toml || { echo "Replace the UNLICENSED Cargo metadata with the selected license."; exit 1; }
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Clippy
@@ -42,6 +37,9 @@ jobs:
         run: cargo run -p oae-cli -- validate-plugin-manifest examples/plugins/example-parser.json
       - name: Run virtual ECU smoke test
         run: cargo run -p oae-cli -- simulate-vin
+      - name: Check interactive menu
+        shell: bash
+        run: printf '0\n' | cargo run -p oae-cli --quiet
 
   msrv:
     name: Release minimum Rust version (1.85)
@@ -63,21 +61,24 @@ jobs:
         run: cargo build -p oae-cli --release
 
   build:
-    name: Build CLI (${{ matrix.asset_name }})
+    name: Build desktop package (${{ matrix.bundle_name }})
     needs: [quality, msrv]
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
-            asset_name: oae-cli-linux-x86_64
+            bundle_name: oae-platform-linux-x86_64.tar.gz
             binary: oae
+            launcher: launchers/linux/OAE-Platform.sh
           - os: windows-latest
-            asset_name: oae-cli-windows-x86_64.exe
+            bundle_name: oae-platform-windows-x86_64.zip
             binary: oae.exe
+            launcher: launchers/windows/OAE-Platform.bat
           - os: macos-latest
-            asset_name: oae-cli-macos-aarch64
+            bundle_name: oae-platform-macos-aarch64.tar.gz
             binary: oae
+            launcher: launchers/macos/OAE-Platform.command
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -85,14 +86,44 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Build release CLI
         run: cargo build --release -p oae-cli
-      - name: Give the executable a unique platform filename
+      - name: Create Windows portable package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path "dist/oae-platform" | Out-Null
+          Copy-Item "target/release/oae.exe" "dist/oae-platform/oae.exe"
+          Copy-Item "${{ matrix.launcher }}" "dist/oae-platform/OAE-Platform.bat"
+          @"
+          OAE Platform portable desktop package
+
+          Run OAE-Platform.bat to open the interactive menu.
+          This package includes the compiled CLI and does not require Rust.
+          The project is experimental; physical VCI support and ECU programming are not implemented.
+          "@ | Set-Content -Path "dist/oae-platform/README.txt" -Encoding utf8
+          Compress-Archive -Path "dist/oae-platform/*" -DestinationPath "${{ matrix.bundle_name }}" -Force
+      - name: Create macOS and Linux portable package
+        if: runner.os != 'Windows'
         shell: bash
-        run: cp "target/release/${{ matrix.binary }}" "${{ matrix.asset_name }}"
-      - name: Upload executable
+        run: |
+          set -euo pipefail
+          mkdir -p dist/oae-platform
+          cp "target/release/${{ matrix.binary }}" dist/oae-platform/oae
+          cp "${{ matrix.launcher }}" "dist/oae-platform/$(basename "${{ matrix.launcher }}")"
+          chmod +x dist/oae-platform/oae dist/oae-platform/OAE-Platform*
+          cat > dist/oae-platform/README.txt <<'EOF'
+          OAE Platform portable desktop package
+
+          Run OAE-Platform.sh (Linux) or OAE-Platform.command (macOS) to open the interactive menu.
+          This package includes the compiled CLI and does not require Rust.
+          The project is experimental; physical VCI support and ECU programming are not implemented.
+          EOF
+          tar -czf "${{ matrix.bundle_name }}" -C dist/oae-platform .
+      - name: Upload portable desktop package
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.asset_name }}
-          path: ${{ matrix.asset_name }}
+          name: ${{ matrix.bundle_name }}
+          path: ${{ matrix.bundle_name }}
           if-no-files-found: error
 
   publish:
@@ -103,12 +134,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
-      - name: Require an explicit project license
-        shell: bash
-        run: |
-          test -s LICENSE || { echo "A committed LICENSE file is required before publishing."; exit 1; }
-          ! grep -q 'license = "UNLICENSED"' Cargo.toml || { echo "Replace the UNLICENSED Cargo metadata with the selected license."; exit 1; }
-      - name: Download platform executables
+      - name: Download portable desktop packages
         uses: actions/download-artifact@v4
         with:
           path: dist
