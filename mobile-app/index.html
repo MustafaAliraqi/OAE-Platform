@@ -67,7 +67,21 @@
     <section id="firmware" class="view">
       <button class="back" data-go="home">← الرئيسية</button><div class="section-head"><h3>تحليل Firmware</h3><span>Read-only tools</span></div>
       <div class="feature-list"><div class="feature"><b>Intel HEX Inspector</b><p>أداة CLI الحالية تستطيع تحليل ملفات Intel HEX والتحقق من بنيتها.</p></div><div class="feature"><b>Binary Diff</b><p>مقارنة ملفين ثنائيين وإظهار مناطق الاختلاف.</p></div></div>
-      <div class="notice">واجهة اختيار الملفات وربطها بمحرك Rust قيد التطوير. لا يتم تعديل أي ملف من هذه الشاشة.</div>
+      <div class="panel" id="hexLab">
+        <h3>فاحص Intel HEX — قراءة محلية</h3>
+        <p style="color:var(--muted);font-size:11px;line-height:1.7">اختر ملف HEX لفحص البنية، checksum، سجلات العناوين، وعدد البايتات. الملف لا يُرفع إلى أي خادم ولا يتم تعديله.</p>
+        <input id="hexFile" type="file" accept=".hex,. ihex,.txt" style="width:100%;color:var(--muted);font-size:11px;margin:8px 0">
+        <div id="hexOutput" class="result show" aria-live="polite">بانتظار اختيار ملف Intel HEX.</div>
+      </div>
+      <div class="panel" id="diffLab">
+        <h3>مقارنة Binary</h3>
+        <p style="color:var(--muted);font-size:11px;line-height:1.7">قارن ملفين محلياً مع حساب SHA-256 وعرض عدد البايتات المختلفة وأول مواقع الاختلاف. أداة قراءة فقط.</p>
+        <label style="display:block;font-size:11px;color:var(--muted);margin:10px 0 5px">الملف الأول</label><input id="binA" type="file" style="width:100%;color:var(--muted);font-size:11px">
+        <label style="display:block;font-size:11px;color:var(--muted);margin:10px 0 5px">الملف الثاني</label><input id="binB" type="file" style="width:100%;color:var(--muted);font-size:11px">
+        <button class="btn primary" id="runDiff" style="margin-top:12px">بدء المقارنة</button>
+        <div id="diffOutput" class="result" aria-live="polite"></div>
+      </div>
+      <div class="notice"><b>حدود الأدوات:</b> التحليل والمقارنة يعملان محلياً داخل المتصفح. لا يوجد حتى الآن ربط مباشر بمحرك Rust أو VCI، ولا تُعد نتائج تحليل الملف إثباتاً لتوافقه مع ECU معيّن.</div>
     </section>
 
     <section id="network" class="view">
