@@ -35,12 +35,7 @@ fn handle(mut stream: TcpStream) -> io::Result<()> {
     reader.read_line(&mut request_line)?;
     let mut parts = request_line.split_whitespace();
     let method = parts.next().unwrap_or("");
-    let path = parts
-        .next()
-        .unwrap_or("/")
-        .split('?')
-        .next()
-        .unwrap_or("/");
+    let path = parts.next().unwrap_or("/").split('?').next().unwrap_or("/");
     let mut content_length = 0usize;
     let mut host = String::new();
     let mut origin = String::new();
@@ -70,10 +65,7 @@ fn handle(mut stream: TcpStream) -> io::Result<()> {
     if host != "127.0.0.1:8765" && host != "localhost:8765" {
         return respond(&mut stream, 403, "text/plain", "invalid host");
     }
-    if !origin.is_empty()
-        && origin != "http://127.0.0.1:8765"
-        && origin != "http://localhost:8765"
-    {
+    if !origin.is_empty() && origin != "http://127.0.0.1:8765" && origin != "http://localhost:8765" {
         return respond(&mut stream, 403, "text/plain", "invalid origin");
     }
     if content_length > MAX_BODY {
@@ -92,20 +84,10 @@ fn handle(mut stream: TcpStream) -> io::Result<()> {
             io::Error::new(io::ErrorKind::InvalidData, "request body must be UTF-8")
         })?;
         return match oae_app_api::dispatch_json(&input) {
-            Ok(output) => respond(
-                &mut stream,
-                200,
-                "application/json; charset=utf-8",
-                &output,
-            ),
+            Ok(output) => respond(&mut stream, 200, "application/json; charset=utf-8", &output),
             Err(error) => {
                 let output = serde_json::json!({"error": error.to_string()}).to_string();
-                respond(
-                    &mut stream,
-                    400,
-                    "application/json; charset=utf-8",
-                    &output,
-                )
+                respond(&mut stream, 400, "application/json; charset=utf-8", &output)
             }
         };
     }
@@ -125,12 +107,7 @@ fn handle(mut stream: TcpStream) -> io::Result<()> {
     respond(&mut stream, 200, content_type, body)
 }
 
-fn respond(
-    stream: &mut TcpStream,
-    status: u16,
-    content_type: &str,
-    body: &str,
-) -> io::Result<()> {
+fn respond(stream: &mut TcpStream, status: u16, content_type: &str, body: &str) -> io::Result<()> {
     let reason = match status {
         200 => "OK",
         400 => "Bad Request",
