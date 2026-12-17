@@ -1,0 +1,3 @@
+# DBC engine CI review
+
+Run the full Rust CI matrix for the DBC engine feature head. It must parse all 58 pinned OpenDBC sources and decode the BYD Atto 3 wheel-speed fixture. CI is software verification, not hardware or vehicle qualification.
