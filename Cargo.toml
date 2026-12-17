@@ -8,6 +8,7 @@ members = [
     "crates/oae-socketcan",
     "crates/oae-knowledge",
     "crates/oae-elm327",
+    "crates/oae-obdb",
     "crates/oae-isotp",
     "crates/oae-uds",
     "crates/oae-diagnostic",
