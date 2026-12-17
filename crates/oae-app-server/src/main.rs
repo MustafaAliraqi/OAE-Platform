@@ -139,7 +139,7 @@ mod tests {
         assert!(INDEX.contains("OAE Platform"));
         assert!(WORKBENCH.contains("/api/v1"));
         assert!(MANIFEST.contains("OAE Platform"));
-        assert!(!SERVICE_WORKER.is_empty());
+        assert!(SERVICE_WORKER.starts_with("const CACHE="));
         assert!(ICON.contains("<svg"));
     }
 }
