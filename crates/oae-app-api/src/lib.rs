@@ -13,9 +13,13 @@ use oae_obd::{
 use oae_simulator::VirtualEcu;
 use oae_uds::{UdsRequest, UdsResponse};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
 use thiserror::Error;
 
 pub const API_VERSION: u16 = 1;
+
+static DBC_CACHE: OnceLock<Mutex<HashMap<&'static str, Result<oae_dbc::Database, String>>>> = OnceLock::new();
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "command", rename_all = "snake_case")]
@@ -158,8 +162,7 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
                 .ok_or_else(|| AppApiError::Diagnostic(format!("unknown DBC database: {database_id}")))?;
             let bytes = decode_hex(&data_hex)?;
             if bytes.len() > 64 { return Err(AppApiError::InputTooLarge { limit: 64 }); }
-            let db = oae_dbc::Database::parse(asset.id, asset.content)
-                .map_err(|e| AppApiError::Diagnostic(e.to_string()))?;
+            let db = cached_dbc(asset.id, asset.content).map_err(AppApiError::Diagnostic)?;
             let frame = db.decode(frame_id, &bytes)
                 .map_err(|e| AppApiError::Diagnostic(e.to_string()))?;
             Ok(AppResponse::CanFrameDecoded { frame })
@@ -294,6 +297,19 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
     }
 }
 
+fn cached_dbc(
+    id: &'static str,
+    content: &'static str,
+) -> Result<oae_dbc::Database, String> {
+    let cache = DBC_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut entries = cache.lock().map_err(|_| "DBC cache lock is poisoned".to_owned())?;
+    if let Some(parsed) = entries.get(id) {
+        return parsed.clone();
+    }
+    let parsed = oae_dbc::Database::parse(id, content).map_err(|error| error.to_string());
+    entries.insert(id, parsed.clone());
+    parsed
+}
 fn decode_hex(input: &str) -> Result<Vec<u8>, AppApiError> {
     if input.len() > MAX_BINARY_BYTES * 3 {
         return Err(AppApiError::InputTooLarge {
