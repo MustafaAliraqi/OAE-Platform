@@ -1,5 +1,3 @@
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-
 #[tauri::command]
 fn dispatch_api(input: String) -> Result<String, String> {
     oae_app_api::dispatch_json(&input).map_err(|error| error.to_string())
