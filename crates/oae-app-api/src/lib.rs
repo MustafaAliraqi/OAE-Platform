@@ -20,6 +20,8 @@ pub const API_VERSION: u16 = 1;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "command", rename_all = "snake_case")]
 pub enum AppRequest {
+    ListCanDatabases,
+    DecodeCanFrame { database_id: String, frame_id: u32, data_hex: String },
     GetStatus,
     ValidateVin {
         vin: String,
@@ -44,6 +46,8 @@ pub enum AppRequest {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "result", rename_all = "snake_case")]
 pub enum AppResponse {
+    CanDatabaseCatalog { databases: Vec<CanDatabaseInfo> },
+    CanFrameDecoded { frame: oae_dbc::DecodedFrame },
     Status {
         api_version: u16,
         product: &'static str,
@@ -85,6 +89,16 @@ pub enum AppResponse {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CanDatabaseInfo {
+    pub id: String,
+    pub filename: String,
+    pub source: &'static str,
+    pub license: &'static str,
+    pub revision: &'static str,
+    pub scope_warning: &'static str,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ChangedRegion {
     pub start: usize,
     pub end_exclusive: usize,
@@ -123,6 +137,25 @@ pub fn dispatch_json(input: &str) -> Result<String, AppApiError> {
 
 pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
     match request {
+        AppRequest::ListCanDatabases => Ok(AppResponse::CanDatabaseCatalog {
+            databases: oae_dbc::catalog::DATABASES.iter().map(|db| CanDatabaseInfo {
+                id: db.id.to_owned(), filename: db.filename.to_owned(),
+                source: "commaai/opendbc", license: "MIT",
+                revision: "8ce7a970bc461da138aa5e54239afcfd02d5b4ca",
+                scope_warning: "DBC CAN message/signal definitions only; not ECU part numbers, diagnostics, firmware or programming support.",
+            }).collect()
+        }),
+        AppRequest::DecodeCanFrame { database_id, frame_id, data_hex } => {
+            let asset = oae_dbc::catalog::find(&database_id)
+                .ok_or_else(|| AppApiError::Diagnostic(format!("unknown DBC database: {database_id}")))?;
+            let bytes = decode_hex(&data_hex)?;
+            if bytes.len() > 64 { return Err(AppApiError::InputTooLarge { limit: 64 }); }
+            let db = oae_dbc::Database::parse(asset.id, asset.content)
+                .map_err(|e| AppApiError::Diagnostic(e.to_string()))?;
+            let frame = db.decode(frame_id, &bytes)
+                .map_err(|e| AppApiError::Diagnostic(e.to_string()))?;
+            Ok(AppResponse::CanFrameDecoded { frame })
+        }
         AppRequest::GetStatus => Ok(AppResponse::Status {
             api_version: API_VERSION,
             product: "OAE Platform",
@@ -303,6 +336,47 @@ fn encode_hex(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+
+    #[test]
+    fn lists_the_pinned_open_dbc_catalog() {
+        let result = dispatch(AppRequest::ListCanDatabases).unwrap();
+        match result {
+            AppResponse::CanDatabaseCatalog { databases } => {
+                assert_eq!(databases.len(), 58);
+                assert!(databases.iter().any(|db| db.id == "byd_atto3"));
+                assert!(databases.iter().all(|db| db.license == "MIT"));
+            }
+            other => panic!("unexpected response: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn parses_every_embedded_upstream_dbc_database() {
+        for asset in oae_dbc::catalog::DATABASES {
+            let db = oae_dbc::Database::parse(asset.id, asset.content)
+                .unwrap_or_else(|error| panic!("{}: {error}", asset.filename));
+            assert!(!db.messages.is_empty(), "{} has no messages", asset.filename);
+        }
+    }
+
+    #[test]
+    fn decodes_real_byd_atto3_wheel_speed_frame_from_pinned_dbc() {
+        let result = dispatch(AppRequest::DecodeCanFrame {
+            database_id: "byd_atto3".into(),
+            frame_id: 290,
+            data_hex: "E803D007B80BA00F".into(),
+        }).unwrap();
+        match result {
+            AppResponse::CanFrameDecoded { frame } => {
+                assert_eq!(frame.message_name, "WHEEL_SPEED");
+                assert_eq!(frame.signals.len(), 4);
+                assert_eq!(frame.signals[0].name, "WHEELSPEED_FL");
+                assert!((frame.signals[0].physical - 100.0).abs() < 0.001);
+            }
+            other => panic!("unexpected response: {other:?}"),
+        }
+    }
 
     #[test]
     fn status_is_explicitly_read_only_and_reports_missing_hardware() {
