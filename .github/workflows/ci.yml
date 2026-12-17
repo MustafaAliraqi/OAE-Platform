@@ -49,6 +49,8 @@ jobs:
         run: cargo check --manifest-path apps/native/Cargo.toml --locked --all-targets
       - name: Validate automotive data provenance
         run: python scripts/validate_automotive_data.py
+      - name: Validate OpenDBC vehicle-label catalogue
+        run: python scripts/validate_opendbc_vehicle_catalog.py
       - name: Validate OBDb SAE J1979 dataset and license notice
         run: python scripts/validate_obdb_saej1979.py
       - name: Validate example vehicle profile

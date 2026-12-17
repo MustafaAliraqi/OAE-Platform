@@ -30,14 +30,14 @@ Each operation receives its own evidence state. Support for reading DTCs does no
 - [x] Cross-platform GitHub Actions workflow definition.
 - [x] Architecture, protocol, hardware, safety, data-source, testing and implementation-audit documents.
 
-### Remaining
-- [ ] Commit and review Cargo.lock; use locked dependency resolution in CI and release jobs.
-- [x] Verify the declared Rust 1.85 MSRV in CI (passed on the current audit PR head); keep the check mandatory as dependencies change.
+### Completed and remaining
+- [x] Commit workspace and native-shell Cargo.lock files; native-shell CI uses `--locked`.
+- [x] Verify the declared Rust 1.85 workspace MSRV in CI; keep the check mandatory as dependencies change.
 - [ ] Generate a dependency/license inventory from the resolved dependency graph; review every license and exception.
 - [ ] Add an SBOM and publish it with each release.
 - [ ] Add dependency vulnerability/advisory checks and define how exceptions are reviewed.
 - [ ] Pin or otherwise review third-party GitHub Actions and document the update policy.
-- [ ] Make the release quality gate require the full supported OS matrix, not only the Ubuntu job.
+- [x] Make the release quality gate require the Linux/Windows/macOS stable matrix and MSRV job.
 - [ ] Publish checksums, build provenance and signed release artifacts.
 
 ### Acceptance
@@ -170,12 +170,20 @@ A per-variant safety case, independently reviewed procedure, tested backup/resto
 
 ## Phase 7 — Product and operator experience
 
+### Present
+- [x] Arabic mobile-first web workbench connected to the shared Rust API through the local server and Tauri command bridge.
+- [x] Read-only VIN shape check, manual standard DTC/PID decoding, live ELM327 PID request path, Linux SocketCAN single-frame receive, DBC frame decoding, Intel HEX inspection and binary comparison.
+- [x] Searchable OpenDBC vehicle/platform label catalogue in the web/native UI, explicitly separated from OAE ECU compatibility claims.
+- [x] Tauri native shell checked for compilation on Linux, Windows and macOS; a Linux `.deb` has been built locally.
+- [x] Android arm64 debug-APK CI workflow definition with artifact upload and signature verification (the artifact is available only after a successful workflow run).
+
 ### Remaining
-- [ ] Desktop application with device discovery, diagnostics sessions, vehicle/ECU identity and evidence viewer.
-- [ ] Read-only workflows first: scan, live data, DTC reports, CAN trace and firmware inspection.
+- [ ] Build and publish installable desktop Tauri bundles for each supported OS/architecture; CI compilation and a local Linux bundle are not release downloads.
+- [ ] Produce a stable Android release APK/AAB signed with a controlled release key; the CI debug APK is not a production release.
+- [ ] Build/sign iOS IPA on macOS with Apple signing assets; deferred for now.
 - [ ] Structured job reports, logs, export and privacy-preserving redaction.
 - [ ] External API/automation with scoped credentials, audit trail and explicit confirmation for state-changing work.
-- [ ] Installer/package matrix for supported OS/architectures, signed binaries and update/recovery strategy.
+- [ ] Add persistent vehicle/ECU identity and operation-specific evidence viewer; current 374 OpenDBC labels are not OAE compatibility records.
 - [ ] Publish a tested hardware/vehicle/operation support matrix and stable API policy.
 
 ### Acceptance

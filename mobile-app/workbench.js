@@ -19,6 +19,7 @@
     if (!response.ok) throw new Error(result.error || ("HTTP " + response.status));
     return result;
   }
+  window.oaeApi = api;
   const hexInput = $("hexFile"), hexOutput = $("hexOutput");
   hexInput?.addEventListener("change", async () => {
     const file = hexInput.files?.[0]; if (!file) return;
@@ -92,6 +93,45 @@
     } catch(e) { show(out,"فشل فك إطار CAN: "+esc(e.message)); }
   });
 
+  const vehicleSearch = $("vehicleCatalogSearch");
+  const vehicleStatus = $("vehicleCatalogStatus");
+  const vehicleResults = $("vehicleCatalogResults");
+  if (vehicleSearch && vehicleStatus && vehicleResults) {
+    fetch("./assets/opendbc-vehicle-catalog.json")
+      .then(response => {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.json();
+      })
+      .then(catalog => {
+        if (catalog.schema_version !== 1 || catalog.source?.repository !== "commaai/opendbc" || !Array.isArray(catalog.entries)) {
+          throw new Error("صيغة فهرس المركبات غير متوقعة");
+        }
+        const entries = catalog.entries;
+        const renderVehicleCatalog = () => {
+          const query = vehicleSearch.value.trim().toLocaleLowerCase();
+          const matches = entries.filter(entry => entry.label.toLocaleLowerCase().includes(query));
+          const shown = matches.slice(0, 30);
+          vehicleStatus.textContent = matches.length
+            ? `مطابقات: ${matches.length.toLocaleString()} · المعروض: ${shown.length.toLocaleString()} · OpenDBC ${catalog.source.commit.slice(0, 8)}`
+            : "لا توجد تسميات مطابقة في فهرس OpenDBC.";
+          vehicleResults.replaceChildren(...shown.map(entry => {
+            const card = document.createElement("div");
+            card.className = "feature";
+            const title = document.createElement("b");
+            title.textContent = entry.label;
+            const detail = document.createElement("p");
+            detail.textContent = "تسمية مصدرية فقط — لا تثبت توافق OAE. المصدر: " + entry.source_path;
+            card.append(title, detail);
+            return card;
+          }));
+        };
+        vehicleSearch.addEventListener("input", renderVehicleCatalog);
+        renderVehicleCatalog();
+      })
+      .catch(error => {
+        vehicleStatus.textContent = "تعذر تحميل فهرس المركبات: " + error.message;
+      });
+  }
 
   const canAdapterSelect=$("canAdapterSelect");
   async function refreshCanAdapters(){

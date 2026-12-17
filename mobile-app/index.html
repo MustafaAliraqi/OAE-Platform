@@ -28,7 +28,7 @@
 <div class="shell">
   <header>
     <div class="brand"><div class="logo">OAE</div><div><h1>OAE Platform</h1><p>منصة هندسة وتشخيص السيارات</p></div></div>
-    <div class="status">● واجهة المحرك المحلي</div>
+    <div class="status">● واجهة تجريبية · المحرك المحلي عند تشغيله</div>
   </header>
 
   <main>
@@ -87,7 +87,15 @@
     <section id="ecu" class="view">
       <button class="back" data-go="home">← الرئيسية</button><div class="section-head"><h3>وحدات التحكم ECU</h3><span>Vehicle workspace</span></div>
       <div class="panel"><h3>بيانات المركبة</h3><div class="field"><input id="vinInput" maxlength="17" placeholder="أدخل رقم VIN" aria-label="VIN"></div><div id="vinResult" class="result"></div></div>
-      <div class="feature-list" style="margin-top:12px"><div class="feature"><b>ملفات المركبات</b><p>ملفات JSON موثقة لتعريف المركبة ووحدات التحكم.</p></div><div class="feature"><b>تغطية الوحدات</b><p>ستظهر الوحدات المدعومة ومستوى التحقق لكل عملية.</p></div></div>
+      <div class="feature-list" style="margin-top:12px"><div class="feature"><b>ملفات المركبات</b><p>لا توجد بعد ملفات OAE موثقة لتوافق ECU أو عمليات التشخيص لمركبات حقيقية.</p></div><div class="feature"><b>تغطية الوحدات</b><p>لا تُعرض أي وحدة ECU على أنها مدعومة دون دليل خاص بالطراز والنسخة والعملية.</p></div></div>
+      <div class="panel">
+        <h3>فهرس نماذج منشور مفتوح المصدر — 374 تسمية</h3>
+        <p style="color:var(--muted);font-size:11px;line-height:1.7">تسميات منصات منشورة في OpenDBC فقط. هذا الفهرس لا يعني أن OAE يدعم تشخيص المركبة أو ECU، ولا أن لكل تسمية قاعدة DBC مطابقة.</p>
+        <label for="vehicleCatalogSearch" style="display:block;font-size:11px;color:var(--muted);margin:8px 0 5px">ابحث عن الشركة أو الطراز أو السنة</label>
+        <input id="vehicleCatalogSearch" type="search" placeholder="مثال: Toyota RAV4 أو Hyundai" style="width:100%;background:#091321;border:1px solid #31445e;border-radius:11px;color:white;padding:12px">
+        <div id="vehicleCatalogStatus" class="result show" aria-live="polite">جارٍ تحميل فهرس OpenDBC…</div>
+        <div id="vehicleCatalogResults" class="feature-list" style="margin-top:10px"></div>
+      </div>
     </section>
 
     <section id="firmware" class="view">
@@ -95,19 +103,19 @@
       <div class="feature-list"><div class="feature"><b>Intel HEX Inspector</b><p>أداة CLI الحالية تستطيع تحليل ملفات Intel HEX والتحقق من بنيتها.</p></div><div class="feature"><b>Binary Diff</b><p>مقارنة ملفين ثنائيين وإظهار مناطق الاختلاف.</p></div></div>
       <div class="panel" id="hexLab">
         <h3>فاحص Intel HEX — قراءة محلية</h3>
-        <p style="color:var(--muted);font-size:11px;line-height:1.7">اختر ملف HEX لفحص البنية، checksum، سجلات العناوين، وعدد البايتات. الملف لا يُرفع إلى أي خادم ولا يتم تعديله.</p>
+        <p style="color:var(--muted);font-size:11px;line-height:1.7">اختر ملف HEX لفحص البنية وchecksum والعناوين. يُرسل المحتوى إلى محرك Rust المحلي فقط ولا يُعدّل الملف أو يُرفع إلى خدمة خارجية.</p>
         <input id="hexFile" type="file" accept=".hex,.ihex,.txt" style="width:100%;color:var(--muted);font-size:11px;margin:8px 0">
         <div id="hexOutput" class="result show" aria-live="polite">بانتظار اختيار ملف Intel HEX.</div>
       </div>
       <div class="panel" id="diffLab">
         <h3>مقارنة Binary</h3>
-        <p style="color:var(--muted);font-size:11px;line-height:1.7">قارن ملفين محلياً مع حساب SHA-256 وعرض عدد البايتات المختلفة وأول مواقع الاختلاف. أداة قراءة فقط.</p>
+        <p style="color:var(--muted);font-size:11px;line-height:1.7">قارن ملفين عبر محرك Rust المحلي لعرض عدد البايتات المختلفة وأول مواقع الاختلاف. أداة قراءة فقط ولا تُرسل الملفات إلى خدمة خارجية.</p>
         <label style="display:block;font-size:11px;color:var(--muted);margin:10px 0 5px">الملف الأول</label><input id="binA" type="file" style="width:100%;color:var(--muted);font-size:11px">
         <label style="display:block;font-size:11px;color:var(--muted);margin:10px 0 5px">الملف الثاني</label><input id="binB" type="file" style="width:100%;color:var(--muted);font-size:11px">
         <button class="btn primary" id="runDiff" style="margin-top:12px">بدء المقارنة</button>
         <div id="diffOutput" class="result" aria-live="polite"></div>
       </div>
-      <div class="notice"><b>حدود الأدوات:</b> التحليل والمقارنة يعملان محلياً داخل المتصفح. لا يوجد حتى الآن ربط مباشر بمحرك Rust أو VCI، ولا تُعد نتائج تحليل الملف إثباتاً لتوافقه مع ECU معيّن.</div>
+      <div class="notice"><b>حدود الأدوات:</b> التحليل والمقارنة يمران عبر محرك Rust المحلي أو Tauri؛ لا تُرسل الملفات إلى خدمة خارجية. لا تُعد نتائج التحليل إثباتاً لتوافق ملف مع ECU معيّن.</div>
     </section>
 
     <section id="network" class="view">
@@ -146,7 +154,7 @@
       <div class="feature-list"><div class="feature"><b>اللغة</b><p>العربية — الواجهة الأولية من اليمين إلى اليسار.</p></div><div class="feature"><b>حول OAE</b><p>Open Automotive Engineering Platform · الإصدار التجريبي 0.1.0</p></div><div class="feature"><b>المصدر المفتوح</b><p><a href="https://github.com/MustafaAliraqi/OAE-Platform" style="color:var(--cyan)">مستودع GitHub</a></p></div></div>
     </section>
   </main>
-  <footer>OAE Platform · واجهة أولية قيد التطوير · لا تتصل بمركبة فعلية</footer>
+  <footer>OAE Platform · واجهة تجريبية · قد تتصل بأجهزة فعلية عند توفرها، لكنها غير مؤهلة على مركبة</footer>
 </div>
 <nav class="bottom"><div class="nav"><button class="active" data-go="home"><i>⌂</i>الرئيسية</button><button data-go="diagnostics"><i>⌁</i>التشخيص</button><button data-go="ecu"><i>▦</i>المركبة</button><button data-go="settings"><i>⚙</i>الإعدادات</button></div></nav>
 <script src="./workbench.js"></script>
@@ -155,7 +163,7 @@
   function go(id){views.forEach(v=>v.classList.toggle("active",v.id===id));document.querySelectorAll("[data-go]").forEach(b=>b.classList.toggle("active",b.closest(".nav")&&b.dataset.go===id));window.scrollTo({top:0,behavior:"smooth"});}
   document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
   const vin=document.getElementById("vinInput"),vinResult=document.getElementById("vinResult");
-  vin?.addEventListener("change",async()=>{const value=vin.value.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g,"").slice(0,17);vin.value=value;vinResult.classList.add("show");if(value.length!==17){vinResult.textContent="رقم VIN يجب أن يتكون من 17 خانة.";return;}vinResult.textContent="جارٍ التحقق بواسطة محرك Rust…";try{const r=await fetch("/api/v1",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({command:"validate_vin",vin:value})});const data=await r.json();if(!r.ok)throw Error(data.error||"API error");vinResult.textContent=data.message;}catch(e){vinResult.textContent="محرك Rust غير متصل: "+e.message;}});
+  vin?.addEventListener("change",async()=>{const value=vin.value.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g,"").slice(0,17);vin.value=value;vinResult.classList.add("show");if(value.length!==17){vinResult.textContent="رقم VIN يجب أن يتكون من 17 خانة.";return;}vinResult.textContent="جارٍ التحقق بواسطة محرك Rust…";try{const data=await window.oaeApi({command:"validate_vin",vin:value});vinResult.textContent=data.message;}catch(e){vinResult.textContent="محرك Rust غير متصل: "+e.message;}});
   let installPrompt;const installBtn=document.getElementById("installBtn");
   window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;installBtn.hidden=false;});
   installBtn?.addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installBtn.hidden=true;});

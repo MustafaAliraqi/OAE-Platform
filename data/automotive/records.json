@@ -1,5 +1,5 @@
 {
   "schema_version": 1,
   "records": [],
-  "note": "No automotive facts have been imported into this dataset yet. Add only records that pass provenance, license and evidence review."
+  "note": "No evidence-backed OAE vehicle/ECU compatibility records have been imported. The separate OpenDBC vehicle-label catalogue is descriptive upstream metadata only and must not be treated as OAE support."
 }

@@ -1,0 +1,1945 @@
+{
+  "schema_version": 1,
+  "source": {
+    "repository": "commaai/opendbc",
+    "commit": "8ce7a970bc461da138aa5e54239afcfd02d5b4ca",
+    "commit_url": "https://github.com/commaai/opendbc/commit/8ce7a970bc461da138aa5e54239afcfd02d5b4ca",
+    "license": "MIT",
+    "license_path": "LICENSE",
+    "metadata_paths": [
+      {
+        "path": "opendbc/car/byd/values.py",
+        "git_blob_sha": "da24b9aa01e9d34d7fa7e2b58f1daf037e43f9f6"
+      },
+      {
+        "path": "opendbc/car/chrysler/values.py",
+        "git_blob_sha": "4ec27c82c8fa52520db4c708c96d673e61569d87"
+      },
+      {
+        "path": "opendbc/car/ford/values.py",
+        "git_blob_sha": "497008e711991837839690bd5063863624184580"
+      },
+      {
+        "path": "opendbc/car/gm/values.py",
+        "git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+      },
+      {
+        "path": "opendbc/car/honda/values.py",
+        "git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+      },
+      {
+        "path": "opendbc/car/hyundai/values.py",
+        "git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+      },
+      {
+        "path": "opendbc/car/mazda/values.py",
+        "git_blob_sha": "242b9732d0b27382e8bba24f58fdc396c4bf135c"
+      },
+      {
+        "path": "opendbc/car/mg/values.py",
+        "git_blob_sha": "6c62b889907ca6e62c5845e5ceb001b515d0033b"
+      },
+      {
+        "path": "opendbc/car/nissan/values.py",
+        "git_blob_sha": "7d6e48a33fb698f159ca920629225cac7ac484db"
+      },
+      {
+        "path": "opendbc/car/psa/values.py",
+        "git_blob_sha": "a448c7dac87ea47b1cdd133e3612d047ba4d7364"
+      },
+      {
+        "path": "opendbc/car/rivian/values.py",
+        "git_blob_sha": "bef4edbc54a55d7d4abf8cc12b54d91f9e66795d"
+      },
+      {
+        "path": "opendbc/car/subaru/values.py",
+        "git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+      },
+      {
+        "path": "opendbc/car/tesla/values.py",
+        "git_blob_sha": "6da33ecb19496435e546e3afdcfdec7e0da3104b"
+      },
+      {
+        "path": "opendbc/car/toyota/values.py",
+        "git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+      },
+      {
+        "path": "opendbc/car/volkswagen/values.py",
+        "git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+      }
+    ],
+    "scope": "Vehicle label strings explicitly listed in upstream CarDocs platform definitions. This is not OAE diagnostic, ECU or hardware compatibility."
+  },
+  "entries": [
+    {
+      "label": "Acura ADX 2025-26",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Acura ILX 2016-18",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Acura ILX 2019",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Acura MDX 2022-24",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Acura MDX 2025-26",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Acura RDX 2016-18",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Acura RDX 2019-21",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Acura RDX 2022-24",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Acura TLX 2021-22",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Acura TLX 2025",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Audi A3 2014-19",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Audi A3 Sportback e-tron 2017-18",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Audi Q2 2018",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Audi Q3 2019-24",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Audi Q5 2013-17",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Audi RS3 2018",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Audi S3 2015-17",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Buick LaCrosse 2017-19",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "Buick Regal Essence 2018",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "BYD Atto 3 2022-25",
+      "source_path": "opendbc/car/byd/values.py",
+      "source_git_blob_sha": "da24b9aa01e9d34d7fa7e2b58f1daf037e43f9f6"
+    },
+    {
+      "label": "Cadillac ATS Premium Performance 2018",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "Cadillac Escalade 2017",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "Cadillac Escalade ESV 2016",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "Cadillac Escalade ESV 2019",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "Cadillac XT4 2023",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "Chevrolet Bolt EUV 2022-23",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "Chevrolet Bolt EV 2022-23",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "Chevrolet Equinox 2019-22",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "Chevrolet Malibu Premier 2017",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "Chevrolet Silverado 1500 2020-21",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "Chevrolet Trailblazer 2021-22",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "Chevrolet Traverse 2022-23",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "Chevrolet Volt 2017-18",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "Chevrolet Volt 2019",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "Chrysler Pacifica 2017-18",
+      "source_path": "opendbc/car/chrysler/values.py",
+      "source_git_blob_sha": "4ec27c82c8fa52520db4c708c96d673e61569d87"
+    },
+    {
+      "label": "Chrysler Pacifica 2019-20",
+      "source_path": "opendbc/car/chrysler/values.py",
+      "source_git_blob_sha": "4ec27c82c8fa52520db4c708c96d673e61569d87"
+    },
+    {
+      "label": "Chrysler Pacifica 2021-23",
+      "source_path": "opendbc/car/chrysler/values.py",
+      "source_git_blob_sha": "4ec27c82c8fa52520db4c708c96d673e61569d87"
+    },
+    {
+      "label": "Chrysler Pacifica Hybrid 2017-18",
+      "source_path": "opendbc/car/chrysler/values.py",
+      "source_git_blob_sha": "4ec27c82c8fa52520db4c708c96d673e61569d87"
+    },
+    {
+      "label": "Chrysler Pacifica Hybrid 2019-25",
+      "source_path": "opendbc/car/chrysler/values.py",
+      "source_git_blob_sha": "4ec27c82c8fa52520db4c708c96d673e61569d87"
+    },
+    {
+      "label": "CUPRA Ateca 2018-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "CUPRA Born 2021-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Dodge Durango 2020-21",
+      "source_path": "opendbc/car/chrysler/values.py",
+      "source_git_blob_sha": "4ec27c82c8fa52520db4c708c96d673e61569d87"
+    },
+    {
+      "label": "Ford Bronco Sport 2021-24",
+      "source_path": "opendbc/car/ford/values.py",
+      "source_git_blob_sha": "497008e711991837839690bd5063863624184580"
+    },
+    {
+      "label": "Ford Escape 2020-22",
+      "source_path": "opendbc/car/ford/values.py",
+      "source_git_blob_sha": "497008e711991837839690bd5063863624184580"
+    },
+    {
+      "label": "Ford Escape 2023-24",
+      "source_path": "opendbc/car/ford/values.py",
+      "source_git_blob_sha": "497008e711991837839690bd5063863624184580"
+    },
+    {
+      "label": "Ford Expedition 2022-24",
+      "source_path": "opendbc/car/ford/values.py",
+      "source_git_blob_sha": "497008e711991837839690bd5063863624184580"
+    },
+    {
+      "label": "Ford Explorer 2020-24",
+      "source_path": "opendbc/car/ford/values.py",
+      "source_git_blob_sha": "497008e711991837839690bd5063863624184580"
+    },
+    {
+      "label": "Ford F-150 2021-23",
+      "source_path": "opendbc/car/ford/values.py",
+      "source_git_blob_sha": "497008e711991837839690bd5063863624184580"
+    },
+    {
+      "label": "Ford F-150 Lightning 2022-23",
+      "source_path": "opendbc/car/ford/values.py",
+      "source_git_blob_sha": "497008e711991837839690bd5063863624184580"
+    },
+    {
+      "label": "Ford Focus 2018-22",
+      "source_path": "opendbc/car/ford/values.py",
+      "source_git_blob_sha": "497008e711991837839690bd5063863624184580"
+    },
+    {
+      "label": "Ford Kuga 2020-23",
+      "source_path": "opendbc/car/ford/values.py",
+      "source_git_blob_sha": "497008e711991837839690bd5063863624184580"
+    },
+    {
+      "label": "Ford Kuga Hybrid 2024",
+      "source_path": "opendbc/car/ford/values.py",
+      "source_git_blob_sha": "497008e711991837839690bd5063863624184580"
+    },
+    {
+      "label": "Ford Kuga Plug-in Hybrid 2024",
+      "source_path": "opendbc/car/ford/values.py",
+      "source_git_blob_sha": "497008e711991837839690bd5063863624184580"
+    },
+    {
+      "label": "Ford Maverick 2022",
+      "source_path": "opendbc/car/ford/values.py",
+      "source_git_blob_sha": "497008e711991837839690bd5063863624184580"
+    },
+    {
+      "label": "Ford Maverick 2023-24",
+      "source_path": "opendbc/car/ford/values.py",
+      "source_git_blob_sha": "497008e711991837839690bd5063863624184580"
+    },
+    {
+      "label": "Ford Mustang Mach-E 2021-24",
+      "source_path": "opendbc/car/ford/values.py",
+      "source_git_blob_sha": "497008e711991837839690bd5063863624184580"
+    },
+    {
+      "label": "Ford Ranger 2024",
+      "source_path": "opendbc/car/ford/values.py",
+      "source_git_blob_sha": "497008e711991837839690bd5063863624184580"
+    },
+    {
+      "label": "Genesis G70 2018",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Genesis G70 2019-21",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Genesis G70 2022-23",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Genesis G80 (2.5T Advanced Trim, with HDA II) 2024",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Genesis G80 2017",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Genesis G80 2018-19",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Genesis G90 2017-20",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Genesis GV60 (Advanced Trim) 2023",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Genesis GV60 (Performance Trim) 2022-23",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Genesis GV70 (2.5T Trim, without HDA II) 2022-24",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Genesis GV70 (3.5T Trim, without HDA II) 2022-23",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Genesis GV70 Electrified (Australia Only) 2022",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Genesis GV70 Electrified (with HDA II) 2023-24",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Genesis GV80 2023",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "GMC Acadia 2018",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "GMC Sierra 1500 2020-21",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "GMC Yukon 2019-20",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "Holden Astra 2017",
+      "source_path": "opendbc/car/gm/values.py",
+      "source_git_blob_sha": "74e7c7fa8b9693debf0b23104cb2d7a5b6be57ce"
+    },
+    {
+      "label": "Honda Accord 2018-22",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Accord 2023-25",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Accord Hybrid 2018-22",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Accord Hybrid 2023-26",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda City (Brazil only) 2023",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Civic 2016-18",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Civic 2019-21",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Civic 2022-26",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Civic Hatchback 2017-18",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Civic Hatchback 2019-21",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Civic Hatchback 2022-26",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Civic Hatchback Hybrid (Europe only) 2023",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Civic Hatchback Hybrid 2025-26",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Civic Hybrid 2025-26",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda CR-V 2015-16",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda CR-V 2017-22",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda CR-V 2023-26",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda CR-V Hybrid 2017-22",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda CR-V Hybrid 2023-27",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda e 2020",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Fit 2018-20",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Freed 2020",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda HR-V 2019-22",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda HR-V 2023-27",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Insight 2019-22",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Inspire 2018",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda N-Box 2018",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Odyssey (Singapore) 2021",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Odyssey (Taiwan) 2018-19",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Odyssey 2018-20",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Odyssey 2021-26",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Passport 2019-25",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Passport 2026",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Pilot 2016-22",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Pilot 2023-25",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Pilot 2026",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Prelude 2026",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Honda Ridgeline 2017-26",
+      "source_path": "opendbc/car/honda/values.py",
+      "source_git_blob_sha": "a7e5249f6e9d9d6d86401a87ed45edd8d6485341"
+    },
+    {
+      "label": "Hyundai Azera 2022",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Azera Hybrid 2019",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Azera Hybrid 2020",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Custin 2023",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Elantra 2017-18",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Elantra 2019",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Elantra 2021-23",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Elantra GT 2017-20",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Elantra Hybrid 2021-23",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Genesis 2015-16",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai i30 2017-19",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Ioniq 5 (Southeast Asia and Europe only) 2022-24",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Ioniq 5 (with HDA II) 2022-24",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Ioniq 5 (without HDA II) 2022-24",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Ioniq 6 (with HDA II) 2023-24",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Ioniq 6 (without HDA II) 2023-24",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Ioniq Electric 2019",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Ioniq Electric 2020",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Ioniq Hybrid 2017-19",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Ioniq Hybrid 2020-22",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Ioniq Plug-in Hybrid 2019",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Ioniq Plug-in Hybrid 2020-22",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Kona 2020",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Kona 2022-23",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Kona Electric (with HDA II, Korea only) 2023",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Kona Electric 2018-21",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Kona Electric 2022-23",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Kona Hybrid 2020",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Nexo 2021",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Palisade 2020-22",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Santa Cruz 2022-24",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Santa Fe 2019-20",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Santa Fe 2021-23",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Santa Fe Hybrid 2022-23",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Santa Fe Plug-in Hybrid 2022-23",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Sonata 2018-19",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Sonata 2020-23",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Sonata Hybrid 2020-23",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Staria 2023",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Tucson 2021",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Tucson 2022",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Tucson 2023-24",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Tucson Diesel 2019",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Tucson Hybrid 2022-24",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Tucson Plug-in Hybrid 2024",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Hyundai Veloster 2019-20",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Jeep Cherokee 2019-23",
+      "source_path": "opendbc/car/chrysler/values.py",
+      "source_git_blob_sha": "4ec27c82c8fa52520db4c708c96d673e61569d87"
+    },
+    {
+      "label": "Jeep Grand Cherokee 2016-18",
+      "source_path": "opendbc/car/chrysler/values.py",
+      "source_git_blob_sha": "4ec27c82c8fa52520db4c708c96d673e61569d87"
+    },
+    {
+      "label": "Jeep Grand Cherokee 2019-21",
+      "source_path": "opendbc/car/chrysler/values.py",
+      "source_git_blob_sha": "4ec27c82c8fa52520db4c708c96d673e61569d87"
+    },
+    {
+      "label": "Kia Carnival (China only) 2023",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Carnival 2022-24",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Ceed 2019-21",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Ceed Plug-in Hybrid 2021",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia EV6 (Southeast Asia only) 2022-24",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia EV6 (with HDA II) 2022-24",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia EV6 (without HDA II) 2022-24",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Forte 2019-21",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Forte 2022-23",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia K5 2021-24",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia K5 Hybrid 2020-22",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia K7 2017",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia K8 Hybrid (with HDA II) 2023",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Niro EV (with HDA II) 2024-25",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Niro EV (without HDA II) 2023-25",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Niro EV 2019",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Niro EV 2020",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Niro EV 2021",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Niro EV 2022",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Niro Hybrid 2018",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Niro Hybrid 2021",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Niro Hybrid 2022",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Niro Hybrid 2023-24",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Niro Plug-in Hybrid 2018-19",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Niro Plug-in Hybrid 2020",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Niro Plug-in Hybrid 2021",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Niro Plug-in Hybrid 2022",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Optima 2017",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Optima 2019-20",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Optima Hybrid 2017",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Optima Hybrid 2019",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Seltos 2021",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Sorento 2018",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Sorento 2019",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Sorento 2021-23",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Sorento Hybrid 2021-23",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Sorento Plug-in Hybrid 2022-23",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Sportage 2023-24",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Sportage Hybrid 2023",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Sportage Plug-in Hybrid 2023",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Stinger 2018-20",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Stinger 2022-23",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Kia Telluride 2020-22",
+      "source_path": "opendbc/car/hyundai/values.py",
+      "source_git_blob_sha": "bcc185b8e9c4072a0f50c7dba2f1b3ce1572b024"
+    },
+    {
+      "label": "Lexus CT Hybrid 2017-18",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus ES 2017-18",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus ES 2019-25",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus ES Hybrid 2017-18",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus ES Hybrid 2019-25",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus GS F 2016",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus IS 2017-19",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus IS 2022-25",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus LC 2024-25",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus LS 2018",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus NX 2018-19",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus NX 2020-21",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus NX Hybrid 2018-19",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus NX Hybrid 2020-21",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus RC 2018-20",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus RC 2023",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus RX 2016",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus RX 2017-19",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus RX 2020-22",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus RX Hybrid 2016",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus RX Hybrid 2017-19",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus RX Hybrid 2020-22",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lexus UX Hybrid 2019-24",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Lincoln Aviator 2020-24",
+      "source_path": "opendbc/car/ford/values.py",
+      "source_git_blob_sha": "497008e711991837839690bd5063863624184580"
+    },
+    {
+      "label": "MAN eTGE 2020-24",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "MAN TGE 2017-24",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Mazda 3 2017-18",
+      "source_path": "opendbc/car/mazda/values.py",
+      "source_git_blob_sha": "242b9732d0b27382e8bba24f58fdc396c4bf135c"
+    },
+    {
+      "label": "Mazda 6 2017-20",
+      "source_path": "opendbc/car/mazda/values.py",
+      "source_git_blob_sha": "242b9732d0b27382e8bba24f58fdc396c4bf135c"
+    },
+    {
+      "label": "Mazda CX-5 2017-21",
+      "source_path": "opendbc/car/mazda/values.py",
+      "source_git_blob_sha": "242b9732d0b27382e8bba24f58fdc396c4bf135c"
+    },
+    {
+      "label": "Mazda CX-5 2022-25",
+      "source_path": "opendbc/car/mazda/values.py",
+      "source_git_blob_sha": "242b9732d0b27382e8bba24f58fdc396c4bf135c"
+    },
+    {
+      "label": "Mazda CX-9 2016-20",
+      "source_path": "opendbc/car/mazda/values.py",
+      "source_git_blob_sha": "242b9732d0b27382e8bba24f58fdc396c4bf135c"
+    },
+    {
+      "label": "Mazda CX-9 2021-23",
+      "source_path": "opendbc/car/mazda/values.py",
+      "source_git_blob_sha": "242b9732d0b27382e8bba24f58fdc396c4bf135c"
+    },
+    {
+      "label": "MG 5 EV 2021",
+      "source_path": "opendbc/car/mg/values.py",
+      "source_git_blob_sha": "6c62b889907ca6e62c5845e5ceb001b515d0033b"
+    },
+    {
+      "label": "Nissan Altima 2019-24",
+      "source_path": "opendbc/car/nissan/values.py",
+      "source_git_blob_sha": "7d6e48a33fb698f159ca920629225cac7ac484db"
+    },
+    {
+      "label": "Nissan Leaf 2018-23",
+      "source_path": "opendbc/car/nissan/values.py",
+      "source_git_blob_sha": "7d6e48a33fb698f159ca920629225cac7ac484db"
+    },
+    {
+      "label": "Nissan Rogue 2018-20",
+      "source_path": "opendbc/car/nissan/values.py",
+      "source_git_blob_sha": "7d6e48a33fb698f159ca920629225cac7ac484db"
+    },
+    {
+      "label": "Nissan X-Trail 2017",
+      "source_path": "opendbc/car/nissan/values.py",
+      "source_git_blob_sha": "7d6e48a33fb698f159ca920629225cac7ac484db"
+    },
+    {
+      "label": "Peugeot 208 2019-25",
+      "source_path": "opendbc/car/psa/values.py",
+      "source_git_blob_sha": "a448c7dac87ea47b1cdd133e3612d047ba4d7364"
+    },
+    {
+      "label": "Porsche Macan 2017-24",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Ram 1500 2019-24",
+      "source_path": "opendbc/car/chrysler/values.py",
+      "source_git_blob_sha": "4ec27c82c8fa52520db4c708c96d673e61569d87"
+    },
+    {
+      "label": "Ram 2500 2020-24",
+      "source_path": "opendbc/car/chrysler/values.py",
+      "source_git_blob_sha": "4ec27c82c8fa52520db4c708c96d673e61569d87"
+    },
+    {
+      "label": "Ram 3500 2019-22",
+      "source_path": "opendbc/car/chrysler/values.py",
+      "source_git_blob_sha": "4ec27c82c8fa52520db4c708c96d673e61569d87"
+    },
+    {
+      "label": "Rivian R1S 2022-24",
+      "source_path": "opendbc/car/rivian/values.py",
+      "source_git_blob_sha": "bef4edbc54a55d7d4abf8cc12b54d91f9e66795d"
+    },
+    {
+      "label": "Rivian R1S 2025",
+      "source_path": "opendbc/car/rivian/values.py",
+      "source_git_blob_sha": "bef4edbc54a55d7d4abf8cc12b54d91f9e66795d"
+    },
+    {
+      "label": "Rivian R1T 2022-24",
+      "source_path": "opendbc/car/rivian/values.py",
+      "source_git_blob_sha": "bef4edbc54a55d7d4abf8cc12b54d91f9e66795d"
+    },
+    {
+      "label": "Rivian R1T 2025",
+      "source_path": "opendbc/car/rivian/values.py",
+      "source_git_blob_sha": "bef4edbc54a55d7d4abf8cc12b54d91f9e66795d"
+    },
+    {
+      "label": "SEAT Alhambra 2018-20",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "SEAT Ateca 2016-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "SEAT Leon 2014-20",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Subaru Ascent 2019-21",
+      "source_path": "opendbc/car/subaru/values.py",
+      "source_git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+    },
+    {
+      "label": "Subaru Ascent 2023",
+      "source_path": "opendbc/car/subaru/values.py",
+      "source_git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+    },
+    {
+      "label": "Subaru Crosstrek 2018-19",
+      "source_path": "opendbc/car/subaru/values.py",
+      "source_git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+    },
+    {
+      "label": "Subaru Crosstrek 2020-23",
+      "source_path": "opendbc/car/subaru/values.py",
+      "source_git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+    },
+    {
+      "label": "Subaru Crosstrek Hybrid 2020",
+      "source_path": "opendbc/car/subaru/values.py",
+      "source_git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+    },
+    {
+      "label": "Subaru Forester 2017-18",
+      "source_path": "opendbc/car/subaru/values.py",
+      "source_git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+    },
+    {
+      "label": "Subaru Forester 2019-21",
+      "source_path": "opendbc/car/subaru/values.py",
+      "source_git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+    },
+    {
+      "label": "Subaru Forester 2022-24",
+      "source_path": "opendbc/car/subaru/values.py",
+      "source_git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+    },
+    {
+      "label": "Subaru Forester Hybrid 2020",
+      "source_path": "opendbc/car/subaru/values.py",
+      "source_git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+    },
+    {
+      "label": "Subaru Impreza 2017-19",
+      "source_path": "opendbc/car/subaru/values.py",
+      "source_git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+    },
+    {
+      "label": "Subaru Impreza 2020-22",
+      "source_path": "opendbc/car/subaru/values.py",
+      "source_git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+    },
+    {
+      "label": "Subaru Legacy 2015-18",
+      "source_path": "opendbc/car/subaru/values.py",
+      "source_git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+    },
+    {
+      "label": "Subaru Legacy 2020-22",
+      "source_path": "opendbc/car/subaru/values.py",
+      "source_git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+    },
+    {
+      "label": "Subaru Outback 2015-17",
+      "source_path": "opendbc/car/subaru/values.py",
+      "source_git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+    },
+    {
+      "label": "Subaru Outback 2018-19",
+      "source_path": "opendbc/car/subaru/values.py",
+      "source_git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+    },
+    {
+      "label": "Subaru Outback 2020-22",
+      "source_path": "opendbc/car/subaru/values.py",
+      "source_git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+    },
+    {
+      "label": "Subaru Outback 2023",
+      "source_path": "opendbc/car/subaru/values.py",
+      "source_git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+    },
+    {
+      "label": "Subaru XV 2018-19",
+      "source_path": "opendbc/car/subaru/values.py",
+      "source_git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+    },
+    {
+      "label": "Subaru XV 2020-21",
+      "source_path": "opendbc/car/subaru/values.py",
+      "source_git_blob_sha": "b46d32f04eb4d9d7f91e834eea68fe61e993b9b4"
+    },
+    {
+      "label": "Toyota Alphard 2019-20",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Alphard Hybrid 2021",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Avalon 2016",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Avalon 2017-18",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Avalon 2019-21",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Avalon 2022",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Avalon Hybrid 2019-21",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Avalon Hybrid 2022",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota C-HR 2017-20",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota C-HR 2021",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota C-HR Hybrid 2017-20",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota C-HR Hybrid 2021-22",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Camry 2018-20",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Camry 2021-24",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Camry Hybrid 2018-20",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Camry Hybrid 2021-24",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Corolla 2017-19",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Corolla 2020-22",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Corolla Cross (Non-US only) 2020-23",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Corolla Cross Hybrid (Non-US only) 2020-22",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Corolla Cross Hybrid (Taiwan only) 2026",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Corolla Hatchback 2019-22",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Corolla Hybrid (South America only) 2020-23",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Corolla Hybrid 2020-22",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Highlander 2017-19",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Highlander 2020-23",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Highlander Hybrid 2017-19",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Highlander Hybrid 2020-23",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Mirai 2021",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Prius 2016",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Prius 2017-20",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Prius 2021-22",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Prius Prime 2017-20",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Prius Prime 2021-22",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Prius v 2017",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota RAV4 2016",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota RAV4 2017-18",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota RAV4 2019-21",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota RAV4 2022",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota RAV4 2023-25",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota RAV4 Hybrid 2016",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota RAV4 Hybrid 2017-18",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota RAV4 Hybrid 2019-21",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota RAV4 Hybrid 2022",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota RAV4 Hybrid 2023-25",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota RAV4 Prime 2021-23",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Sienna 2018-20",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Sienna 2021-26",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Toyota Yaris (Non-US only) 2020, 2023",
+      "source_path": "opendbc/car/toyota/values.py",
+      "source_git_blob_sha": "57d6758fb9593220b16a24244fb343b17167f9f8"
+    },
+    {
+      "label": "Volkswagen Arteon 2018-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Arteon eHybrid 2020-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Arteon R 2020-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Arteon Shooting Brake 2020-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Atlas 2018-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Atlas Cross Sport 2020-22",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Caddy 2019",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Caddy Maxi 2019",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen California 2021-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Caravelle 2020",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen CC 2018-22",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Crafter 2017-24",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen e-Crafter 2018-24",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen e-Golf 2014-20",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Golf 2015-20",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Golf Alltrack 2015-19",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Golf GTD 2015-20",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Golf GTE 2015-20",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Golf GTI 2015-21",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Golf R 2015-19",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Golf SportsVan 2015-20",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Grand California 2019-24",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen ID.4 2021-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen ID.4 2024-25",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Jetta 2015-18",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Jetta 2019-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Jetta GLI 2021-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Passat 2015-22",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Passat Alltrack 2015-22",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Passat GTE 2015-22",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Passat NMS 2017-22",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Polo 2018-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Polo GTI 2018-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Sharan 2018-22",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen T-Cross 2021",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen T-Roc 2018-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Taos 2022-24",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Teramont 2018-22",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Teramont Cross Sport 2021-22",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Teramont X 2021-22",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Tiguan 2018-24",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Tiguan eHybrid 2021-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Volkswagen Touran 2016-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Škoda Fabia 2022-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Škoda Kamiq 2021-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Škoda Karoq 2019-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Škoda Kodiaq 2017-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Škoda Octavia 2015-19",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Škoda Octavia RS 2016",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Škoda Octavia Scout 2017-19",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Škoda Scala 2020-23",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    },
+    {
+      "label": "Škoda Superb 2015-22",
+      "source_path": "opendbc/car/volkswagen/values.py",
+      "source_git_blob_sha": "9cc5d7f70b1212e8c7eb184aff773657bddd53ff"
+    }
+  ]
+}
