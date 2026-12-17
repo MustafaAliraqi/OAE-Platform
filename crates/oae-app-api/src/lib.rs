@@ -330,9 +330,14 @@ fn knowledge_store() -> Result<MutexGuard<'static, oae_knowledge::KnowledgeStore
             })
             .unwrap_or_else(|| PathBuf::from(".oae-platform"));
         std::fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
-        oae_knowledge::KnowledgeStore::open(directory.join("automotive-knowledge.sqlite3"))
-            .map(Mutex::new)
-            .map_err(|error| error.to_string())
+        let store = oae_knowledge::KnowledgeStore::open(
+            directory.join("automotive-knowledge.sqlite3"),
+        )
+        .map_err(|error| error.to_string())?;
+        store
+            .seed_open_dbc_sources()
+            .map_err(|error| error.to_string())?;
+        Ok(Mutex::new(store))
     });
     let mutex = initialized
         .as_ref()
