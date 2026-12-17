@@ -7,7 +7,7 @@ This catalog is the first curated source registry for OAE. It is deliberately co
 | Source | Useful content | What it does not establish |
 |---|---|---|
 | [commaai/opendbc](https://github.com/commaai/opendbc) | DBC files, CAN message definitions, selected vehicle interfaces and support metadata. Upstream README declares MIT. | Universal ECU IDs, flash maps, firmware images, OEM programming procedures. |
-| [OBDb/SAEJ1979](https://github.com/OBDb/SAEJ1979) | Standard OBD-II service/PID definitions. | Manufacturer-specific enhanced diagnostics or ECU flashing. |
+| [OBDb/SAEJ1979](https://github.com/OBDb/SAEJ1979) | A pinned snapshot is imported at `data/automotive/obdb/SAEJ1979/`: 205 standard OBD-II requests and 1,095 signal definitions. CC BY-SA 4.0. | Manufacturer-specific enhanced diagnostics or ECU flashing. Upstream asks products shipping OBDb data to contact `obdb@clutch.engineering` before launch; preserve attribution and ShareAlike obligations. |
 | [OBDb vehicle repositories](https://github.com/OBDb) | Community diagnostic definitions for selected models, including [Honda Accord](https://github.com/OBDb/Honda-Accord), [Mazda 3](https://github.com/OBDb/Mazda-3), [Toyota Prius](https://github.com/OBDb/Toyota-Prius), and other repositories in the organization. | Complete coverage across all generations, markets, ECUs or model years; each repository must be inspected. |
 | [rusEFI](https://github.com/rusefi/rusefi) | Open ECU firmware, hardware designs, tuning software, simulator and tests for the rusEFI ecosystem. | Production OEM ECU firmware for arbitrary cars. |
 | [python-OBD](https://github.com/brendan-w/python-OBD) | OBD-II live data commands and adapter communication; upstream README says GPL v2. | OEM-level programming, flash maps or guaranteed PID support on every car. |
@@ -18,7 +18,7 @@ This catalog is the first curated source registry for OAE. It is deliberately co
 
 1. Pin every imported source to an immutable commit SHA before a production import. Branch names in the manifest are discovery references, not reproducible versions.
 2. Record upstream repository, commit, original path, file SHA-256, retrieval timestamp and license evidence for every imported artifact.
-3. Do not redistribute a source until its exact license and file-level notices have been checked. A public GitHub repository is not automatically public-domain or freely redistributable.
+3. Do not redistribute a source until its exact license and file-level notices have been checked. OBDb's prelaunch contact request must be honored before shipping a product containing its data. A public GitHub repository is not automatically public-domain or freely redistributable.
 4. Preserve vehicle applicability exactly as the source states it: make, model, generation, year range, engine, market, ECU and protocol. Unknown means `null`, never a guessed value.
 5. Store each data item with an evidence level: `unverified`, `source_documented`, `bench_tested`, `vehicle_tested`, or `oem_validated`.
 6. Keep CAN/DBC, standard OBD PIDs, enhanced diagnostics, ECU identification, firmware, flash layout, security access, programming procedure, pinout and VCI compatibility as separate capabilities.
