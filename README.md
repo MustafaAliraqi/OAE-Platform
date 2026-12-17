@@ -19,6 +19,9 @@
     crates/
       oae-core/       Shared domain types, capabilities, and safety decisions
       oae-can/        CAN frame model and validation
+      oae-dbc/        DBC parsing, signal extraction and pinned OpenDBC catalog
+      oae-socketcan/  Linux Classical CAN raw SocketCAN adapter
+      oae-knowledge/  Versioned SQLite automotive knowledge graph and evidence store
       oae-transport/  Hardware-independent VCI adapter contracts
       oae-virtual-can/ Deterministic in-memory CAN bus, fault injection and CanChannel adapter
       oae-isotp/      Classical CAN ISO-TP frame primitives and reassembly
@@ -33,7 +36,7 @@
 
 ## Current implementation boundary
 
-The workspace includes shared domain types, CAN frame validation, hardware-independent adapter traits, a deterministic in-memory CAN bus with identifier filters, bounded endpoint queues, one-shot drop/duplicate fault injection, endpoint retirement on close/drop and a CanChannel wrapper, Classical CAN ISO-TP parsing/segmentation/reassembly, UDS request/response codecs and a P2/P2* transaction manager, OBD-II request and common PID/DTC decoders, including supported-PID bitmap parsing and exact-length checks for implemented RPM/speed/coolant PIDs, read-only Intel HEX parsing and binary comparison, evidence-backed profile validation, plugin manifest validation, a minimal virtual ECU and a CLI.
+The workspace includes shared domain types, CAN frame validation, a Rust DBC parser with 58 embedded OpenDBC databases, a Linux SocketCAN raw-frame adapter, a versioned SQLite knowledge store, hardware-independent adapter traits, a deterministic in-memory CAN bus with identifier filters, bounded endpoint queues, one-shot drop/duplicate fault injection, endpoint retirement on close/drop and a CanChannel wrapper, Classical CAN ISO-TP parsing/segmentation/reassembly, UDS request/response codecs and a P2/P2* transaction manager, OBD-II request and common PID/DTC decoders, including supported-PID bitmap parsing and exact-length checks for implemented RPM/speed/coolant PIDs, read-only Intel HEX parsing and binary comparison, evidence-backed profile validation, plugin manifest validation, a minimal virtual ECU and a CLI.
 
 VirtualCanNetwork exposes the in-memory bus through CanChannel endpoints. Its logical ticks are not physical time, and the bus does not simulate arbitration, bus-off, electrical faults or controller behavior. The oae-diagnostic crate adapts a supplied CanChannel to Classical CAN normal-addressing ISO-TP, including Flow Control, block size, STmin, N_Bs, N_Cr and automatic receive Flow Control. UdsClient provides P2/P2* and NRC 0x78 handling. VirtualEcuNode can serve one decoded UDS request over a UdsChannel; an integration test exercises the full software path through VirtualCanNetwork and a multi-frame VIN response. These are software tests, not hardware or vehicle qualification. Remaining gaps include CAN FD/extended addressing, cancellation, async/multi-ECU sessions, S3 keep-alive scheduling, broad service codecs, OEM data and physical VCI drivers. Plugin manifests are validated, but plugin loading and sandbox enforcement are not implemented. No physical VCI driver or physical ECU programming workflow exists.
 
@@ -72,6 +75,7 @@ The OBD-II decode panels accept manually supplied response bytes. They do not pe
 
 - [Long-horizon automotive infrastructure (2006–2056)](docs/LONG_TERM_INFRASTRUCTURE.md)
 - [DBC engine and OpenDBC integration](docs/DBC_ENGINE.md)
+- [Long-horizon automotive infrastructure (2006–2056)](docs/LONG_TERM_INFRASTRUCTURE.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Detailed implementation audit and missing-work register](docs/IMPLEMENTATION_AUDIT.md)
