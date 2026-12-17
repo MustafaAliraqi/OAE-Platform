@@ -1,4 +1,4 @@
-name: Format OAE audit branch
+name: Format OAE feature branch
 
 on:
   push:
@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: audit/dbc-engine-and-catalog-3
+          ref: feat/dbc-engine-and-catalog
           persist-credentials: true
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -29,4 +29,4 @@ jobs:
           git config user.email "41898282+MustafaAliraqi@users.noreply.github.com"
           git add -u
           git commit -m "style: format SocketCAN adapter"
-          git push origin HEAD:audit/dbc-engine-and-catalog-3
+          git push origin HEAD:feat/dbc-engine-and-catalog
