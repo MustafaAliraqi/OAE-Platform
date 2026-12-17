@@ -38,7 +38,9 @@ impl KnowledgeStore {
     }
 
     pub fn schema_version(&self) -> Result<i64, KnowledgeError> {
-        Ok(self.connection.pragma_query_value(None, "user_version", |row| row.get(0))?)
+        Ok(self
+            .connection
+            .pragma_query_value(None, "user_version", |row| row.get(0))?)
     }
 
     pub fn migrate(&self) -> Result<(), KnowledgeError> {
@@ -65,11 +67,17 @@ impl KnowledgeStore {
     }
 
     pub fn source_artifact_count(&self) -> Result<u64, KnowledgeError> {
-        Ok(self.connection.query_row("SELECT COUNT(*) FROM source_artifacts", [], |row| row.get(0))?)
+        Ok(self
+            .connection
+            .query_row("SELECT COUNT(*) FROM source_artifacts", [], |row| {
+                row.get(0)
+            })?)
     }
 
     pub fn evidence_event_count(&self) -> Result<u64, KnowledgeError> {
-        Ok(self.connection.query_row("SELECT COUNT(*) FROM evidence_events", [], |row| row.get(0))?)
+        Ok(self
+            .connection
+            .query_row("SELECT COUNT(*) FROM evidence_events", [], |row| row.get(0))?)
     }
 
     pub fn connection(&self) -> &Connection {
@@ -97,7 +105,16 @@ mod tests {
             [],
         ).unwrap();
         assert_eq!(store.evidence_event_count().unwrap(), 1);
-        assert!(store.connection().execute("UPDATE evidence_events SET description='changed' WHERE evidence_id='e1'", []).is_err());
-        assert!(store.connection().execute("DELETE FROM evidence_events WHERE evidence_id='e1'", []).is_err());
+        assert!(store
+            .connection()
+            .execute(
+                "UPDATE evidence_events SET description='changed' WHERE evidence_id='e1'",
+                []
+            )
+            .is_err());
+        assert!(store
+            .connection()
+            .execute("DELETE FROM evidence_events WHERE evidence_id='e1'", [])
+            .is_err());
     }
 }
