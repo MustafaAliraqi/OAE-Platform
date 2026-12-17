@@ -88,7 +88,7 @@ High-voltage systems require dedicated training, isolation controls and procedur
 ## 8. Missing foundations to track
 
 - Persistent vehicle/ECU knowledge graph and importer pipeline for OBDb and other lawful datasets.
-- DBC parser/decoder (the first pinned OpenDBC import is available; parser integration is under development).
+- DBC parser/decoder for the 58 pinned OpenDBC files is implemented in Rust and exposed in the GUI; exact vehicle applicability and coverage expansion remain open work.
 - ODX/PDX, A2L, ARXML, LDF and MDF readers, each with independent licensing and conformance review.
 - SocketCAN and J2534 adapter drivers; serial/Bluetooth ELM327 is a limited OBD adapter, not a universal VCI.
 - CAN capture/replay, trace annotations, bus topology and gateway routing model.
