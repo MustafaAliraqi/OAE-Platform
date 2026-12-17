@@ -34,6 +34,8 @@ jobs:
         run: cargo test --workspace
       - name: Build CLI
         run: cargo build -p oae-cli --release
+      - name: Validate automotive data provenance
+        run: python scripts/validate_automotive_data.py
       - name: Validate example vehicle profile
         run: cargo run -p oae-cli -- validate-vehicle-profile examples/profiles/example-vehicle.json
       - name: Validate example plugin manifest
