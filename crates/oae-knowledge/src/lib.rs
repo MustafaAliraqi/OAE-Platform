@@ -2,7 +2,8 @@
 
 //! Versioned, offline-first SQLite knowledge store for evidence-backed automotive records.
 
-use rusqlite::Connection;
+use rusqlite::{params, Connection};
+use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 const SCHEMA_V1: &str = include_str!("../migrations/0001_initial.sql");
@@ -80,6 +81,33 @@ impl KnowledgeStore {
             .query_row("SELECT COUNT(*) FROM evidence_events", [], |row| row.get(0))?)
     }
 
+    /// Register the pinned upstream DBC files as immutable source artifacts.
+    /// The bytes remain in the versioned repository bundle; SQLite stores their
+    /// SHA-256 identities, source revision, license and repository URI.
+    pub fn seed_open_dbc_sources(&self) -> Result<u64, KnowledgeError> {
+        let tx = self.connection.unchecked_transaction()?;
+        let mut inserted = 0_u64;
+        for database in oae_dbc::catalog::DATABASES {
+            let source_path = format!("opendbc/dbc/{}", database.filename);
+            let source_id = format!("opendbc:{}", database.id);
+            let sha256 = format!("{:x}", Sha256::digest(database.content.as_bytes()));
+            let uri = format!(
+                "https://github.com/commaai/opendbc/blob/8ce7a970bc461da138aa5e54239afcfd02d5b4ca/{}",
+                source_path
+            );
+            inserted += tx.execute(
+                "INSERT OR IGNORE INTO source_artifacts
+                 (source_id, repository, revision, source_path, sha256, license_id,
+                  license_review_status, acquired_at, raw_content_uri)
+                 VALUES (?1, 'commaai/opendbc', '8ce7a970bc461da138aa5e54239afcfd02d5b4ca',
+                         ?2, ?3, 'MIT', 'approved', '2026-12-17', ?4)",
+                params![source_id, source_path, sha256, uri],
+            )? as u64;
+        }
+        tx.commit()?;
+        Ok(inserted)
+    }
+
     pub fn connection(&self) -> &Connection {
         &self.connection
     }
@@ -95,6 +123,9 @@ mod tests {
         assert_eq!(store.schema_version().unwrap(), 1);
         assert!(store.table_count().unwrap() >= 16);
         assert_eq!(store.source_artifact_count().unwrap(), 0);
+        assert_eq!(store.seed_open_dbc_sources().unwrap(), 58);
+        assert_eq!(store.seed_open_dbc_sources().unwrap(), 0);
+        assert_eq!(store.source_artifact_count().unwrap(), 58);
     }
 
     #[test]
