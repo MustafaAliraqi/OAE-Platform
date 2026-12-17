@@ -38,8 +38,9 @@ To build locally, install the Android SDK/NDK and Java 17+, then run:
 
 ```sh
 rustup target add aarch64-linux-android
-npx --yes @tauri-apps/cli@2.11.5 android init --ci
-npx --yes @tauri-apps/cli@2.11.5 android build --ci --debug --apk --target aarch64 --ignore-version-mismatches
+cargo install tauri-cli --version 2.11.5 --locked --force
+cargo tauri android init --ci
+cargo tauri android build --ci --debug --apk --target aarch64 --ignore-version-mismatches
 ```
 
 The Android workflow temporarily uses Tauri CLI 2.11.5 with API 36 because CLI 2.13.x currently requires Android API 37, which is not yet available from Google's SDK repository. The native app still uses Tauri 2.13.1; the CLI version mismatch is explicitly ignored for Android scaffolding/build only. Re-align the CLI when API 37 becomes available.

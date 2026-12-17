@@ -33,12 +33,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version 2.11.5 --locked
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
@@ -51,10 +50,10 @@ jobs:
           echo "NDK_HOME=${ANDROID_HOME}/ndk/29.0.13846066" >> "$GITHUB_ENV"
       - name: Initialize Tauri Android project
         working-directory: apps/native
-        run: npx --yes @tauri-apps/cli@2.11.5 android init --ci --skip-targets-install
+        run: cargo tauri android init --ci --skip-targets-install
       - name: Build arm64 debug APK
         working-directory: apps/native
-        run: npx --yes @tauri-apps/cli@2.11.5 android build --ci --debug --apk --target aarch64 --ignore-version-mismatches
+        run: cargo tauri android build --ci --debug --apk --target aarch64 --ignore-version-mismatches
       - name: Stage and verify APK artifact
         env:
           SOURCE_COMMIT: ${{ github.sha }}
