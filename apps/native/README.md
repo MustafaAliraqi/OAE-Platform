@@ -27,12 +27,12 @@ The `Android APK` workflow initializes the Android project, builds one arm64 deb
 ```sh
 rustup target add aarch64-linux-android
 cd apps/native
-npx --yes @tauri-apps/cli@2.13.1 android init --ci
-npx --yes @tauri-apps/cli@2.13.1 android dev
-npx --yes @tauri-apps/cli@2.13.1 android build --ci --debug --apk --target aarch64
+npx --yes @tauri-apps/cli@2.11.5 android init --ci
+npx --yes @tauri-apps/cli@2.11.5 android dev
+npx --yes @tauri-apps/cli@2.11.5 android build --ci --debug --apk --target aarch64 --ignore-version-mismatches
 ```
 
-Android builds require JDK 17+, Android SDK platform/build tools and the NDK. No iOS IPA is built; iOS packaging is deferred until a macOS/Xcode environment and Apple signing assets are available. USB/Bluetooth VCI access is not implemented.
+Android builds require JDK 17+, Android SDK platform/build tools and NDK 29. The Android workflow temporarily uses CLI 2.11.5 with SDK API 36 because CLI 2.13.1 requires API 37, which is not currently available from Google's SDK repository. The native app still uses Tauri 2.13.1; the CLI mismatch is ignored for Android scaffolding/build only and should be removed when API 37 is available. No iOS IPA is built; iOS packaging is deferred until a macOS/Xcode environment and Apple signing assets are available. USB/Bluetooth VCI access is not implemented.
 
 ## API and permissions
 

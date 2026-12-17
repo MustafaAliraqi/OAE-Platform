@@ -6,7 +6,7 @@ This audit describes the Android/data follow-up on `feat/android-apk-and-current
 
 OAE is an experimental, read-only engineering workbench with a Rust workspace, a shared GUI API, a local web interface, and a Tauri native shell. Several protocol and data-analysis paths are implemented, but this is not a qualified vehicle diagnostics product:
 
-- The Android application is a Tauri scaffold. This follow-up adds an automated arm64 debug APK build; its artifact is available only after that workflow succeeds. There is no stable release APK.
+- The Android application is a Tauri scaffold. An automated arm64 debug APK build is configured, using Tauri CLI 2.11.5/API 36 because CLI 2.13.1 requires the unavailable API 37 package. The APK artifact is available only after that workflow succeeds; there is no stable release APK.
 - iOS IPA production is deferred; it requires macOS/Xcode and Apple signing assets.
 - Windows, Linux and macOS native-shell CI checks compile the Rust shell. They do not prove an installable desktop package or hardware access.
 - ELM327 serial OBD-II and Linux SocketCAN receive paths exist in software, but no physical VCI or vehicle has been qualified.
