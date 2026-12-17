@@ -6,6 +6,8 @@
 use oae_can::{CanFormat, CanFrame};
 use oae_core::{DeviceCapabilities, DeviceId, DeviceInfo, TransportKind};
 use oae_transport::{CanAdapter, CanChannel, CanChannelConfig, TransportError};
+#[cfg(target_os = "linux")]
+use socketcan::Socket;
 use std::time::Duration;
 
 #[derive(Debug, Default)]
@@ -99,7 +101,7 @@ struct SocketCanChannel {
 impl CanChannel for SocketCanChannel {
     fn send(&mut self, frame: &CanFrame) -> Result<(), TransportError> {
         use socketcan::{
-            CanDataFrame, EmbeddedFrame, ExtendedId, Frame as SocketFrame, Id, Socket, StandardId,
+            CanDataFrame, EmbeddedFrame, ExtendedId, Id, Socket, StandardId,
         };
         frame
             .validate()
