@@ -181,6 +181,19 @@ mod tests {
         assert_eq!(values[0].description.as_deref(), Some("Closed loop"));
     }
 
+
+    #[test]
+    fn reads_the_pinned_upstream_saej1979_pack_without_embedding_it() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../data/automotive/obdb/SAEJ1979/signalsets/v3/default.json");
+        let catalog = ObdbCatalog::load_from_path(path).unwrap();
+        assert_eq!(catalog.command_count(), 205);
+        assert!(catalog.notice().unwrap().contains("obdb@clutch.engineering"));
+        let rpm = catalog.decode_pid(0x01, 0x0C, &[0x1A, 0xF8]).unwrap();
+        assert_eq!(rpm[0].id, "RPM");
+        assert_eq!(rpm[0].value, Some(1726.0));
+    }
+
     #[test]
     fn refuses_to_guess_when_payload_is_short() {
         let catalog = ObdbCatalog::from_json(FIXTURE).unwrap();
