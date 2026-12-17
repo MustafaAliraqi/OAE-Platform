@@ -5,3 +5,5 @@ This feature branch contains the DBC parser, pinned OpenDBC data catalog, Rust G
 The branch has been formatted by rustfmt after adding the ELM327 and OBDb crates. Re-run the full CI matrix.
 
 ELM327 Clippy findings fixed; rerun quality checks.
+
+Formatted SocketCAN request/response API variants; rerun CI.
