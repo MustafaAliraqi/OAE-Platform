@@ -17,11 +17,11 @@ fn main() -> io::Result<()> {
     for incoming in listener.incoming() {
         match incoming {
             Ok(stream) => {
-                thread::spawn(move || {
+                drop(thread::spawn(move || {
                     if let Err(error) = handle(stream) {
                         eprintln!("request error: {error}");
                     }
-                });
+                }));
             }
             Err(error) => eprintln!("connection error: {error}"),
         }
