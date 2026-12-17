@@ -12,7 +12,7 @@
   "artifact": {
     "upstream_path": "signalsets/v3/default.json",
     "local_path": "data/automotive/obdb/SAEJ1979/signalsets/v3/default.json",
-    "bytes": 283488,
+    "bytes": 283495,
     "commands": 205,
     "signals": 1095,
     "git_blob_sha": "cdc57baf75d192301d248a92f7f5a4b5d820c68e"

@@ -33,7 +33,8 @@ for source in manifest.get("sources", []):
     if source.get("license_status") not in {
         "approved", "declared_upstream_verify_file",
         "verify_upstream_license_before_redistribution",
-        "component_level_review_required", "not_redistributable"
+        "component_level_review_required", "not_redistributable",
+        "approved_with_attribution_sharealike_and_prelaunch_contact_required"
     }:
         fail(f"{sid}: explicit license review status required")
 

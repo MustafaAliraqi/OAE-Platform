@@ -194,7 +194,7 @@ impl ObdTransport for Elm327Channel {
 }
 
 fn parse_elm_response(response: &str, command: &str) -> Result<Vec<u8>, ObdTransportError> {
-    for line in response.lines() {
+    for line in response.split(['\r', '\n']) {
         let line = line.trim().trim_end_matches('>').trim();
         if line.is_empty()
             || line.eq_ignore_ascii_case(command)
