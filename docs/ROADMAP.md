@@ -58,7 +58,8 @@ A clean checkout builds reproducibly with the committed lockfile; CI tests the d
 
 ### Remaining
 - [ ] Add the missing CAN frame semantics needed for reliable capture/replay: error and remote frames, flags, controller/bus state and timestamp metadata.
-- [ ] Implement and validate Linux SocketCAN adapter, including interface discovery, link state, error reporting and loopback tests.
+- [x] Implement Linux SocketCAN interface discovery and Classical CAN raw-frame channel (software implementation).
+- [ ] Validate SocketCAN link state, physical controller behavior, error reporting and hardware loopback tests.
 - [ ] Implement a Windows J2534 adapter using the documented vendor API; isolate vendor DLL calls and avoid redistributing restricted SDK files.
 - [ ] Add adapter discovery, capability conformance tests and explicit driver/firmware compatibility records.
 - [ ] Add capture recording, filtering, deterministic replay and privacy controls.
