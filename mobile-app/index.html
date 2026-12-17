@@ -72,7 +72,16 @@
         <button class="btn primary" id="decodePid" style="margin-top:10px">فك ترميز PID بواسطة Rust</button>
         <div id="pidOutput" class="result" aria-live="polite"></div>
       </div>
-      <div class="notice">هذه الأدوات تفك ترميز بيانات OBD-II المدخلة يدوياً. قراءة بيانات حية من ECU تتطلب VCI فعلياً وتعريفاً مدعوماً، وهو غير متاح بعد.</div>
+      <div class="panel">
+        <h3>قراءة حية عبر ELM327 (OBD-II)</h3>
+        <p style="color:var(--muted);font-size:11px;line-height:1.7">اكتشاف منافذ USB/Serial ثم الاتصال بمحوّل ELM327 متوافق لقراءة PID القياسي المحدد أعلاه. هذا ليس J2534 ولا تشخيص OEM موسع.</p>
+        <button class="btn secondary" id="refreshObdAdapters">اكتشاف محولات OBD</button>
+        <select id="obdAdapterSelect" style="width:100%;margin-top:9px;background:#091321;border:1px solid #31445e;border-radius:11px;color:white;padding:12px"><option value="">لم يتم اكتشاف محول</option></select>
+        <select id="obdBaudRate" style="width:100%;margin-top:9px;background:#091321;border:1px solid #31445e;border-radius:11px;color:white;padding:12px"><option value="38400">38400 baud</option><option value="115200">115200 baud</option><option value="9600">9600 baud</option></select>
+        <button class="btn primary" id="readLivePid" style="margin-top:10px">قراءة PID مباشرة من السيارة</button>
+        <div id="livePidOutput" class="result" aria-live="polite"></div>
+      </div>
+      <div class="notice">قراءة البيانات الحية تتطلب محول ELM327 حقيقياً ومنفذاً تسلسلياً صالحاً. دعم المحولات التجارية المقلدة يختلف، ولم يتم اختبار جهاز فعلي في هذه المرحلة.</div>
     </section>
 
     <section id="ecu" class="view">
