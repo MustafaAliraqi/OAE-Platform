@@ -113,6 +113,7 @@ impl Database {
                 let name = parts
                     .next()
                     .ok_or_else(|| parse_err(line_no, "missing BO_ name"))?
+                    .trim_end_matches(':')
                     .to_owned();
                 let len_token = parts
                     .next()
@@ -121,8 +122,8 @@ impl Database {
                     .trim_end_matches(':')
                     .parse::<u8>()
                     .map_err(|_| parse_err(line_no, "invalid BO_ length"))?;
-                if length == 0 || length > 64 {
-                    return Err(parse_err(line_no, "message length must be 1..64 bytes"));
+                if length > 64 {
+                    return Err(parse_err(line_no, "message length must be 0..64 bytes"));
                 }
                 let sender = parts.next().unwrap_or("").to_owned();
                 if db
