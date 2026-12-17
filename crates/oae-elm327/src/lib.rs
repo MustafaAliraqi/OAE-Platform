@@ -53,7 +53,7 @@ impl Elm327Adapter {
                 "requested port is not present in the serial-port discovery list".into(),
             ));
         }
-        let mut port = serialport::new(port_name, self.baud_rate)
+        let port = serialport::new(port_name, self.baud_rate)
             .timeout(Duration::from_millis(100))
             .open()
             .map_err(|error| ObdTransportError::Io(error.to_string()))?;
@@ -182,10 +182,11 @@ impl ObdTransport for Elm327Channel {
         timeout: Duration,
     ) -> Result<ObdResponse, ObdTransportError> {
         let bytes = request.encode()?;
-        let command = bytes
-            .iter()
-            .map(|byte| format!("{byte:02X}"))
-            .collect::<String>();
+        let mut command = String::with_capacity(bytes.len() * 2);
+        for byte in &bytes {
+            use std::fmt::Write as _;
+            write!(&mut command, "{byte:02X}").expect("writing to String cannot fail");
+        }
         let response = self.send_command(&command, timeout)?;
         let payload = parse_elm_response(&response, &command)?;
         Ok(ObdResponse::decode_for_request(request, &payload)?)
