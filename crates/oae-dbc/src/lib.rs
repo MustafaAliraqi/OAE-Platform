@@ -207,7 +207,9 @@ impl Database {
                 });
             }
             if let Some(mux) = &signal.multiplex {
-                if mux == "M" { /* decode the selector as a normal signal too */ }
+                if mux == "M" {
+                    continue;
+                }
                 let selector =
                     mux.strip_prefix('m')
                         .ok_or_else(|| DbcError::UnsupportedMultiplexing {

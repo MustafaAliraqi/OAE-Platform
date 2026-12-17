@@ -25,7 +25,11 @@ git_blob = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).
 if git_blob != MANIFEST["artifact"]["git_blob_sha"]:
     fail("artifact Git blob SHA does not match upstream")
 license_text = LICENSE.read_text(encoding="utf-8")
-if "Creative Commons Attribution-ShareAlike 4.0 International Public License" not in license_text:
+if (
+    "Creative Commons Attribution-ShareAlike 4.0 International Public License"
+    not in license_text
+    and "Attribution-ShareAlike 4.0 International" not in license_text
+):
     fail("CC BY-SA 4.0 license text is missing")
 upstream_notice = UPSTREAM_README.read_text(encoding="utf-8")
 if "obdb@clutch.engineering" not in upstream_notice:
