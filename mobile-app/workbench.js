@@ -91,6 +91,37 @@
       show(out,'<b>'+esc(frame.message_name)+'</b><br>Database: <code>'+esc(frame.database)+'</code><br>CAN ID: <code>0x'+frame.message_id.toString(16).toUpperCase()+'</code> · '+frame.actual_length+' bytes<br><br>'+ (rows||"لا توجد إشارات فعالة في هذا الإطار."));
     } catch(e) { show(out,"فشل فك إطار CAN: "+esc(e.message)); }
   });
+
+  const obdAdapterSelect = $("obdAdapterSelect");
+  async function refreshObdAdapters() {
+    const output=$("livePidOutput");
+    show(output,"جارٍ فحص منافذ Serial وUSB…");
+    try {
+      const result=await api({command:"list_obd_adapters"});
+      if(result.result!=="obd_adapter_catalog") throw new Error("استجابة غير متوقعة");
+      const devices=result.devices||[];
+      obdAdapterSelect.innerHTML='<option value="">اختر محول OBD</option>'+devices.map(device=>
+        '<option value="'+esc(device.id)+'">'+esc(device.model||"Serial OBD adapter")+' — '+esc(device.id)+'</option>'
+      ).join("");
+      show(output,devices.length?"تم اكتشاف "+devices.length+" منفذ. اسم المحول لا يثبت توافقه حتى ينجح الاتصال.":"لم يتم العثور على منافذ تسلسلية.");
+    } catch(e) { show(output,"فشل اكتشاف المحولات: "+esc(e.message)); }
+  }
+  $("refreshObdAdapters")?.addEventListener("click",refreshObdAdapters);
+  $("readLivePid")?.addEventListener("click",async()=>{
+    const port_name=obdAdapterSelect?.value;
+    const pid=Number.parseInt($("pidSelect")?.value||"",16);
+    const baud_rate=Number.parseInt($("obdBaudRate")?.value||"38400",10);
+    const output=$("livePidOutput");
+    if(!port_name){show(output,"اختر منفذ ELM327 أولاً.");return;}
+    if(!Number.isInteger(pid)){show(output,"اختر PID قياسياً صالحاً.");return;}
+    show(output,"جارٍ تهيئة ELM327 وإرسال طلب OBD-II…");
+    try{
+      const result=await api({command:"read_obd_pid",port_name,baud_rate,pid,timeout_ms:8000});
+      if(result.result!=="obd_pid_read")throw new Error("استجابة غير متوقعة");
+      const raw=result.raw_data.map(b=>b.toString(16).padStart(2,"0").toUpperCase()).join(" ");
+      show(output,"<b>PID 0x"+result.pid.toString(16).toUpperCase()+"</b><br>"+(result.value===null?"تم الاستلام دون decoder مدمج لهذا PID.":result.value+" "+esc(result.unit||""))+"<br><small>Raw: <code>"+esc(raw)+"</code></small>");
+    }catch(e){show(output,"فشل الاتصال/القراءة: "+esc(e.message));}
+  });
   api({command:"get_knowledge_status"}).then(result=>{
     const node=$("knowledgeStatus");
     if(node && result.result==="knowledge_status"){
