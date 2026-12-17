@@ -14,13 +14,14 @@ use oae_simulator::VirtualEcu;
 use oae_uds::{UdsRequest, UdsResponse};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::path::PathBuf;
+use std::sync::{Mutex, MutexGuard, OnceLock};
 use thiserror::Error;
 
 pub const API_VERSION: u16 = 1;
 
-static KNOWLEDGE_STORE: OnceLock<Result<Mutex<oae_knowledge::KnowledgeStore>, String>> = OnceLock::new();
+static KNOWLEDGE_STORE: OnceLock<Result<Mutex<oae_knowledge::KnowledgeStore>, String>> =
+    OnceLock::new();
 
 static DBC_CACHE: OnceLock<Mutex<HashMap<&'static str, Result<oae_dbc::Database, String>>>> =
     OnceLock::new();
@@ -321,16 +322,24 @@ fn knowledge_store() -> Result<MutexGuard<'static, oae_knowledge::KnowledgeStore
     let initialized = KNOWLEDGE_STORE.get_or_init(|| {
         let directory = std::env::var_os("OAE_DATA_DIR")
             .map(PathBuf::from)
-            .or_else(|| std::env::var_os("XDG_DATA_HOME").map(|p| PathBuf::from(p).join("oae-platform")))
-            .or_else(|| std::env::var_os("HOME").map(|p| PathBuf::from(p).join(".local/share/oae-platform")))
+            .or_else(|| {
+                std::env::var_os("XDG_DATA_HOME").map(|p| PathBuf::from(p).join("oae-platform"))
+            })
+            .or_else(|| {
+                std::env::var_os("HOME").map(|p| PathBuf::from(p).join(".local/share/oae-platform"))
+            })
             .unwrap_or_else(|| PathBuf::from(".oae-platform"));
         std::fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
         oae_knowledge::KnowledgeStore::open(directory.join("automotive-knowledge.sqlite3"))
             .map(Mutex::new)
             .map_err(|error| error.to_string())
     });
-    let mutex = initialized.as_ref().map_err(|error| AppApiError::Diagnostic(error.clone()))?;
-    mutex.lock().map_err(|_| AppApiError::Diagnostic("knowledge database lock is poisoned".into()))
+    let mutex = initialized
+        .as_ref()
+        .map_err(|error| AppApiError::Diagnostic(error.clone()))?;
+    mutex
+        .lock()
+        .map_err(|_| AppApiError::Diagnostic("knowledge database lock is poisoned".into()))
 }
 fn cached_dbc(id: &'static str, content: &'static str) -> Result<oae_dbc::Database, String> {
     let cache = DBC_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
