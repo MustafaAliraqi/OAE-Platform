@@ -75,7 +75,6 @@ The OBD-II decode panels accept manually supplied response bytes. They do not pe
 
 - [Long-horizon automotive infrastructure (2006–2056)](docs/LONG_TERM_INFRASTRUCTURE.md)
 - [DBC engine and OpenDBC integration](docs/DBC_ENGINE.md)
-- [Long-horizon automotive infrastructure (2006–2056)](docs/LONG_TERM_INFRASTRUCTURE.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Detailed implementation audit and missing-work register](docs/IMPLEMENTATION_AUDIT.md)
