@@ -91,6 +91,12 @@
       show(out,'<b>'+esc(frame.message_name)+'</b><br>Database: <code>'+esc(frame.database)+'</code><br>CAN ID: <code>0x'+frame.message_id.toString(16).toUpperCase()+'</code> · '+frame.actual_length+' bytes<br><br>'+ (rows||"لا توجد إشارات فعالة في هذا الإطار."));
     } catch(e) { show(out,"فشل فك إطار CAN: "+esc(e.message)); }
   });
+  api({command:"get_knowledge_status"}).then(result=>{
+    const node=$("knowledgeStatus");
+    if(node && result.result==="knowledge_status"){
+      node.textContent="Schema v"+result.schema_version+" · "+result.table_count+" tables · "+result.source_artifact_count+" source records · "+result.evidence_event_count+" evidence events";
+    }
+  }).catch(error=>{const node=$("knowledgeStatus");if(node)node.textContent="قاعدة المعرفة غير متاحة: "+error.message;});
   api({command:"get_status"}).then(result=>{
     const node=$("engineStatus");
     if(node) node.textContent="محرك Rust متصل · API "+result.api_version+" · "+result.mode;
