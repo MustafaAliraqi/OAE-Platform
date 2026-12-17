@@ -3,11 +3,15 @@
 //! Linux SocketCAN raw-frame adapter. Interface configuration (bitrate, restart,
 //! listen-only controller mode) remains an OS/admin responsibility.
 
+#[cfg(target_os = "linux")]
 use oae_can::{CanFormat, CanFrame};
-use oae_core::{DeviceCapabilities, DeviceId, DeviceInfo, TransportKind};
+#[cfg(target_os = "linux")]
+use oae_core::{DeviceCapabilities, TransportKind};
+use oae_core::{DeviceId, DeviceInfo};
 use oae_transport::{CanAdapter, CanChannel, CanChannelConfig, TransportError};
 #[cfg(target_os = "linux")]
 use socketcan::Socket;
+#[cfg(target_os = "linux")]
 use std::time::Duration;
 
 #[derive(Debug, Default)]
