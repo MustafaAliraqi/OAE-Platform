@@ -127,7 +127,7 @@ impl Database {
                 return Err(DbcError::InvalidSignalLength { signal: signal.name.clone() });
             }
             if let Some(mux) = &signal.multiplex {
-                if mux == "M" { continue; }
+                if mux == "M" { /* decode the selector as a normal signal too */ }
                 let selector = mux.strip_prefix('m').ok_or_else(|| DbcError::UnsupportedMultiplexing { signal: signal.name.clone(), selector: mux.clone() })?;
                 let expected = selector.parse::<i64>().map_err(|_| DbcError::UnsupportedMultiplexing { signal: signal.name.clone(), selector: mux.clone() })?;
                 let actual = match mux_value { Some(v)=>v, None=> {
@@ -139,6 +139,7 @@ impl Database {
                 if actual != expected { continue; }
             }
             let raw=extract_raw(signal,payload)?;
+            if signal.multiplex.as_deref() == Some("M") { mux_value = Some(raw); }
             let physical=(raw as f64)*signal.factor+signal.offset;
             decoded.push(DecodedSignal {
                 name:signal.name.clone(), raw, physical, unit:signal.unit.clone(),
