@@ -6,7 +6,10 @@
 
 use oae_core::VehicleIdentity;
 use oae_firmware::{diff_images, parse_intel_hex};
-use oae_obd::{decode_coolant_temperature, decode_engine_rpm, decode_trouble_codes, decode_vehicle_speed, TroubleCode};
+use oae_obd::{
+    decode_coolant_temperature, decode_engine_rpm, decode_trouble_codes, decode_vehicle_speed,
+    TroubleCode,
+};
 use oae_simulator::VirtualEcu;
 use oae_uds::{UdsRequest, UdsResponse};
 use serde::{Deserialize, Serialize};
@@ -29,8 +32,13 @@ pub enum AppRequest {
         after_hex: String,
     },
     SimulateVirtualEcuVin,
-    DecodeObdTroubleCodes { data_hex: String },
-    DecodeObdPid { pid: u8, data_hex: String },
+    DecodeObdTroubleCodes {
+        data_hex: String,
+    },
+    DecodeObdPid {
+        pid: u8,
+        data_hex: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -65,8 +73,15 @@ pub enum AppResponse {
         payload: String,
         warning: &'static str,
     },
-    ObdTroubleCodes { codes: Vec<String> },
-    ObdPidValue { pid: u8, name: String, value: f64, unit: String },
+    ObdTroubleCodes {
+        codes: Vec<String>,
+    },
+    ObdPidValue {
+        pid: u8,
+        name: String,
+        value: String,
+        unit: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -169,18 +184,48 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
         }
         AppRequest::DecodeObdTroubleCodes { data_hex } => {
             let bytes = decode_hex(&data_hex)?;
-            let codes = decode_trouble_codes(&bytes).map_err(|error| AppApiError::Firmware(error.to_string()))?;
-            Ok(AppResponse::ObdTroubleCodes { codes: codes.into_iter().map(|TroubleCode(code)| code).collect() })
+            let codes = decode_trouble_codes(&bytes)
+                .map_err(|error| AppApiError::Firmware(error.to_string()))?;
+            Ok(AppResponse::ObdTroubleCodes {
+                codes: codes.into_iter().map(|TroubleCode(code)| code).collect(),
+            })
         }
         AppRequest::DecodeObdPid { pid, data_hex } => {
             let bytes = decode_hex(&data_hex)?;
             let (name, value, unit) = match pid {
-                0x0C => ("Engine speed", f64::from(decode_engine_rpm(&bytes).map_err(|error| AppApiError::Firmware(error.to_string()))?), "rpm"),
-                0x0D => ("Vehicle speed", f64::from(decode_vehicle_speed(&bytes).map_err(|error| AppApiError::Firmware(error.to_string()))?), "km/h"),
-                0x05 => ("Coolant temperature", f64::from(decode_coolant_temperature(&bytes).map_err(|error| AppApiError::Firmware(error.to_string()))?), "°C"),
-                _ => return Err(AppApiError::Firmware(format!("unsupported standard OBD-II PID 0x{pid:02X}"))),
+                0x0C => (
+                    "Engine speed",
+                    decode_engine_rpm(&bytes)
+                        .map_err(|error| AppApiError::Firmware(error.to_string()))?
+                        .to_string(),
+                    "rpm",
+                ),
+                0x0D => (
+                    "Vehicle speed",
+                    decode_vehicle_speed(&bytes)
+                        .map_err(|error| AppApiError::Firmware(error.to_string()))?
+                        .to_string(),
+                    "km/h",
+                ),
+                0x05 => (
+                    "Coolant temperature",
+                    decode_coolant_temperature(&bytes)
+                        .map_err(|error| AppApiError::Firmware(error.to_string()))?
+                        .to_string(),
+                    "°C",
+                ),
+                _ => {
+                    return Err(AppApiError::Firmware(format!(
+                        "unsupported standard OBD-II PID 0x{pid:02X}"
+                    )))
+                }
             };
-            Ok(AppResponse::ObdPidValue { pid, name: name.to_owned(), value, unit: unit.to_owned() })
+            Ok(AppResponse::ObdPidValue {
+                pid,
+                name: name.to_owned(),
+                value,
+                unit: unit.to_owned(),
+            })
         }
         AppRequest::SimulateVirtualEcuVin => {
             let mut ecu = VirtualEcu::default();
