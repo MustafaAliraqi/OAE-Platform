@@ -361,12 +361,12 @@ fn parse_signal(input: &str, line: usize) -> Result<Signal, DbcError> {
         .find('"')
         .map(|x| x + b1 + 1)
         .ok_or_else(|| parse_err(line, "missing unit"))?;
-    let q1 = tail[b1 + 1 + q0 + 1..]
+    let q1 = tail[q0 + 1..]
         .find('"')
-        .map(|x| x + b1 + 1 + q0 + 1)
+        .map(|x| x + q0 + 1)
         .ok_or_else(|| parse_err(line, "unterminated unit"))?;
-    let unit = tail[b1 + 1 + q0 + 1..q1].to_owned();
-    let receivers = tail[b1 + 1 + q1 + 1..]
+    let unit = tail[q0 + 1..q1].to_owned();
+    let receivers = tail[q1 + 1..]
         .split_whitespace()
         .next()
         .unwrap_or("")
