@@ -1,0 +1,30 @@
+name: Format OAE feature branch
+
+on:
+  push:
+    branches: ["audit/dbc-engine-and-catalog-3"]
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: audit/dbc-engine-and-catalog-3
+          persist-credentials: true
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Format workspace
+        run: cargo fmt --all
+      - name: Commit formatting
+        run: |
+          if git diff --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git commit -m "style: format SocketCAN adapter"
+          git push origin HEAD:audit/dbc-engine-and-catalog-3
