@@ -136,6 +136,15 @@ mod tests {
             [],
         ).unwrap();
         assert_eq!(store.evidence_event_count().unwrap(), 1);
+        assert_eq!(store.seed_open_dbc_sources().unwrap(), 58);
+        assert!(store.connection().execute(
+            "UPDATE source_artifacts SET license_id='OTHER' WHERE source_id='opendbc:byd_atto3'",
+            []
+        ).is_err());
+        assert!(store.connection().execute(
+            "DELETE FROM source_artifacts WHERE source_id='opendbc:byd_atto3'",
+            []
+        ).is_err());
         assert!(store
             .connection()
             .execute(
