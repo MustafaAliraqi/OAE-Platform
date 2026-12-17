@@ -77,6 +77,7 @@ The OBD-II decode panels accept manually supplied response bytes. They do not pe
 - [Long-horizon automotive infrastructure (2006–2056)](docs/LONG_TERM_INFRASTRUCTURE.md)
 - [DBC engine and OpenDBC integration](docs/DBC_ENGINE.md)
 - [Persistent automotive knowledge database](docs/KNOWLEDGE_DATABASE.md)
+- [ELM327 and standard OBD-II support](docs/ELM327_OBD.md)
 - [OBDb SAE J1979 data pack](data/automotive/obdb/SAEJ1979/README.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
