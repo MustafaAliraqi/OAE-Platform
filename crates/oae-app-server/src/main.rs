@@ -42,6 +42,8 @@ fn handle(mut stream: TcpStream) -> io::Result<()> {
         .next()
         .unwrap_or("/");
     let mut content_length = 0usize;
+    let mut host = String::new();
+    let mut origin = String::new();
     let mut header_bytes = request_line.len();
 
     loop {
@@ -57,10 +59,23 @@ fn handle(mut stream: TcpStream) -> io::Result<()> {
         if let Some((name, value)) = line.split_once(':') {
             if name.eq_ignore_ascii_case("content-length") {
                 content_length = value.trim().parse().unwrap_or(usize::MAX);
+            } else if name.eq_ignore_ascii_case("host") {
+                host = value.trim().to_owned();
+            } else if name.eq_ignore_ascii_case("origin") {
+                origin = value.trim().to_owned();
             }
         }
     }
 
+    if host != "127.0.0.1:8765" && host != "localhost:8765" {
+        return respond(&mut stream, 403, "text/plain", "invalid host");
+    }
+    if !origin.is_empty()
+        && origin != "http://127.0.0.1:8765"
+        && origin != "http://localhost:8765"
+    {
+        return respond(&mut stream, 403, "text/plain", "invalid origin");
+    }
     if content_length > MAX_BODY {
         return respond(
             &mut stream,
@@ -119,6 +134,7 @@ fn respond(
     let reason = match status {
         200 => "OK",
         400 => "Bad Request",
+        403 => "Forbidden",
         404 => "Not Found",
         405 => "Method Not Allowed",
         413 => "Payload Too Large",
