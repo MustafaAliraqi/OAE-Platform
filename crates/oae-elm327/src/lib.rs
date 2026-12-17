@@ -75,16 +75,8 @@ fn device_info(port: SerialPortInfo) -> DeviceInfo {
             Some("ELM327-compatible serial adapter (unverified)".into()),
             None,
         ),
-        SerialPortType::PciPort => (
-            None,
-            Some("Serial OBD adapter (unverified)".into()),
-            None,
-        ),
-        SerialPortType::Unknown => (
-            None,
-            Some("Serial OBD adapter (unverified)".into()),
-            None,
-        ),
+        SerialPortType::PciPort => (None, Some("Serial OBD adapter (unverified)".into()), None),
+        SerialPortType::Unknown => (None, Some("Serial OBD adapter (unverified)".into()), None),
     };
     DeviceInfo {
         id: DeviceId(port.port_name),
@@ -126,7 +118,9 @@ impl Elm327Channel {
                 "ELM327 reset returned no identification response".into(),
             ));
         }
-        for command in ["ATE0", "ATL0", "ATS0", "ATH0", "ATSP0", "ATCAF1", "ATAT1", "ATST32"] {
+        for command in [
+            "ATE0", "ATL0", "ATS0", "ATH0", "ATSP0", "ATCAF1", "ATAT1", "ATST32",
+        ] {
             let response = self.send_command(command, Duration::from_secs(2))?;
             if response.contains('?') {
                 return Err(ObdTransportError::Adapter(format!(
@@ -198,10 +192,7 @@ impl ObdTransport for Elm327Channel {
     }
 }
 
-fn parse_elm_response(
-    response: &str,
-    command: &str,
-) -> Result<Vec<u8>, ObdTransportError> {
+fn parse_elm_response(response: &str, command: &str) -> Result<Vec<u8>, ObdTransportError> {
     for line in response.lines() {
         let line = line.trim().trim_end_matches('>').trim();
         if line.is_empty()
@@ -212,14 +203,26 @@ fn parse_elm_response(
         {
             continue;
         }
-        if ["NO DATA", "UNABLE TO CONNECT", "STOPPED", "CAN ERROR", "BUS ERROR"]
-            .iter()
-            .any(|message| line.contains(message))
+        if [
+            "NO DATA",
+            "UNABLE TO CONNECT",
+            "STOPPED",
+            "CAN ERROR",
+            "BUS ERROR",
+        ]
+        .iter()
+        .any(|message| line.contains(message))
         {
             return Err(ObdTransportError::Adapter(line.to_owned()));
         }
-        let compact: String = line.chars().filter(|character| !character.is_whitespace()).collect();
-        if compact.is_empty() || compact.len() % 2 != 0 || !compact.bytes().all(|b| b.is_ascii_hexdigit()) {
+        let compact: String = line
+            .chars()
+            .filter(|character| !character.is_whitespace())
+            .collect();
+        if compact.is_empty()
+            || compact.len() % 2 != 0
+            || !compact.bytes().all(|b| b.is_ascii_hexdigit())
+        {
             continue;
         }
         let bytes = (0..compact.len())
@@ -290,7 +293,9 @@ mod tests {
         };
         let response = parse_elm_response("410C1AF8\r>", "010C").unwrap();
         assert_eq!(
-            ObdResponse::decode_for_request(&request, &response).unwrap().pid,
+            ObdResponse::decode_for_request(&request, &response)
+                .unwrap()
+                .pid,
             Some(0x0C)
         );
     }

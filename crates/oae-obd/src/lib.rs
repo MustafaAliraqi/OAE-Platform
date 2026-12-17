@@ -6,7 +6,6 @@
 use std::time::Duration;
 use thiserror::Error;
 
-
 #[derive(Debug, Error)]
 pub enum ObdTransportError {
     #[error("OBD adapter I/O error: {0}")]

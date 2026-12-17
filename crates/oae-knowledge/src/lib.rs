@@ -141,10 +141,13 @@ mod tests {
             "UPDATE source_artifacts SET license_id='OTHER' WHERE source_id='opendbc:byd_atto3'",
             []
         ).is_err());
-        assert!(store.connection().execute(
-            "DELETE FROM source_artifacts WHERE source_id='opendbc:byd_atto3'",
-            []
-        ).is_err());
+        assert!(store
+            .connection()
+            .execute(
+                "DELETE FROM source_artifacts WHERE source_id='opendbc:byd_atto3'",
+                []
+            )
+            .is_err());
         assert!(store
             .connection()
             .execute(

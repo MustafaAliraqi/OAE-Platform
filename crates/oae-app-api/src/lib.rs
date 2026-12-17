@@ -31,7 +31,12 @@ static DBC_CACHE: OnceLock<Mutex<HashMap<&'static str, Result<oae_dbc::Database,
 pub enum AppRequest {
     GetKnowledgeStatus,
     ListObdAdapters,
-    ReadObdPid { port_name: String, baud_rate: u32, pid: u8, timeout_ms: u64 },
+    ReadObdPid {
+        port_name: String,
+        baud_rate: u32,
+        pid: u8,
+        timeout_ms: u64,
+    },
     ListCanDatabases,
     DecodeCanFrame {
         database_id: String,
@@ -62,8 +67,15 @@ pub enum AppRequest {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "result", rename_all = "snake_case")]
 pub enum AppResponse {
-    ObdAdapterCatalog { devices: Vec<DeviceInfo> },
-    ObdPidRead { pid: u8, raw_data: Vec<u8>, value: Option<f64>, unit: Option<String> },
+    ObdAdapterCatalog {
+        devices: Vec<DeviceInfo>,
+    },
+    ObdPidRead {
+        pid: u8,
+        raw_data: Vec<u8>,
+        value: Option<f64>,
+        unit: Option<String>,
+    },
     KnowledgeStatus {
         schema_version: i64,
         table_count: u32,
@@ -369,10 +381,9 @@ fn knowledge_store() -> Result<MutexGuard<'static, oae_knowledge::KnowledgeStore
             })
             .unwrap_or_else(|| PathBuf::from(".oae-platform"));
         std::fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
-        let store = oae_knowledge::KnowledgeStore::open(
-            directory.join("automotive-knowledge.sqlite3"),
-        )
-        .map_err(|error| error.to_string())?;
+        let store =
+            oae_knowledge::KnowledgeStore::open(directory.join("automotive-knowledge.sqlite3"))
+                .map_err(|error| error.to_string())?;
         store
             .seed_open_dbc_sources()
             .map_err(|error| error.to_string())?;

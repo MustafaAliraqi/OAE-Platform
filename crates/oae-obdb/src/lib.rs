@@ -19,7 +19,11 @@ pub enum ObdbError {
     #[error("OBDb signal {signal} has invalid format metadata")]
     InvalidFormat { signal: String },
     #[error("OBDb signal {signal} needs {required} bits but response contains {available}")]
-    TruncatedSignal { signal: String, required: usize, available: usize },
+    TruncatedSignal {
+        signal: String,
+        required: usize,
+        available: usize,
+    },
     #[error("OBDb signal {signal} has a zero divisor")]
     ZeroDivisor { signal: String },
 }
@@ -44,7 +48,8 @@ pub struct ObdbCatalog {
 
 impl ObdbCatalog {
     pub fn from_json(input: &str) -> Result<Self, ObdbError> {
-        let root: Value = serde_json::from_str(input).map_err(|e| ObdbError::Json(e.to_string()))?;
+        let root: Value =
+            serde_json::from_str(input).map_err(|e| ObdbError::Json(e.to_string()))?;
         if !root.get("commands").and_then(Value::as_array).is_some() {
             return Err(ObdbError::Json("commands array is missing".into()));
         }
@@ -61,7 +66,10 @@ impl ObdbCatalog {
     }
 
     pub fn command_count(&self) -> usize {
-        self.root.get("commands").and_then(Value::as_array).map_or(0, Vec::len)
+        self.root
+            .get("commands")
+            .and_then(Value::as_array)
+            .map_or(0, Vec::len)
     }
 
     pub fn decode_pid(
@@ -72,11 +80,18 @@ impl ObdbCatalog {
     ) -> Result<Vec<DecodedSignal>, ObdbError> {
         let service_key = format!("{service:02X}");
         let pid_key = format!("{pid:02X}");
-        let commands = self.root["commands"].as_array().expect("validated commands");
-        let command = commands.iter().find(|command| {
-            command["cmd"].get(&service_key).and_then(Value::as_str)
-                .is_some_and(|value| value.eq_ignore_ascii_case(&pid_key))
-        }).ok_or(ObdbError::CommandNotFound { service, pid })?;
+        let commands = self.root["commands"]
+            .as_array()
+            .expect("validated commands");
+        let command = commands
+            .iter()
+            .find(|command| {
+                command["cmd"]
+                    .get(&service_key)
+                    .and_then(Value::as_str)
+                    .is_some_and(|value| value.eq_ignore_ascii_case(&pid_key))
+            })
+            .ok_or(ObdbError::CommandNotFound { service, pid })?;
         let mut decoded = Vec::new();
         for signal in command["signals"].as_array().into_iter().flatten() {
             decoded.push(decode_signal(signal, payload)?);
@@ -88,7 +103,9 @@ impl ObdbCatalog {
 fn decode_signal(signal: &Value, payload: &[u8]) -> Result<DecodedSignal, ObdbError> {
     let id = signal["id"].as_str().unwrap_or("unknown").to_owned();
     let fmt = &signal["fmt"];
-    let len = fmt["len"].as_u64().map(|v| v as usize)
+    let len = fmt["len"]
+        .as_u64()
+        .map(|v| v as usize)
         .filter(|v| (1..=64).contains(v))
         .ok_or_else(|| ObdbError::InvalidFormat { signal: id.clone() })?;
     let start = fmt["bix"].as_u64().unwrap_or(0) as usize;
@@ -119,19 +136,24 @@ fn decode_signal(signal: &Value, payload: &[u8]) -> Result<DecodedSignal, ObdbEr
     let physical = (raw_signed as f64 * multiplier) / divisor + offset;
     let null_min = fmt["nullmin"].as_f64();
     let null_max = fmt["nullmax"].as_f64();
-    let is_null = null_min.is_some_and(|v| physical <= v)
-        || null_max.is_some_and(|v| physical >= v);
+    let is_null =
+        null_min.is_some_and(|v| physical <= v) || null_max.is_some_and(|v| physical >= v);
     let map_key = raw_signed.to_string();
     let mapped = fmt["map"].get(map_key.as_str());
     Ok(DecodedSignal {
         id,
-        name: signal["name"].as_str().unwrap_or("Unnamed signal").to_owned(),
+        name: signal["name"]
+            .as_str()
+            .unwrap_or("Unnamed signal")
+            .to_owned(),
         path: signal["path"].as_str().map(str::to_owned),
         raw: raw_signed,
         value: if is_null { None } else { Some(physical) },
         mapped_value: mapped.and_then(|v| v["value"].as_str()).map(str::to_owned),
-        description: mapped.and_then(|v| v["description"].as_str())
-            .or_else(|| signal["description"].as_str()).map(str::to_owned),
+        description: mapped
+            .and_then(|v| v["description"].as_str())
+            .or_else(|| signal["description"].as_str())
+            .map(str::to_owned),
         unit: fmt["unit"].as_str().map(str::to_owned),
         hidden: signal["hidden"].as_bool().unwrap_or(false),
     })
@@ -181,14 +203,16 @@ mod tests {
         assert_eq!(values[0].description.as_deref(), Some("Closed loop"));
     }
 
-
     #[test]
     fn reads_the_pinned_upstream_saej1979_pack_without_embedding_it() {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../data/automotive/obdb/SAEJ1979/signalsets/v3/default.json");
         let catalog = ObdbCatalog::load_from_path(path).unwrap();
         assert_eq!(catalog.command_count(), 205);
-        assert!(catalog.notice().unwrap().contains("obdb@clutch.engineering"));
+        assert!(catalog
+            .notice()
+            .unwrap()
+            .contains("obdb@clutch.engineering"));
         let rpm = catalog.decode_pid(0x01, 0x0C, &[0x1A, 0xF8]).unwrap();
         assert_eq!(rpm[0].id, "RPM");
         assert_eq!(rpm[0].value, Some(1726.0));
