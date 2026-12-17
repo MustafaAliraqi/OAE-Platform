@@ -46,6 +46,13 @@ impl Elm327Adapter {
                 "serial port name cannot be empty".into(),
             ));
         }
+        let available = serialport::available_ports()
+            .map_err(|error| ObdTransportError::Io(error.to_string()))?;
+        if !available.iter().any(|port| port.port_name == port_name) {
+            return Err(ObdTransportError::Adapter(
+                "requested port is not present in the serial-port discovery list".into(),
+            ));
+        }
         let mut port = serialport::new(port_name, self.baud_rate)
             .timeout(Duration::from_millis(100))
             .open()
