@@ -6,6 +6,7 @@ members = [
     "crates/oae-dbc",
     "crates/oae-transport",
     "crates/oae-socketcan",
+    "crates/oae-knowledge",
     "crates/oae-isotp",
     "crates/oae-uds",
     "crates/oae-diagnostic",
