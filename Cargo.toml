@@ -13,6 +13,7 @@ members = [
     "crates/oae-plugin-api",
     "crates/oae-simulator",
     "crates/oae-virtual-can",
+    "crates/oae-app-api",
     "crates/oae-cli",
 ]
 
