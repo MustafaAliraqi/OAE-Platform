@@ -29,7 +29,7 @@
       "license": "MIT",
       "license_status": "approved",
       "coverage": "Selected vehicle platforms, primarily CAN/ADAS interfaces; not a universal ECU part-number, flash-map, firmware or OEM programming database.",
-      "import_strategy": "Imported 58 top-level DBC files from the pinned commit; preserved upstream paths, Git blob object IDs and the MIT license in data/automotive/opendbc.",
+      "import_strategy": "Imported 58 top-level DBC files and 374 explicitly documented vehicle-platform labels from the pinned commit. DBC blobs and derived label source paths/Git blob IDs are pinned separately. Labels are descriptive upstream metadata, not OAE diagnostic, ECU or hardware compatibility claims.",
       "evidence_default": "source_documented"
     },
     {

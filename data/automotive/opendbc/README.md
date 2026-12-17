@@ -10,6 +10,11 @@ OAE vendors a pinned snapshot of the top-level DBC files from
   Git blob object IDs and local paths.
 - `python scripts/validate_opendbc_bundle.py` verifies every imported file
   against its pinned upstream Git blob SHA and counts CAN messages/signals.
+- `mobile-app/assets/opendbc-vehicle-catalog.json` contains 374 model/platform
+  labels explicitly documented in upstream `CarDocs` definitions. The source
+  values-file paths and Git blob IDs are retained, and
+  `python scripts/validate_opendbc_vehicle_catalog.py` checks the catalogue's
+  provenance metadata and deterministic structure.
 
 ## What this data provides
 
@@ -27,3 +32,9 @@ data, or ECU programming procedures. A DBC filename alone is not proof of
 model-year, market, trim, ECU, or network compatibility. Do not transmit
 decoded or encoded signals to a live vehicle without separate validation and
 a safe, vehicle-specific procedure.
+
+The 374 labels describe vehicle platforms listed by OpenDBC; they do not
+establish that OAE supports those vehicles, that a matching DBC exists for each
+label, or that any ECU diagnostic operation is compatible. Labels preserve
+upstream wording and are searchable in the mobile-first UI. No model/year
+coverage is inferred beyond the source label itself.

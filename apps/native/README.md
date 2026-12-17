@@ -16,26 +16,24 @@ cargo tauri dev
 
 Build a native desktop bundle with `cargo tauri build`.
 
-The Rust CI matrix checks formatting, Clippy and compilation of this shell on Linux, Windows and macOS. It does not produce installable desktop bundles, nor does it test Android/iOS packaging, signing or hardware compatibility.
+The Rust CI matrix checks formatting, Clippy and compilation of this shell on Linux, Windows and macOS. A separate Android workflow builds and signature-checks a debug APK; neither workflow produces signed release installers or tests hardware compatibility. iOS packaging is deferred.
 
 Platform icon assets are generated from `mobile-app/assets/oae-icon.svg`. To regenerate them, run `cargo tauri icon ../../mobile-app/assets/oae-icon.svg --output icons` from this directory.
 
-## Android and iOS initialization
+## Android debug APK
 
-Tauri mobile project generation requires the Android SDK/NDK and JDK for Android, and Xcode on macOS for iOS:
+The `Android APK` workflow initializes the Android project, builds one arm64 debug APK and verifies its debug signature. A successful run publishes a 30-day GitHub Actions artifact. The APK is signed with that run's temporary debug key; it is for testing only and cannot serve as a stable Play Store release or update channel.
 
 ```sh
+rustup target add aarch64-linux-android
 cd apps/native
-cargo tauri android init
+cargo install tauri-cli --version 2.11.5 --locked --force
+cargo tauri android init --ci
 cargo tauri android dev
-cargo tauri android build
-
-cargo tauri ios init
-cargo tauri ios dev
-cargo tauri ios build
+cargo tauri android build --ci --debug --apk --target aarch64 --ignore-version-mismatches
 ```
 
-An installable/signed Android APK/AAB or iOS IPA still requires platform SDKs, signing identities/profiles and platform-specific validation. This scaffold is not a claim that APK/IPA artifacts have been built or that USB/Bluetooth VCI access is implemented.
+Android builds require JDK 17+, Android SDK platform/build tools and NDK 29. The Android workflow temporarily uses CLI 2.11.5 with SDK API 36 because CLI 2.13.1 requires API 37, which is not currently available from Google's SDK repository. The native app still uses Tauri 2.13.1; the CLI mismatch is ignored for Android scaffolding/build only and should be removed when API 37 is available. No iOS IPA is built; iOS packaging is deferred until a macOS/Xcode environment and Apple signing assets are available. USB/Bluetooth VCI access is not implemented.
 
 ## API and permissions
 

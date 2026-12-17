@@ -1,129 +1,82 @@
 # OAE Platform
 
-**Open Automotive Engineering Platform** — an extensible platform for automotive diagnostics, vehicle-network analysis, ECU data engineering and (only where explicitly validated) programming workflows.
+**Open Automotive Engineering Platform** is an experimental, read-only automotive software workbench. Its current focus is standards-based OBD-II, CAN/DBC analysis, a shared Rust API, and evidence-tracked open data. It is not a universal vehicle diagnostic product, and no ECU programming operation is exposed.
 
-> Status: early foundation / experimental. This is not a universal vehicle diagnostic or ECU flashing product. Hardware support and vehicle coverage are capability-based and must be proven by repeatable tests.
+## Project stage
 
-## Project goals
+- **Core:** Rust workspace with DBC parsing, OBD-II and ELM327 serial support, Linux SocketCAN receive, Classical CAN ISO-TP/UDS, a virtual ECU, a SQLite knowledge store, and read-only firmware inspection.
+- **GUI:** the Arabic mobile-first web workbench connects to the Rust API when served by `oae-app-server` or run in the Tauri shell. The GitHub Pages PWA is a static web client; it has no Rust backend and cannot access vehicle adapters.
+- **Vehicles and data:** 58 pinned MIT OpenDBC CAN databases and a separately attributed catalogue of 374 upstream vehicle/platform labels. The labels are searchable but do **not** mean OAE diagnostics or ECU compatibility. SAE J1979 data is a separate CC BY-SA dataset with attribution and pre-launch contact obligations.
+- **Android:** the Android APK workflow builds an arm64 debug APK and publishes it as a 30-day GitHub Actions artifact when the workflow succeeds. It is for testing, not a Play Store release, and uses the ephemeral runner's debug signing key. It is not yet a stable release download.
+- **iOS:** IPA packaging is deferred. It requires macOS/Xcode and Apple signing assets; no IPA is currently produced.
+- **Hardware:** SocketCAN and ELM327 paths exist in software, but no physical VCI or vehicle has been qualified. J2534, CAN FD and OEM-enhanced diagnostics are not implemented.
 
-- One consistent architecture for multiple VCI adapters and operating systems.
-- Reusable transport and protocol engines, independent from OEM-specific behavior.
-- Diagnostic workflows with traceable results.
-- Safe analysis of CAN captures and ECU binary files.
-- A versioned vehicle/ECU knowledge base with evidence and confidence metadata.
-- A plugin system that does not require changing the core for every new adapter or vehicle profile.
-- Simulation-first development, followed by hardware-in-the-loop and real-vehicle validation.
+**No real-vehicle compatibility, adapter qualification, OEM validation, or ECU write support is claimed.** Simulator and source-dataset evidence are not hardware/vehicle evidence.
 
-## Repository layout
+## Build and run
 
-    crates/
-      oae-core/       Shared domain types, capabilities, and safety decisions
-      oae-can/        CAN frame model and validation
-      oae-dbc/        DBC parsing, signal extraction and pinned OpenDBC catalog
-      oae-socketcan/  Linux Classical CAN raw SocketCAN adapter
-      oae-knowledge/  Versioned SQLite automotive knowledge graph and evidence store
-      oae-elm327/     Serial ELM327 standard OBD-II adapter
-      oae-transport/  Hardware-independent VCI adapter contracts
-      oae-virtual-can/ Deterministic in-memory CAN bus, fault injection and CanChannel adapter
-      oae-isotp/      Classical CAN ISO-TP frame primitives and reassembly
-      oae-uds/        UDS codecs and P2/P2* transaction manager (ISO 14229)
-      oae-diagnostic/ Classical CAN ISO-TP adapter over CanChannel, integrated with UDS
-      oae-obd/        OBD-II modes, DTC parsing and common PID decoders
-      oae-firmware/   Read-only Intel HEX parser and binary diff
-      oae-vehicle-db/ Evidence-backed vehicle and ECU profile schema
-      oae-plugin-api/ Plugin manifest and permission validation
-      oae-simulator/  Deterministic virtual ECU for development and tests
-      oae-cli/        Initial command-line entry point
+Requirements: Rust stable; the native Tauri shell currently requires Rust 1.92 or newer.
 
-## Current implementation boundary
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo run -p oae-cli -- about
+cargo run -p oae-cli -- simulate-vin
+cargo run -p oae-app-server
+```
 
-The workspace includes shared domain types, CAN frame validation, a Rust DBC parser with 58 embedded OpenDBC databases, a Linux SocketCAN raw-frame adapter, a versioned SQLite knowledge store, hardware-independent adapter traits, a deterministic in-memory CAN bus with identifier filters, bounded endpoint queues, one-shot drop/duplicate fault injection, endpoint retirement on close/drop and a CanChannel wrapper, Classical CAN ISO-TP parsing/segmentation/reassembly, UDS request/response codecs and a P2/P2* transaction manager, OBD-II request and common PID/DTC decoders, including supported-PID bitmap parsing and exact-length checks for implemented RPM/speed/coolant PIDs, read-only Intel HEX parsing and binary comparison, evidence-backed profile validation, plugin manifest validation, a minimal virtual ECU and a CLI.
+Open `http://127.0.0.1:8765` for the connected local web workbench. The server binds to loopback. Standard OBD-II live reads need a supported serial ELM327 adapter; CAN capture needs an already configured Linux SocketCAN interface. Neither path has physical hardware qualification.
 
-VirtualCanNetwork exposes the in-memory bus through CanChannel endpoints. Its logical ticks are not physical time, and the bus does not simulate arbitration, bus-off, electrical faults or controller behavior. The oae-diagnostic crate adapts a supplied CanChannel to Classical CAN normal-addressing ISO-TP, including Flow Control, block size, STmin, N_Bs, N_Cr and automatic receive Flow Control. UdsClient provides P2/P2* and NRC 0x78 handling. VirtualEcuNode can serve one decoded UDS request over a UdsChannel; an integration test exercises the full software path through VirtualCanNetwork and a multi-frame VIN response. These are software tests, not hardware or vehicle qualification. Remaining gaps include CAN FD/extended addressing, cancellation, async/multi-ECU sessions, S3 keep-alive scheduling, broad service codecs, OEM data and physical VCI drivers. Plugin manifests are validated, but plugin loading and sandbox enforcement are not implemented. No physical VCI driver or physical ECU programming workflow exists.
+The Tauri shell is in `apps/native/`. Install the Tauri prerequisites for the host OS, then run `cargo tauri dev` there. CI checks the shell on Windows, Linux and macOS; installable desktop bundles and signatures are not currently published.
 
-The CLI validates vehicle profiles and plugin manifests, inspects Intel HEX files, compares binary files, shows policy prerequisites and exercises a virtual ECU. Simulator success is not evidence of hardware or vehicle compatibility.
+### Android test APK
 
-## Quick start
+The **Android APK** GitHub Actions workflow initializes the Tauri Android project and builds an arm64 debug APK. After a successful run, download `oae-platform-android-arm64-debug-<commit>` from that run's **Artifacts** section. Artifacts expire after 30 days and are not Play Store builds; use a stable, organization-controlled signing key before distributing a release.
 
-Requirements: Rust stable toolchain.
+To build locally, install the Android SDK/NDK and Java 17+, then run:
 
-    cargo fmt --all -- --check
-    cargo clippy --workspace --all-targets -- -D warnings
-    cargo test --workspace
-    cargo run -p oae-app-server
-    cargo run -p oae-cli -- about
-    cargo run -p oae-cli -- simulate-vin
-    cargo run -p oae-cli -- validate-vehicle-profile examples/profiles/example-vehicle.json
-    cargo run -p oae-cli -- validate-plugin-manifest examples/plugins/example-parser.json
+```sh
+rustup target add aarch64-linux-android
+cargo install tauri-cli --version 2.11.5 --locked --force
+cargo tauri android init --ci
+cargo tauri android build --ci --debug --apk --target aarch64 --ignore-version-mismatches
+```
 
-## Connected graphical interface
+The Android workflow temporarily uses Tauri CLI 2.11.5 with API 36 because CLI 2.13.x currently requires Android API 37, which is not yet available from Google's SDK repository. The native app still uses Tauri 2.13.1; the CLI version mismatch is explicitly ignored for Android scaffolding/build only. Re-align the CLI when API 37 becomes available.
 
-Run `cargo run -p oae-app-server` and open `http://127.0.0.1:8765`. The local Rust server embeds and serves the responsive Arabic GUI, then routes `/api/v1` requests directly into `oae-app-api`. The GUI currently uses the Rust engine for VIN shape validation, Intel HEX inspection, binary comparison, standard OBD-II DTC decoding, and the implemented RPM/speed/coolant PID decoders. The server binds only to loopback and rejects unexpected Host/Origin headers. It is a local browser GUI, not yet a native desktop window. The mobile PWA remains a web client; Android APK/iOS IPA packaging and native Rust FFI are not implemented.
+### Mobile web app
 
-The OBD-II decode panels accept manually supplied response bytes. They do not perform live vehicle reads. Physical VCI discovery/drivers, ECU-specific definitions, and ECU programming remain unavailable.
+`mobile-app/` is also an installable PWA. GitHub Pages publishes its static files; the offline shell and OpenDBC vehicle-label catalogue work there, but API-backed diagnostics require the local Rust server or native Tauri shell. Installing the PWA does not create an APK or IPA and does not grant native USB/Bluetooth access.
 
-## Engineering principles
+## Automotive data
 
-1. **Evidence over claims:** support is recorded per operation and exact ECU/software variant.
-2. **Capabilities over assumptions:** query adapter capabilities instead of assuming every VCI supports every bus or feature.
-3. **Layer separation:** transport, protocol, OEM behavior, diagnostic workflows and programming policy remain separate.
-4. **Safe by default:** no physical write operation is exposed by this foundation. Future programming requires exact compatibility, explicit authorization, monitored power, verified backup/recovery and bench validation.
-5. **Open interfaces, replaceable implementations:** integrations use versioned contracts.
-6. **Respect data rights:** OEM documents, calibration definitions, firmware and vendor SDKs must be used only under appropriate rights.
-7. **Unknown stays unknown:** missing ECU IDs, addresses, DID definitions, pinouts and compatibility data must not be filled with guesses.
+- [`data/automotive/opendbc/`](data/automotive/opendbc/README.md) contains the pinned DBC snapshot and its MIT notice.
+- [`mobile-app/assets/opendbc-vehicle-catalog.json`](mobile-app/assets/opendbc-vehicle-catalog.json) preserves 374 explicit model/platform labels from the same upstream revision, with source-file Git blob IDs.
+- [`data/automotive/obdb/SAEJ1979/`](data/automotive/obdb/SAEJ1979/README.md) carries the separately licensed standard OBD-II data pack.
+- [`docs/STANDARDS_AND_DATA_SOURCES.md`](docs/STANDARDS_AND_DATA_SOURCES.md) records sourcing and rights policy.
 
-## Documentation
+Run the automotive data checks with:
 
-- [Long-horizon automotive infrastructure (2006–2056)](docs/LONG_TERM_INFRASTRUCTURE.md)
-- [DBC engine and OpenDBC integration](docs/DBC_ENGINE.md)
-- [Persistent automotive knowledge database](docs/KNOWLEDGE_DATABASE.md)
-- [ELM327 and standard OBD-II support](docs/ELM327_OBD.md)
-- [OBDb SAE J1979 data pack](data/automotive/obdb/SAEJ1979/README.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Roadmap](docs/ROADMAP.md)
-- [Detailed implementation audit and missing-work register](docs/IMPLEMENTATION_AUDIT.md)
-- [Standards and data-source register](docs/STANDARDS_AND_DATA_SOURCES.md)
-- [Protocol support policy](docs/PROTOCOL_SUPPORT.md)
-- [Hardware support policy](docs/HARDWARE_SUPPORT.md)
-- [Virtual CAN bus](docs/VIRTUAL_CAN.md)
-- [Safety model](docs/SAFETY.md)
-- [Vehicle and ECU data model](docs/DATA_MODEL.md)
-- [Testing strategy](docs/TESTING.md)
-- [Release policy](docs/RELEASE.md)
-- [Changelog](CHANGELOG.md)
-- [Contributing](CONTRIBUTING.md)
-- [Security policy](SECURITY.md)
+```sh
+python scripts/validate_automotive_data.py
+python scripts/validate_opendbc_bundle.py
+python scripts/validate_opendbc_vehicle_catalog.py
+python scripts/validate_obdb_saej1979.py
+```
 
-## License
+## Safety and evidence limits
 
-This project is licensed under the MIT License; see [LICENSE](LICENSE). Third-party components and datasets retain their own licenses and attribution requirements. The MIT license for this repository does not relicense third-party dependencies or grant rights to OEM standards, firmware, calibration files, vendor SDKs, or vehicle data.
+Do not infer compatibility from a make/model/year label, DBC filename, example profile, schema, generic PID, or simulator response. Unknown vehicle/ECU identifiers remain unknown. All current firmware tools are read-only; there is no ECU unlock, coding, flashing, or recovery workflow. Review [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/HARDWARE_SUPPORT.md`](docs/HARDWARE_SUPPORT.md), and [`docs/SAFETY.md`](docs/SAFETY.md) before extending diagnostic or adapter behavior.
 
+## Repository map
 
-## Run the desktop application
+| Path | Purpose |
+|---|---|
+| `crates/` | Rust protocol, diagnostic, data, simulator, API and CLI crates |
+| `apps/native/` | Tauri desktop/mobile shell |
+| `mobile-app/` | Arabic web/PWA workbench and searchable open vehicle-label catalogue |
+| `data/automotive/` | Pinned, licensed datasets and provenance manifests |
+| `docs/` | Architecture, support boundaries, safety and roadmap |
 
-Download the latest **portable desktop package** from [GitHub Releases](https://github.com/MustafaAliraqi/OAE-Platform/releases), extract it, then open the launcher inside the extracted folder:
-
-- **Windows:** double-click `OAE-Platform.bat`.
-- **macOS:** double-click `OAE-Platform.command`. If macOS blocks the first launch, use the Gatekeeper/Open Anyway flow for an app downloaded from the internet.
-- **Linux:** run `./OAE-Platform.sh` from the extracted folder.
-
-The launcher opens an interactive menu. Choose a tool by number; file-based tools ask for the required file paths. The portable packages include the compiled program, so Rust is not required to run them. The command-line options remain available for scripts and advanced use. This is a terminal application, not a graphical window or browser application.
-
-A portable desktop package is published when a `vX.Y.Z` tag is pushed. The release workflow builds Windows x86-64, Linux x86-64 and macOS packages.
-
-### Native desktop and mobile shells
-
-A Tauri 2 native application shell now lives in `apps/native/`. It reuses the shared Arabic workbench and calls the Rust application API in-process; it is designed to generate native desktop, Android and iOS projects. The shell is a source scaffold, not a published binary: Android APK/AAB and iOS IPA artifacts have not yet been built or signed, and physical VCI USB/Bluetooth permissions/drivers are not implemented. See [native app build instructions](apps/native/README.md).
-
-The local desktop server remains available at `cargo run -p oae-app-server`. Native packaging requires each platform's SDK, build tools and signing configuration.
-
-### Publish the first release without using Git commands
-
-Open the repository's **Actions** tab, select **Release**, click **Run workflow**, choose the `main` branch, enter a version such as `v0.1.0`, then click **Run workflow**. After the quality checks and desktop builds succeed, GitHub publishes the Windows, macOS and Linux portable packages under [Releases](https://github.com/MustafaAliraqi/OAE-Platform/releases). Future releases can also be triggered by pushing a matching version tag.
-
-
-## Mobile interface (PWA)
-
-A mobile-first Arabic interface is available in `mobile-app/`. It is an installable Progressive Web App (PWA) for Android and iPhone browsers, with an offline app shell. It is currently a UI prototype: it does not connect to a physical vehicle/VCI and does not yet call the Rust diagnostic engines. The Firmware workspace now includes browser-local, read-only Intel HEX structural/checksum inspection and binary comparison with SHA-256; these tools run on selected files in the browser and are not a bridge to the Rust engine.
-
-The `Deploy mobile web app` GitHub Actions workflow publishes the folder to GitHub Pages when Pages is configured to use **GitHub Actions**. Once deployed, open the Pages URL on Android Chrome and use **Install app / Add to Home screen**; on iPhone, open the URL in Safari, tap **Share**, then **Add to Home Screen**. The iOS PWA is not an App Store IPA. A signed IPA requires a native iOS wrapper, Apple signing assets and an appropriate Apple Developer account. Android APK packaging can be added with a Capacitor/Android wrapper after the web UI and native integration are ready.
+Original OAE code is MIT-licensed. Third-party datasets, standards, dependencies, OEM information and vendor SDKs retain their own rights and licenses; see [`LICENSE`](LICENSE) and each dataset's notice.
