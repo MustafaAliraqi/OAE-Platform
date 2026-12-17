@@ -2,7 +2,7 @@
 
 //! Versioned, offline-first SQLite knowledge store for evidence-backed automotive records.
 
-use rusqlite::{Connection, OptionalExtension};
+use rusqlite::Connection;
 use thiserror::Error;
 
 const SCHEMA_V1: &str = include_str!("../migrations/0001_initial.sql");
