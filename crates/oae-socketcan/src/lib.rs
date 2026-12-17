@@ -21,7 +21,9 @@ impl CanAdapter for SocketCanAdapter {
             for entry in entries.flatten() {
                 let name = entry.file_name().to_string_lossy().into_owned();
                 let kind = std::fs::read_to_string(entry.path().join("type")).unwrap_or_default();
-                if kind.trim() != "280" { continue; }
+                if kind.trim() != "280" {
+                    continue;
+                }
                 devices.push(DeviceInfo {
                     id: DeviceId(name),
                     manufacturer: None,
@@ -42,7 +44,7 @@ impl CanAdapter for SocketCanAdapter {
                     },
                 });
             }
-            devices.sort_by(|a,b| a.id.0.cmp(&b.id.0));
+            devices.sort_by(|a, b| a.id.0.cmp(&b.id.0));
             Ok(devices)
         }
         #[cfg(not(target_os = "linux"))]
@@ -58,12 +60,16 @@ impl CanAdapter for SocketCanAdapter {
     ) -> Result<Box<dyn CanChannel>, TransportError> {
         config.validate()?;
         if config.can_fd {
-            return Err(TransportError::UnsupportedCapability("this adapter currently supports Classical CAN only".into()));
+            return Err(TransportError::UnsupportedCapability(
+                "this adapter currently supports Classical CAN only".into(),
+            ));
         }
         #[cfg(target_os = "linux")]
         {
             if device_id.0.is_empty() || device_id.0.contains('/') || device_id.0.contains("..") {
-                return Err(TransportError::InvalidConfiguration("invalid SocketCAN interface name".into()));
+                return Err(TransportError::InvalidConfiguration(
+                    "invalid SocketCAN interface name".into(),
+                ));
             }
             let socket = socketcan::CanSocket::open(&device_id.0)
                 .map_err(|e| TransportError::DeviceNotFound(format!("{}: {e}", device_id.0)))?;
@@ -75,7 +81,9 @@ impl CanAdapter for SocketCanAdapter {
         #[cfg(not(target_os = "linux"))]
         {
             let _ = device_id;
-            Err(TransportError::UnsupportedCapability("SocketCAN is available only on Linux".into()))
+            Err(TransportError::UnsupportedCapability(
+                "SocketCAN is available only on Linux".into(),
+            ))
         }
     }
 }
@@ -90,22 +98,37 @@ struct SocketCanChannel {
 #[cfg(target_os = "linux")]
 impl CanChannel for SocketCanChannel {
     fn send(&mut self, frame: &CanFrame) -> Result<(), TransportError> {
-        use socketcan::{CanDataFrame, EmbeddedFrame, ExtendedId, Frame as SocketFrame, Id, Socket, StandardId};
-        frame.validate().map_err(|e| TransportError::InvalidConfiguration(e.to_string()))?;
+        use socketcan::{
+            CanDataFrame, EmbeddedFrame, ExtendedId, Frame as SocketFrame, Id, Socket, StandardId,
+        };
+        frame
+            .validate()
+            .map_err(|e| TransportError::InvalidConfiguration(e.to_string()))?;
         if self.software_read_only {
-            return Err(TransportError::UnsupportedCapability("channel opened in software read-only mode".into()));
+            return Err(TransportError::UnsupportedCapability(
+                "channel opened in software read-only mode".into(),
+            ));
         }
         if frame.is_fd {
-            return Err(TransportError::UnsupportedCapability("CAN FD transmit is not implemented by this adapter".into()));
+            return Err(TransportError::UnsupportedCapability(
+                "CAN FD transmit is not implemented by this adapter".into(),
+            ));
         }
         let id = match frame.format {
             CanFormat::Standard => StandardId::new(frame.id as u16).map(Id::Standard),
             CanFormat::Extended => ExtendedId::new(frame.id).map(Id::Extended),
-        }.ok_or_else(|| TransportError::InvalidConfiguration("CAN identifier is out of range".into()))?;
-        let raw = CanDataFrame::new(id, &frame.data)
-            .ok_or_else(|| TransportError::InvalidConfiguration("invalid Classical CAN frame".into()))?;
-        self.socket.as_ref().ok_or(TransportError::NotConnected)?
-            .write_frame(&raw).map_err(|e| TransportError::Io(e.to_string()))
+        }
+        .ok_or_else(|| {
+            TransportError::InvalidConfiguration("CAN identifier is out of range".into())
+        })?;
+        let raw = CanDataFrame::new(id, &frame.data).ok_or_else(|| {
+            TransportError::InvalidConfiguration("invalid Classical CAN frame".into())
+        })?;
+        self.socket
+            .as_ref()
+            .ok_or(TransportError::NotConnected)?
+            .write_frame(&raw)
+            .map_err(|e| TransportError::Io(e.to_string()))
     }
 
     fn receive(&mut self, timeout: Duration) -> Result<Option<CanFrame>, TransportError> {
@@ -116,14 +139,20 @@ impl CanChannel for SocketCanChannel {
                 let id = frame.raw_id();
                 Ok(Some(CanFrame {
                     id,
-                    format: if frame.is_extended() { CanFormat::Extended } else { CanFormat::Standard },
+                    format: if frame.is_extended() {
+                        CanFormat::Extended
+                    } else {
+                        CanFormat::Standard
+                    },
                     is_fd: false,
                     bitrate_switch: false,
                     data: frame.data().to_vec(),
                 }))
             }
             Ok(SocketFrameType::Remote(_)) => Ok(None),
-            Ok(SocketFrameType::Error(frame)) => Err(TransportError::Adapter(format!("SocketCAN error frame: {frame:?}"))),
+            Ok(SocketFrameType::Error(frame)) => Err(TransportError::Adapter(format!(
+                "SocketCAN error frame: {frame:?}"
+            ))),
             Err(error) if error.kind() == std::io::ErrorKind::TimedOut => Ok(None),
             Err(error) => Err(TransportError::Io(error.to_string())),
         }
@@ -144,9 +173,17 @@ mod tests {
         let mut adapter = SocketCanAdapter;
         let result = adapter.connect(
             &DeviceId("can0".into()),
-            &CanChannelConfig { nominal_bitrate: 500_000, data_bitrate: Some(2_000_000), can_fd: true, listen_only: true },
+            &CanChannelConfig {
+                nominal_bitrate: 500_000,
+                data_bitrate: Some(2_000_000),
+                can_fd: true,
+                listen_only: true,
+            },
         );
-        assert!(matches!(result, Err(TransportError::UnsupportedCapability(_))));
+        assert!(matches!(
+            result,
+            Err(TransportError::UnsupportedCapability(_))
+        ));
     }
 
     #[test]
