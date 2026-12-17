@@ -218,3 +218,12 @@ CREATE TRIGGER IF NOT EXISTS evidence_events_no_delete
 BEFORE DELETE ON evidence_events BEGIN
     SELECT RAISE(ABORT, 'evidence events are append-only');
 END;
+
+CREATE TRIGGER IF NOT EXISTS source_artifacts_no_update
+BEFORE UPDATE ON source_artifacts BEGIN
+    SELECT RAISE(ABORT, 'source artifacts are immutable; add a new revision');
+END;
+CREATE TRIGGER IF NOT EXISTS source_artifacts_no_delete
+BEFORE DELETE ON source_artifacts BEGIN
+    SELECT RAISE(ABORT, 'source artifacts are immutable');
+END;
