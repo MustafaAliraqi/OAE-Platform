@@ -36,15 +36,15 @@
       "id": "obdb-saej1979",
       "name": "OBDb/SAEJ1979",
       "url": "https://github.com/OBDb/SAEJ1979",
-      "revision": "main",
+      "revision": "8d89d2f648d95a7ffc24d590ba15c3d71f0d14a6",
       "content_types": [
         "standard_obd2_pids",
         "diagnostic_definitions"
       ],
-      "license": null,
-      "license_status": "verify_upstream_license_before_redistribution",
-      "coverage": "SAE J1979 standard OBD service/PID definitions; not OEM enhanced diagnostics or flash programming.",
-      "import_strategy": "Review schema and license; import only documented definitions with source provenance.",
+      "license": "CC-BY-SA-4.0",
+      "license_status": "approved_with_attribution_sharealike_and_prelaunch_contact_required",
+      "coverage": "Standard SAE J1979 OBD-II service/PID request and signal definitions. Does not provide OEM enhanced diagnostics, ECU HW/SW mappings, flash maps, firmware or programming procedures.",
+      "import_strategy": "Imported as a separately attributed data pack with upstream LICENSE, README, pinned revision and manifest. Before shipping a product containing this data, contact obdb@clutch.engineering and comply with CC BY-SA 4.0.",
       "evidence_default": "source_documented"
     },
     {
