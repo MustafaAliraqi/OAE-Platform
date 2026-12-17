@@ -1,54 +1,67 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const show = (node, html) => { node.innerHTML = html; node.classList.add("show"); };
   const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const show = (node, html) => { node.innerHTML = html; node.classList.add("show"); };
+  async function api(command) {
+    const response = await fetch("/api/v1", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(command)
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || ("HTTP " + response.status));
+    return result;
+  }
   const hexInput = $("hexFile"), hexOutput = $("hexOutput");
   hexInput?.addEventListener("change", async () => {
     const file = hexInput.files?.[0]; if (!file) return;
-    show(hexOutput, "جارٍ فحص الملف محلياً…");
+    show(hexOutput, "جارٍ إرسال محتوى الملف إلى محرك Rust…");
     try {
-      const text = await file.text();
-      const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(x => x.trim().length);
-      let bytes = 0, records = 0, eof = false, base = 0, min = Infinity, max = -1;
-      const occupied = new Map(), types = new Map();
-      for (let i=0;i<lines.length;i++) {
-        const line=lines[i].trim();
-        if (!line.startsWith(":") || (line.length-1)%2 || line.length<11) throw Error("السطر "+(i+1)+": صيغة سجل غير صحيحة");
-        const raw=line.slice(1); if (!/^[0-9a-fA-F]+$/.test(raw)) throw Error("السطر "+(i+1)+": يحتوي محارف غير hex");
-        const arr=raw.match(/../g).map(x=>parseInt(x,16)), len=arr[0], addr=(arr[1]<<8)|arr[2], type=arr[3];
-        if (arr.length!==len+5) throw Error("السطر "+(i+1)+": طول البيانات لا يطابق Byte Count");
-        if ((arr.reduce((a,b)=>a+b,0)&255)!==0) throw Error("السطر "+(i+1)+": checksum غير صحيح");
-        if (eof) throw Error("السطر "+(i+1)+": توجد بيانات بعد سجل EOF");
-        records++; types.set(type,(types.get(type)||0)+1);
-        if ([2,3,4,5].includes(type) && addr!==0) throw Error("السطر "+(i+1)+": عنوان سجل التحكم يجب أن يكون صفراً");
-        if (type===0) {
-          for(let j=0;j<len;j++){const a=base+addr+j,v=arr[4+j]; if(occupied.has(a)&&occupied.get(a)!==v) throw Error("السطر "+(i+1)+": تداخل بعناوين متعارضة"); occupied.set(a,v);}
-          if(len){bytes+=len;min=Math.min(min,base+addr);max=Math.max(max,base+addr+len-1);}
-        } else if(type===1){if(len!==0||addr!==0)throw Error("سجل EOF غير صالح");eof=true;}
-        else if(type===2){if(len!==2)throw Error("سجل Extended Segment Address يجب أن يحمل بايتين");base=((arr[4]<<8)|arr[5])<<4;}
-        else if(type===4){if(len!==2)throw Error("سجل Extended Linear Address يجب أن يحمل بايتين");base=((arr[4]<<8)|arr[5])<<16;}
-        else if(type===3||type===5){if(len!==4)throw Error("سجل Start Address يجب أن يحمل أربعة بايتات");}
-        else throw Error("نوع سجل غير مدعوم: "+type);
-      }
-      if(!eof) throw Error("سجل EOF مفقود");
-      const ranges=occupied.size?("0x"+min.toString(16).toUpperCase()+" – 0x"+max.toString(16).toUpperCase()):"لا توجد بيانات";
-      show(hexOutput,"<b>النتيجة: الملف سليم بنيوياً</b><br>السجلات: "+records+"<br>بايتات البيانات: "+bytes+"<br>العناوين: <code>"+ranges+"</code><br>أنواع السجلات: "+[...types].map(([k,v])=>k.toString(16).padStart(2,"0").toUpperCase()+": "+v).join(" · "));
-    } catch(e) { show(hexOutput,"<b style='color:var(--red)'>فشل الفحص</b><br>"+esc(e.message)); }
+      const result = await api({command:"inspect_intel_hex",content:await file.text()});
+      if (result.result !== "intel_hex_summary") throw new Error("استجابة غير متوقعة من المحرك");
+      show(hexOutput, "<b>فحص Rust اكتمل</b><br>بايتات البيانات: "+result.data_bytes.toLocaleString()+
+        "<br>أول عنوان: <code>"+(result.first_address == null ? "—" : "0x"+result.first_address.toString(16).toUpperCase())+
+        "</code><br>آخر عنوان: <code>"+(result.last_address == null ? "—" : "0x"+result.last_address.toString(16).toUpperCase())+
+        "</code><br>عنوان البدء: <code>"+(result.start_address == null ? "—" : "0x"+result.start_address.toString(16).toUpperCase())+"</code>");
+    } catch(e) { show(hexOutput, "<b style='color:var(--red)'>فشل فحص المحرك</b><br>"+esc(e.message)); }
   });
   $("runDiff")?.addEventListener("click", async () => {
     const a=$("binA").files?.[0], b=$("binB").files?.[0], out=$("diffOutput");
     if(!a||!b){show(out,"اختر الملفين أولاً.");return;}
-    if(a.size+b.size>128*1024*1024){show(out,"الحد الأقصى لمجموع الملفين هو 128 MiB لتجنب استهلاك الذاكرة.");return;}
-    show(out,"جارٍ قراءة الملفين وحساب SHA-256…");
-    try{
+    if(a.size+b.size>8*1024*1024){show(out,"حد API الحالي 4 MiB لكل ملف. اختر ملفين أصغر.");return;}
+    show(out,"جارٍ إرسال الملفين إلى محرك Rust…");
+    try {
       const [ab,bb]=await Promise.all([a.arrayBuffer(),b.arrayBuffer()]);
-      const x=new Uint8Array(ab),y=new Uint8Array(bb),n=Math.min(x.length,y.length);
-      let different=0;const first=[];
-      for(let i=0;i<n;i++)if(x[i]!==y[i]){different++;if(first.length<12)first.push("0x"+i.toString(16).toUpperCase().padStart(8,"0"));}
-      const extra=Math.abs(x.length-y.length), [ha,hb]=await Promise.all([crypto.subtle.digest("SHA-256",ab),crypto.subtle.digest("SHA-256",bb)]);
-      const hash=h=>[...new Uint8Array(h)].map(v=>v.toString(16).padStart(2,"0")).join("");
-      show(out,"<b>"+(different===0&&extra===0?"الملفان متطابقان":"تم العثور على اختلافات")+"</b><br>الحجم الأول: "+x.length.toLocaleString()+" bytes<br>الحجم الثاني: "+y.length.toLocaleString()+" bytes<br>بايتات مختلفة ضمن الحجم المشترك: "+different.toLocaleString()+"<br>فرق الطول: "+extra.toLocaleString()+" bytes<br>أول المواقع: <code>"+(first.join(", ")||"لا يوجد")+"</code><br>SHA-256 A: <code>"+hash(ha)+"</code><br>SHA-256 B: <code>"+hash(hb)+"</code>");
-    }catch(e){show(out,"تعذر إكمال المقارنة: "+esc(e.message));}
+      const hex = bytes => [...new Uint8Array(bytes)].map(v=>v.toString(16).padStart(2,"0")).join("");
+      const result=await api({command:"compare_binary_hex",before_hex:hex(ab),after_hex:hex(bb)});
+      show(out,"<b>"+(result.differing_bytes===0?"لا توجد اختلافات":"تم العثور على اختلافات")+"</b><br>حجم A: "+result.before_bytes+
+        " bytes<br>حجم B: "+result.after_bytes+" bytes<br>البايتات المختلفة: "+result.differing_bytes+
+        "<br>مناطق الاختلاف: "+result.changed_regions.length+
+        (result.changed_regions.length?"<br>أول منطقة تبدأ عند <code>0x"+result.changed_regions[0].start.toString(16).toUpperCase()+"</code>":""));
+    } catch(e){show(out,"تعذر إكمال المقارنة عبر المحرك: "+esc(e.message));}
+  });
+  $("decodeDtcs")?.addEventListener("click", async () => {
+    const out=$("dtcOutput"), data=$("dtcBytes")?.value?.trim();
+    if(!data){show(out,"أدخل بايتات DTC بالصيغة الست عشرية.");return;}
+    try{
+      const result=await api({command:"decode_obd_trouble_codes",data_hex:data});
+      show(out,result.codes.length?"<b>الأكواد المستخرجة من محرك Rust</b><br>"+result.codes.map(esc).join(" · "):"لم تُكتشف أكواد أعطال في البيانات المدخلة.");
+    }catch(e){show(out,"تعذر فك الترميز: "+esc(e.message));}
+  });
+  $("decodePid")?.addEventListener("click", async () => {
+    const out=$("pidOutput"), pid=Number.parseInt($("pidSelect")?.value||"",16), data=$("pidBytes")?.value?.trim();
+    if(!data){show(out,"أدخل بايتات PID بالصيغة الست عشرية.");return;}
+    try{
+      const result=await api({command:"decode_obd_pid",pid,data_hex:data});
+      show(out,"<b>"+esc(result.name)+"</b><br><code>"+result.value+" "+esc(result.unit)+"</code>");
+    }catch(e){show(out,"تعذر فك الترميز: "+esc(e.message));}
+  });
+  api({command:"get_status"}).then(result=>{
+    const node=$("engineStatus");
+    if(node) node.textContent="محرك Rust متصل · API "+result.api_version+" · "+result.mode;
+  }).catch(()=>{
+    const node=$("engineStatus");
+    if(node) node.textContent="محرك Rust غير متصل — شغّل تطبيق OAE Platform المحلي.";
   });
 })();
