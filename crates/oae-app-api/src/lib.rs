@@ -43,7 +43,7 @@ pub enum AppRequest {
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "result", rename_all = "snake_case")]
 pub enum AppResponse {
     CanDatabaseCatalog { databases: Vec<CanDatabaseInfo> },
