@@ -112,7 +112,7 @@ impl CanChannel for SocketCanChannel {
         use socketcan::{CanFrame as SocketFrameType, Frame as SocketFrame, Socket};
         let socket = self.socket.as_ref().ok_or(TransportError::NotConnected)?;
         match socket.read_frame_timeout(timeout) {
-            Ok(SocketFrameType::Normal(frame)) => {
+            Ok(SocketFrameType::Data(frame)) => {
                 let id = frame.raw_id();
                 Ok(Some(CanFrame {
                     id,
@@ -124,7 +124,6 @@ impl CanChannel for SocketCanChannel {
             }
             Ok(SocketFrameType::Remote(_)) => Ok(None),
             Ok(SocketFrameType::Error(frame)) => Err(TransportError::Adapter(format!("SocketCAN error frame: {frame:?}"))),
-            Ok(SocketFrameType::Fd(_)) => Err(TransportError::UnsupportedCapability("received CAN FD frame on Classical CAN channel".into())),
             Err(error) if error.kind() == std::io::ErrorKind::TimedOut => Ok(None),
             Err(error) => Err(TransportError::Io(error.to_string())),
         }
