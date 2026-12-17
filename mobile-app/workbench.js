@@ -57,6 +57,34 @@
       show(out,"<b>"+esc(result.name)+"</b><br><code>"+result.value+" "+esc(result.unit)+"</code>");
     }catch(e){show(out,"تعذر فك الترميز: "+esc(e.message));}
   });
+
+  const dbcSelect = $("dbcDatabase");
+  if (dbcSelect) {
+    api({command:"list_can_databases"}).then(result => {
+      if (result.result !== "can_database_catalog") throw new Error("استجابة فهرس DBC غير متوقعة");
+      dbcSelect.innerHTML = '<option value="">اختر قاعدة DBC</option>' + result.databases.map(db =>
+        '<option value="' + esc(db.id) + '">' + esc(db.filename) + '</option>'
+      ).join("");
+      dbcSelect.dataset.loaded = "true";
+    }).catch(error => { dbcSelect.innerHTML = '<option value="">تعذر تحميل فهرس DBC: ' + esc(error.message) + '</option>'; });
+  }
+  $("decodeCanFrame")?.addEventListener("click", async () => {
+    const out=$("dbcOutput"), database_id=$("dbcDatabase")?.value;
+    const rawId=$("dbcFrameId")?.value?.trim(), data_hex=$("dbcFrameData")?.value?.trim();
+    if(!database_id || !rawId || !data_hex){show(out,"اختر قاعدة DBC وأدخل CAN ID والبايتات.");return;}
+    const frame_id=/^0x[0-9a-f]+$/i.test(rawId)?Number.parseInt(rawId,16):Number.parseInt(rawId,10);
+    if(!Number.isSafeInteger(frame_id)||frame_id<0||frame_id>0xffffffff){show(out,"رقم CAN ID غير صالح.");return;}
+    show(out,"جارٍ تحليل تعريف DBC وفك الإشارات داخل محرك Rust…");
+    try {
+      const result=await api({command:"decode_can_frame",database_id,frame_id,data_hex});
+      if(result.result!=="can_frame_decoded") throw new Error("استجابة غير متوقعة من محرك DBC");
+      const frame=result.frame;
+      const rows=frame.signals.map(signal =>
+        '<div style="padding:9px 0;border-bottom:1px solid #263750"><b>'+esc(signal.name)+'</b><br><code>'+signal.physical+' '+esc(signal.unit)+'</code><small style="display:block;color:var(--muted)">Raw: '+signal.raw+' · Range: '+signal.minimum+' … '+signal.maximum+(signal.value_description?' · '+esc(signal.value_description):'')+'</small></div>'
+      ).join("");
+      show(out,'<b>'+esc(frame.message_name)+'</b><br>Database: <code>'+esc(frame.database)+'</code><br>CAN ID: <code>0x'+frame.message_id.toString(16).toUpperCase()+'</code> · '+frame.actual_length+' bytes<br><br>'+ (rows||"لا توجد إشارات فعالة في هذا الإطار."));
+    } catch(e) { show(out,"فشل فك إطار CAN: "+esc(e.message)); }
+  });
   api({command:"get_status"}).then(result=>{
     const node=$("engineStatus");
     if(node) node.textContent="محرك Rust متصل · API "+result.api_version+" · "+result.mode;
