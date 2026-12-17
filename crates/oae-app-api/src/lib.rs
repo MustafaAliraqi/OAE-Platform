@@ -38,7 +38,11 @@ pub enum AppRequest {
         timeout_ms: u64,
     },
     ListCanAdapters,
-    ReadCanFrame { interface_name: String, nominal_bitrate: u32, timeout_ms: u64 },
+    ReadCanFrame {
+        interface_name: String,
+        nominal_bitrate: u32,
+        timeout_ms: u64,
+    },
     ListCanDatabases,
     DecodeCanFrame {
         database_id: String,
@@ -85,8 +89,12 @@ pub enum AppResponse {
         source_artifact_count: u64,
         evidence_event_count: u64,
     },
-    CanAdapterCatalog { devices: Vec<DeviceInfo> },
-    CanFrameRead { frame: oae_can::CanFrame },
+    CanAdapterCatalog {
+        devices: Vec<DeviceInfo>,
+    },
+    CanFrameRead {
+        frame: oae_can::CanFrame,
+    },
     CanDatabaseCatalog {
         databases: Vec<CanDatabaseInfo>,
     },
