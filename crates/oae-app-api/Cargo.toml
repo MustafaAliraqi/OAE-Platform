@@ -13,6 +13,9 @@ oae-elm327 = { path = "../oae-elm327" }
 oae-firmware = { path = "../oae-firmware" }
 oae-obd = { path = "../oae-obd" }
 oae-obdb = { path = "../oae-obdb" }
+oae-socketcan = { path = "../oae-socketcan" }
+oae-transport = { path = "../oae-transport" }
+oae-can = { path = "../oae-can" }
 oae-simulator = { path = "../oae-simulator" }
 oae-uds = { path = "../oae-uds" }
 serde.workspace = true
