@@ -129,15 +129,19 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
             let before = decode_hex(&before_hex)?;
             let after = decode_hex(&after_hex)?;
             let ranges = diff_images(&before, &after);
-            let differing_bytes = ranges.iter().map(|range| {
-                range.before.len().max(range.after.len())
-            }).sum();
-            let changed_regions = ranges.into_iter().map(|range| ChangedRegion {
-                start: range.start,
-                end_exclusive: range.end,
-                before_hex: encode_hex(&range.before),
-                after_hex: encode_hex(&range.after),
-            }).collect();
+            let differing_bytes = ranges
+                .iter()
+                .map(|range| range.before.len().max(range.after.len()))
+                .sum();
+            let changed_regions = ranges
+                .into_iter()
+                .map(|range| ChangedRegion {
+                    start: range.start,
+                    end_exclusive: range.end,
+                    before_hex: encode_hex(&range.before),
+                    after_hex: encode_hex(&range.after),
+                })
+                .collect();
             Ok(AppResponse::BinaryComparison {
                 before_bytes: before.len(),
                 after_bytes: after.len(),
@@ -170,8 +174,12 @@ fn decode_hex(input: &str) -> Result<Vec<u8>, AppApiError> {
     if input.len() > MAX_BINARY_BYTES * 3 {
         return Err(AppApiError::InputTooLarge { limit: MAX_BINARY_BYTES });
     }
-    let compact: Vec<(usize, u8)> = input.bytes().enumerate()
-        .filter(|(_, byte)| !byte.is_ascii_whitespace() && *byte != b'_' && *byte != b'-')
+    let compact: Vec<(usize, u8)> = input
+        .bytes()
+        .enumerate()
+        .filter(|(_, byte)| {
+            !byte.is_ascii_whitespace() && *byte != b'_' && *byte != b'-'
+        })
         .collect();
     if compact.len() % 2 != 0 {
         return Err(AppApiError::InvalidHex { index: input.len() });
@@ -214,13 +222,16 @@ mod tests {
     #[test]
     fn status_is_explicitly_read_only_and_reports_missing_hardware() {
         let result = dispatch(AppRequest::GetStatus).unwrap();
-        assert_eq!(result, AppResponse::Status {
-            api_version: 1,
-            product: "OAE Platform",
-            mode: "experimental_read_only",
-            physical_vci_available: false,
-            ecu_programming_available: false,
-        });
+        assert_eq!(
+            result,
+            AppResponse::Status {
+                api_version: 1,
+                product: "OAE Platform",
+                mode: "experimental_read_only",
+                physical_vci_available: false,
+                ecu_programming_available: false,
+            }
+        );
     }
 
     #[test]
@@ -228,7 +239,13 @@ mod tests {
         let result = dispatch(AppRequest::ValidateVin {
             vin: "1HGCM82633A004352".into(),
         }).unwrap();
-        assert!(matches!(result, AppResponse::VinValidation { valid_shape: true, .. }));
+        assert!(matches!(
+            result,
+            AppResponse::VinValidation {
+                valid_shape: true,
+                ..
+            }
+        ));
     }
 
     #[test]
@@ -236,9 +253,15 @@ mod tests {
         let result = dispatch(AppRequest::InspectIntelHex {
             content: ":10010000214601360121470136007EFE09D2190140\n:00000001FF".into(),
         }).unwrap();
-        assert!(matches!(result, AppResponse::IntelHexSummary {
-            data_bytes: 16, first_address: Some(0x100), last_address: Some(0x10f), ..
-        }));
+        assert!(matches!(
+            result,
+            AppResponse::IntelHexSummary {
+                data_bytes: 16,
+                first_address: Some(0x100),
+                last_address: Some(0x10f),
+                ..
+            }
+        ));
     }
 
     #[test]
@@ -247,15 +270,24 @@ mod tests {
             before_hex: "01 02 03".into(),
             after_hex: "01 09 03 04".into(),
         }).unwrap();
-        assert!(matches!(result, AppResponse::BinaryComparison {
-            before_bytes: 3, after_bytes: 4, differing_bytes: 2, ..
-        }));
+        assert!(matches!(
+            result,
+            AppResponse::BinaryComparison {
+                before_bytes: 3,
+                after_bytes: 4,
+                differing_bytes: 2,
+                ..
+            }
+        ));
     }
 
     #[test]
     fn simulator_response_is_never_labelled_as_a_real_vin() {
         let result = dispatch(AppRequest::SimulateVirtualEcuVin).unwrap();
-        assert!(matches!(result, AppResponse::VirtualEcuDemo { synthetic: true, .. }));
+        assert!(matches!(
+            result,
+            AppResponse::VirtualEcuDemo { synthetic: true, .. }
+        ));
     }
 
     #[test]
