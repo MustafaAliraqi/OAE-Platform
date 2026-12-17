@@ -106,7 +106,7 @@ pub enum AppApiError {
     Diagnostic(String),
 }
 
-const MAX_TEXT_BYTES: usize = 8 * 1024 * 1024;
+const MAX_TEXT_BYTES: usize = 20 * 1024 * 1024;
 const MAX_BINARY_BYTES: usize = 4 * 1024 * 1024;
 
 pub fn dispatch_json(input: &str) -> Result<String, AppApiError> {
