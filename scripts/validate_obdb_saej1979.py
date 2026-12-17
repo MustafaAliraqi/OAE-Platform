@@ -21,7 +21,7 @@ def fail(message):
 raw = ARTIFACT.read_bytes()
 if len(raw) != MANIFEST["artifact"]["bytes"]:
     fail("artifact byte length differs from pinned manifest")
-git_blob = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\\0" + raw).hexdigest()
+git_blob = hashlib.sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
 if git_blob != MANIFEST["artifact"]["git_blob_sha"]:
     fail("artifact Git blob SHA does not match upstream")
 license_text = LICENSE.read_text(encoding="utf-8")
