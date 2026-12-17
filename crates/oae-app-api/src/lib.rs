@@ -21,7 +21,11 @@ pub const API_VERSION: u16 = 1;
 #[serde(tag = "command", rename_all = "snake_case")]
 pub enum AppRequest {
     ListCanDatabases,
-    DecodeCanFrame { database_id: String, frame_id: u32, data_hex: String },
+    DecodeCanFrame {
+        database_id: String,
+        frame_id: u32,
+        data_hex: String,
+    },
     GetStatus,
     ValidateVin {
         vin: String,
@@ -46,8 +50,12 @@ pub enum AppRequest {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "result", rename_all = "snake_case")]
 pub enum AppResponse {
-    CanDatabaseCatalog { databases: Vec<CanDatabaseInfo> },
-    CanFrameDecoded { frame: oae_dbc::DecodedFrame },
+    CanDatabaseCatalog {
+        databases: Vec<CanDatabaseInfo>,
+    },
+    CanFrameDecoded {
+        frame: oae_dbc::DecodedFrame,
+    },
     Status {
         api_version: u16,
         product: &'static str,
@@ -337,7 +345,6 @@ fn encode_hex(bytes: &[u8]) -> String {
 mod tests {
     use super::*;
 
-
     #[test]
     fn lists_the_pinned_open_dbc_catalog() {
         let result = dispatch(AppRequest::ListCanDatabases).unwrap();
@@ -356,7 +363,11 @@ mod tests {
         for asset in oae_dbc::catalog::DATABASES {
             let db = oae_dbc::Database::parse(asset.id, asset.content)
                 .unwrap_or_else(|error| panic!("{}: {error}", asset.filename));
-            assert!(!db.messages.is_empty(), "{} has no messages", asset.filename);
+            assert!(
+                !db.messages.is_empty(),
+                "{} has no messages",
+                asset.filename
+            );
         }
     }
 
@@ -366,7 +377,8 @@ mod tests {
             database_id: "byd_atto3".into(),
             frame_id: 290,
             data_hex: "E803D007B80BA00F".into(),
-        }).unwrap();
+        })
+        .unwrap();
         match result {
             AppResponse::CanFrameDecoded { frame } => {
                 assert_eq!(frame.message_name, "WHEEL_SPEED");
