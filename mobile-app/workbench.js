@@ -92,6 +92,39 @@
     } catch(e) { show(out,"فشل فك إطار CAN: "+esc(e.message)); }
   });
 
+
+  const canAdapterSelect=$("canAdapterSelect");
+  async function refreshCanAdapters(){
+    const out=$("canCaptureOutput");
+    show(out,"جارٍ البحث عن واجهات Linux SocketCAN…");
+    try{
+      const result=await api({command:"list_can_adapters"});
+      if(result.result!=="can_adapter_catalog")throw new Error("استجابة غير متوقعة");
+      const devices=result.devices||[];
+      canAdapterSelect.innerHTML='<option value="">اختر واجهة CAN</option>'+devices.map(device=>
+        '<option value="'+esc(device.id)+'">'+esc(device.id)+' — '+esc(device.model||"SocketCAN")+'</option>'
+      ).join("");
+      show(out,devices.length?"تم العثور على "+devices.length+" واجهة. اضبط bitrate في Linux قبل الالتقاط.":"لا توجد واجهات SocketCAN ظاهرة. هذه الوظيفة تعمل على Linux فقط.");
+    }catch(e){show(out,"فشل اكتشاف واجهات CAN: "+esc(e.message));}
+  }
+  $("refreshCanAdapters")?.addEventListener("click",refreshCanAdapters);
+  $("captureCanFrame")?.addEventListener("click",async()=>{
+    const interface_name=canAdapterSelect?.value;
+    const nominal_bitrate=Number.parseInt($("canBitrate")?.value||"500000",10);
+    const out=$("canCaptureOutput");
+    if(!interface_name){show(out,"اكتشف واختر واجهة CAN أولاً.");return;}
+    show(out,"بانتظار إطار CAN واحد بوضع استقبال فقط…");
+    try{
+      const result=await api({command:"read_can_frame",interface_name,nominal_bitrate,timeout_ms:5000});
+      if(result.result!=="can_frame_read")throw new Error("استجابة غير متوقعة");
+      const frame=result.frame;
+      const hex=frame.data.map(b=>b.toString(16).padStart(2,"0").toUpperCase()).join("");
+      $("dbcFrameId").value="0x"+frame.id.toString(16).toUpperCase();
+      $("dbcFrameData").value=hex;
+      show(out,"تم التقاط إطار "+(frame.format==="extended"?"Extended":"Standard")+" CAN ID 0x"+frame.id.toString(16).toUpperCase()+" · "+frame.data.length+" bytes. جارٍ فك الإشارات إذا اخترت قاعدة DBC.");
+      if($("dbcDatabase")?.value)$("decodeCanFrame")?.click();
+    }catch(e){show(out,"فشل التقاط CAN: "+esc(e.message));}
+  });
   const obdAdapterSelect = $("obdAdapterSelect");
   async function refreshObdAdapters() {
     const output=$("livePidOutput");
