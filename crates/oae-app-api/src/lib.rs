@@ -102,6 +102,8 @@ pub enum AppApiError {
     InputTooLarge { limit: usize },
     #[error("firmware parser rejected input: {0}")]
     Firmware(String),
+    #[error("OBD-II decoder rejected input: {0}")]
+    Diagnostic(String),
 }
 
 const MAX_TEXT_BYTES: usize = 8 * 1024 * 1024;
@@ -185,7 +187,7 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
         AppRequest::DecodeObdTroubleCodes { data_hex } => {
             let bytes = decode_hex(&data_hex)?;
             let codes = decode_trouble_codes(&bytes)
-                .map_err(|error| AppApiError::Firmware(error.to_string()))?;
+                .map_err(|error| AppApiError::Diagnostic(error.to_string()))?;
             Ok(AppResponse::ObdTroubleCodes {
                 codes: codes.into_iter().map(|TroubleCode(code)| code).collect(),
             })
@@ -196,21 +198,21 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
                 0x0C => (
                     "Engine speed",
                     decode_engine_rpm(&bytes)
-                        .map_err(|error| AppApiError::Firmware(error.to_string()))?
+                        .map_err(|error| AppApiError::Diagnostic(error.to_string()))?
                         .to_string(),
                     "rpm",
                 ),
                 0x0D => (
                     "Vehicle speed",
                     decode_vehicle_speed(&bytes)
-                        .map_err(|error| AppApiError::Firmware(error.to_string()))?
+                        .map_err(|error| AppApiError::Diagnostic(error.to_string()))?
                         .to_string(),
                     "km/h",
                 ),
                 0x05 => (
                     "Coolant temperature",
                     decode_coolant_temperature(&bytes)
-                        .map_err(|error| AppApiError::Firmware(error.to_string()))?
+                        .map_err(|error| AppApiError::Diagnostic(error.to_string()))?
                         .to_string(),
                     "°C",
                 ),
@@ -417,7 +419,7 @@ mod tests {
             pid: 0x99,
             data_hex: "00".into(),
         });
-        assert!(matches!(result, Err(AppApiError::Firmware(_))));
+        assert!(matches!(result, Err(AppApiError::Diagnostic(_))));
     }
 
     #[test]
