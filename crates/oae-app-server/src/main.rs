@@ -4,7 +4,7 @@ use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::thread;
 
-const MAX_BODY: usize = 8 * 1024 * 1024;
+const MAX_BODY: usize = 20 * 1024 * 1024;
 const INDEX: &str = include_str!("../../../mobile-app/index.html");
 const WORKBENCH: &str = include_str!("../../../mobile-app/workbench.js");
 const MANIFEST: &str = include_str!("../../../mobile-app/manifest.webmanifest");
