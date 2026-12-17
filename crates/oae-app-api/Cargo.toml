@@ -9,6 +9,7 @@ license.workspace = true
 oae-core = { path = "../oae-core" }
 oae-dbc = { path = "../oae-dbc" }
 oae-knowledge = { path = "../oae-knowledge" }
+oae-elm327 = { path = "../oae-elm327" }
 oae-firmware = { path = "../oae-firmware" }
 oae-obd = { path = "../oae-obd" }
 oae-simulator = { path = "../oae-simulator" }
