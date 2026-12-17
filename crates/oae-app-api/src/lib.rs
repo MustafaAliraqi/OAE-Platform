@@ -19,7 +19,8 @@ use thiserror::Error;
 
 pub const API_VERSION: u16 = 1;
 
-static DBC_CACHE: OnceLock<Mutex<HashMap<&'static str, Result<oae_dbc::Database, String>>>> = OnceLock::new();
+static DBC_CACHE: OnceLock<Mutex<HashMap<&'static str, Result<oae_dbc::Database, String>>>> =
+    OnceLock::new();
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "command", rename_all = "snake_case")]
@@ -297,12 +298,11 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
     }
 }
 
-fn cached_dbc(
-    id: &'static str,
-    content: &'static str,
-) -> Result<oae_dbc::Database, String> {
+fn cached_dbc(id: &'static str, content: &'static str) -> Result<oae_dbc::Database, String> {
     let cache = DBC_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
-    let mut entries = cache.lock().map_err(|_| "DBC cache lock is poisoned".to_owned())?;
+    let mut entries = cache
+        .lock()
+        .map_err(|_| "DBC cache lock is poisoned".to_owned())?;
     if let Some(parsed) = entries.get(id) {
         return parsed.clone();
     }
