@@ -37,6 +37,8 @@ pub enum AppRequest {
         pid: u8,
         timeout_ms: u64,
     },
+    ListCanAdapters,
+    ReadCanFrame { interface_name: String, nominal_bitrate: u32, timeout_ms: u64 },
     ListCanDatabases,
     DecodeCanFrame {
         database_id: String,
@@ -83,6 +85,8 @@ pub enum AppResponse {
         source_artifact_count: u64,
         evidence_event_count: u64,
     },
+    CanAdapterCatalog { devices: Vec<DeviceInfo> },
+    CanFrameRead { frame: oae_can::CanFrame },
     CanDatabaseCatalog {
         databases: Vec<CanDatabaseInfo>,
     },
@@ -178,6 +182,28 @@ pub fn dispatch_json(input: &str) -> Result<String, AppApiError> {
 
 pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
     match request {
+        AppRequest::ListCanAdapters => {
+            use oae_transport::CanAdapter;
+            let adapter = oae_socketcan::SocketCanAdapter;
+            let devices = adapter.discover().map_err(|error| AppApiError::Diagnostic(error.to_string()))?;
+            Ok(AppResponse::CanAdapterCatalog { devices })
+        }
+        AppRequest::ReadCanFrame { interface_name, nominal_bitrate, timeout_ms } => {
+            use oae_transport::{CanAdapter, CanChannel, CanChannelConfig};
+            use oae_core::DeviceId;
+            if !(50..=30_000).contains(&timeout_ms) {
+                return Err(AppApiError::Diagnostic("CAN receive timeout must be between 50 and 30000 ms".into()));
+            }
+            let mut adapter = oae_socketcan::SocketCanAdapter;
+            let config = CanChannelConfig { nominal_bitrate, data_bitrate: None, can_fd: false, listen_only: true };
+            let mut channel = adapter.connect(&DeviceId(interface_name), &config)
+                .map_err(|error| AppApiError::Diagnostic(error.to_string()))?;
+            let frame = channel.receive(Duration::from_millis(timeout_ms))
+                .map_err(|error| AppApiError::Diagnostic(error.to_string()))?
+                .ok_or_else(|| AppApiError::Diagnostic("CAN receive timed out".into()))?;
+            channel.close().map_err(|error| AppApiError::Diagnostic(error.to_string()))?;
+            Ok(AppResponse::CanFrameRead { frame })
+        }
         AppRequest::ListObdAdapters => {
             let adapter = oae_elm327::Elm327Adapter::default();
             let devices = adapter.discover().map_err(|error| AppApiError::Diagnostic(error.to_string()))?;
