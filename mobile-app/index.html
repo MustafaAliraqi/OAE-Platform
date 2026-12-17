@@ -113,6 +113,15 @@
     <section id="network" class="view">
       <button class="back" data-go="home">← الرئيسية</button><div class="section-head"><h3>شبكات المركبة</h3><span>CAN / ISO-TP / UDS</span></div>
       <div class="panel">
+        <h3>التقاط CAN فعلي عبر Linux SocketCAN</h3>
+        <p style="color:var(--muted);font-size:11px;line-height:1.7">اكتشاف واجهات can0/vcan0 وقراءة إطار واحد بوضع استقبال فقط. يجب أن تكون الواجهة مفعّلة ومضبوطة السرعة مسبقاً من Linux؛ هذا التطبيق لا يغيّر إعدادات الشبكة.</p>
+        <button class="btn secondary" id="refreshCanAdapters">اكتشاف واجهات CAN</button>
+        <select id="canAdapterSelect" style="width:100%;margin-top:9px;background:#091321;border:1px solid #31445e;border-radius:11px;color:white;padding:12px"><option value="">لم يتم اكتشاف واجهة CAN</option></select>
+        <select id="canBitrate" style="width:100%;margin-top:9px;background:#091321;border:1px solid #31445e;border-radius:11px;color:white;padding:12px"><option value="500000">500 kbit/s</option><option value="250000">250 kbit/s</option><option value="125000">125 kbit/s</option><option value="1000000">1 Mbit/s</option></select>
+        <button class="btn primary" id="captureCanFrame" style="margin-top:10px">التقاط إطار CAN (استقبال فقط)</button>
+        <div id="canCaptureOutput" class="result" aria-live="polite"></div>
+      </div>
+      <div class="panel">
         <h3>مكتبة CAN / DBC — 58 قاعدة مفتوحة</h3>
         <p style="color:var(--muted);font-size:11px;line-height:1.7">اختر ملف DBC، ثم أدخل رقم CAN والبايتات. سيقرأ محرك Rust تعريف الرسالة ويفك الإشارات والقيم الهندسية والوحدات.</p>
         <label style="display:block;font-size:11px;color:var(--muted);margin:8px 0 5px">قاعدة البيانات</label>
