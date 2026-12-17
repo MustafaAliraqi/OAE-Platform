@@ -49,7 +49,7 @@
         <button class="tile" data-go="settings"><span class="glyph">⚙</span><strong>الإعدادات</strong><small>اللغة ومعلومات المنصة</small></button>
       </div>
       <div class="notice"><b>تنبيه مهم:</b> المحرك والواجهة يعملان محلياً للأدوات المنفذة. تعريف SocketCAN للينكس موجود، لكن يلزم CAN interface وعتاد فعلي واختبار مركبة؛ لا تدّعي هذه النسخة دعم VCI عام أو برمجة ECU.</div>
-      <div class="panel"><h3>حالة المنصة</h3><div class="feature-list"><div class="feature"><b>المحرك الأساسي</b><p id="engineStatus">جارٍ الاتصال بمحرك Rust…</p></div><div class="feature"><b>اتصال الأجهزة</b><p>Linux SocketCAN: تعريف برمجي لـ Classical CAN؛ لم يُختبر على VCI/مركبة فعلية. J2534 وELM327 وCAN FD غير متاحة.</p></div><div class="feature"><b>قاعدة المعرفة الدائمة</b><p id="knowledgeStatus">جارٍ فتح قاعدة بيانات SQLite…</p></div></div></div>
+      <div class="panel"><h3>حالة المنصة</h3><div class="feature-list"><div class="feature"><b>المحرك الأساسي</b><p id="engineStatus">جارٍ الاتصال بمحرك Rust…</p></div><div class="feature"><b>اتصال الأجهزة</b><p>Linux SocketCAN: تعريف برمجي لـ Classical CAN؛ لم يُختبر على VCI/مركبة فعلية. ELM327 القياسي له واجهة برمجية، لكنه غير مختبر على عتاد فعلي؛ J2534 وCAN FD غير متاحين.</p></div><div class="feature"><b>قاعدة المعرفة الدائمة</b><p id="knowledgeStatus">جارٍ فتح قاعدة بيانات SQLite…</p></div></div></div>
     </section>
 
     <section id="diagnostics" class="view">
