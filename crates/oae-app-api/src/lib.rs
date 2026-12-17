@@ -17,9 +17,16 @@ pub const API_VERSION: u16 = 1;
 #[serde(tag = "command", rename_all = "snake_case")]
 pub enum AppRequest {
     GetStatus,
-    ValidateVin { vin: String },
-    InspectIntelHex { content: String },
-    CompareBinaryHex { before_hex: String, after_hex: String },
+    ValidateVin {
+        vin: String,
+    },
+    InspectIntelHex {
+        content: String,
+    },
+    CompareBinaryHex {
+        before_hex: String,
+        after_hex: String,
+    },
     SimulateVirtualEcuVin,
 }
 
@@ -82,13 +89,14 @@ const MAX_BINARY_BYTES: usize = 4 * 1024 * 1024;
 
 pub fn dispatch_json(input: &str) -> Result<String, AppApiError> {
     if input.len() > MAX_TEXT_BYTES {
-        return Err(AppApiError::InputTooLarge { limit: MAX_TEXT_BYTES });
+        return Err(AppApiError::InputTooLarge {
+            limit: MAX_TEXT_BYTES,
+        });
     }
     let request: AppRequest =
         serde_json::from_str(input).map_err(|error| AppApiError::InvalidJson(error.to_string()))?;
     let response = dispatch(request)?;
-    serde_json::to_string(&response)
-        .map_err(|error| AppApiError::InvalidJson(error.to_string()))
+    serde_json::to_string(&response).map_err(|error| AppApiError::InvalidJson(error.to_string()))
 }
 
 pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
@@ -114,7 +122,9 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
         }
         AppRequest::InspectIntelHex { content } => {
             if content.len() > MAX_TEXT_BYTES {
-                return Err(AppApiError::InputTooLarge { limit: MAX_TEXT_BYTES });
+                return Err(AppApiError::InputTooLarge {
+                    limit: MAX_TEXT_BYTES,
+                });
             }
             let image = parse_intel_hex(&content)
                 .map_err(|error| AppApiError::Firmware(error.to_string()))?;
@@ -125,19 +135,26 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
                 start_address: image.start_address,
             })
         }
-        AppRequest::CompareBinaryHex { before_hex, after_hex } => {
+        AppRequest::CompareBinaryHex {
+            before_hex,
+            after_hex,
+        } => {
             let before = decode_hex(&before_hex)?;
             let after = decode_hex(&after_hex)?;
             let ranges = diff_images(&before, &after);
-            let differing_bytes = ranges.iter().map(|range| {
-                range.before.len().max(range.after.len())
-            }).sum();
-            let changed_regions = ranges.into_iter().map(|range| ChangedRegion {
-                start: range.start,
-                end_exclusive: range.end,
-                before_hex: encode_hex(&range.before),
-                after_hex: encode_hex(&range.after),
-            }).collect();
+            let differing_bytes = ranges
+                .iter()
+                .map(|range| range.before.len().max(range.after.len()))
+                .sum();
+            let changed_regions = ranges
+                .into_iter()
+                .map(|range| ChangedRegion {
+                    start: range.start,
+                    end_exclusive: range.end,
+                    before_hex: encode_hex(&range.before),
+                    after_hex: encode_hex(&range.after),
+                })
+                .collect();
             Ok(AppResponse::BinaryComparison {
                 before_bytes: before.len(),
                 after_bytes: after.len(),
@@ -149,12 +166,15 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
             let mut ecu = VirtualEcu::default();
             let response = ecu.handle(&UdsRequest::ReadDataByIdentifier { did: 0xF190 });
             let payload = match response {
-                UdsResponse::Positive { service: 0x62, payload } if payload.len() >= 2 => {
-                    String::from_utf8_lossy(&payload[2..]).into_owned()
+                UdsResponse::Positive {
+                    service: 0x62,
+                    payload,
+                } if payload.len() >= 2 => String::from_utf8_lossy(&payload[2..]).into_owned(),
+                other => {
+                    return Err(AppApiError::Firmware(format!(
+                        "unexpected virtual ECU response: {other:?}"
+                    )))
                 }
-                other => return Err(AppApiError::Firmware(format!(
-                    "unexpected virtual ECU response: {other:?}"
-                ))),
             };
             Ok(AppResponse::VirtualEcuDemo {
                 synthetic: true,
@@ -168,9 +188,13 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
 
 fn decode_hex(input: &str) -> Result<Vec<u8>, AppApiError> {
     if input.len() > MAX_BINARY_BYTES * 3 {
-        return Err(AppApiError::InputTooLarge { limit: MAX_BINARY_BYTES });
+        return Err(AppApiError::InputTooLarge {
+            limit: MAX_BINARY_BYTES,
+        });
     }
-    let compact: Vec<(usize, u8)> = input.bytes().enumerate()
+    let compact: Vec<(usize, u8)> = input
+        .bytes()
+        .enumerate()
         .filter(|(_, byte)| !byte.is_ascii_whitespace() && *byte != b'_' && *byte != b'-')
         .collect();
     if compact.len() % 2 != 0 {
@@ -182,7 +206,9 @@ fn decode_hex(input: &str) -> Result<Vec<u8>, AppApiError> {
         let low = hex_nibble(pair[1].1).ok_or(AppApiError::InvalidHex { index: pair[1].0 })?;
         output.push((high << 4) | low);
         if output.len() > MAX_BINARY_BYTES {
-            return Err(AppApiError::InputTooLarge { limit: MAX_BINARY_BYTES });
+            return Err(AppApiError::InputTooLarge {
+                limit: MAX_BINARY_BYTES,
+            });
         }
     }
     Ok(output)
@@ -214,31 +240,48 @@ mod tests {
     #[test]
     fn status_is_explicitly_read_only_and_reports_missing_hardware() {
         let result = dispatch(AppRequest::GetStatus).unwrap();
-        assert_eq!(result, AppResponse::Status {
-            api_version: 1,
-            product: "OAE Platform",
-            mode: "experimental_read_only",
-            physical_vci_available: false,
-            ecu_programming_available: false,
-        });
+        assert_eq!(
+            result,
+            AppResponse::Status {
+                api_version: 1,
+                product: "OAE Platform",
+                mode: "experimental_read_only",
+                physical_vci_available: false,
+                ecu_programming_available: false,
+            }
+        );
     }
 
     #[test]
     fn validates_vin_shape_without_claiming_identity() {
         let result = dispatch(AppRequest::ValidateVin {
             vin: "1HGCM82633A004352".into(),
-        }).unwrap();
-        assert!(matches!(result, AppResponse::VinValidation { valid_shape: true, .. }));
+        })
+        .unwrap();
+        assert!(matches!(
+            result,
+            AppResponse::VinValidation {
+                valid_shape: true,
+                ..
+            }
+        ));
     }
 
     #[test]
     fn reports_sparse_hex_address_range() {
         let result = dispatch(AppRequest::InspectIntelHex {
             content: ":10010000214601360121470136007EFE09D2190140\n:00000001FF".into(),
-        }).unwrap();
-        assert!(matches!(result, AppResponse::IntelHexSummary {
-            data_bytes: 16, first_address: Some(0x100), last_address: Some(0x10f), ..
-        }));
+        })
+        .unwrap();
+        assert!(matches!(
+            result,
+            AppResponse::IntelHexSummary {
+                data_bytes: 16,
+                first_address: Some(0x100),
+                last_address: Some(0x10f),
+                ..
+            }
+        ));
     }
 
     #[test]
@@ -246,23 +289,37 @@ mod tests {
         let result = dispatch(AppRequest::CompareBinaryHex {
             before_hex: "01 02 03".into(),
             after_hex: "01 09 03 04".into(),
-        }).unwrap();
-        assert!(matches!(result, AppResponse::BinaryComparison {
-            before_bytes: 3, after_bytes: 4, differing_bytes: 2, ..
-        }));
+        })
+        .unwrap();
+        assert!(matches!(
+            result,
+            AppResponse::BinaryComparison {
+                before_bytes: 3,
+                after_bytes: 4,
+                differing_bytes: 2,
+                ..
+            }
+        ));
     }
 
     #[test]
     fn simulator_response_is_never_labelled_as_a_real_vin() {
         let result = dispatch(AppRequest::SimulateVirtualEcuVin).unwrap();
-        assert!(matches!(result, AppResponse::VirtualEcuDemo { synthetic: true, .. }));
+        assert!(matches!(
+            result,
+            AppResponse::VirtualEcuDemo {
+                synthetic: true,
+                ..
+            }
+        ));
     }
 
     #[test]
     fn rejects_malformed_hex() {
         assert!(matches!(
             dispatch(AppRequest::CompareBinaryHex {
-                before_hex: "0G".into(), after_hex: "00".into(),
+                before_hex: "0G".into(),
+                after_hex: "00".into(),
             }),
             Err(AppApiError::InvalidHex { .. })
         ));
