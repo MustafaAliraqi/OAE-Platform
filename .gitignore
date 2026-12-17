@@ -1,4 +1,6 @@
 /target
+apps/native/target/
+apps/native/gen/
 .DS_Store
 *.log
 .env

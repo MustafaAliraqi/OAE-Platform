@@ -2,6 +2,8 @@
 
 This is the native Tauri 2 shell for the shared OAE workbench. It reuses the Arabic responsive UI in `mobile-app/` and calls the same Rust `oae-app-api` in-process through the `dispatch_api` command. It does not run a local HTTP server inside the native app.
 
+The native shell currently requires Rust 1.92 or newer because of its resolved Tauri dependency graph. This is separate from the core workspace's Rust 1.85 minimum. On Linux, install the Tauri GTK/WebKitGTK 4.1 development prerequisites before building.
+
 ## Desktop development
 
 Install the Tauri 2 prerequisites for your OS, then:
@@ -13,6 +15,8 @@ cargo tauri dev
 ```
 
 Build a native desktop bundle with `cargo tauri build`.
+
+The Rust CI matrix checks formatting, Clippy and compilation of this shell on Linux, Windows and macOS. It does not produce installable desktop bundles, nor does it test Android/iOS packaging, signing or hardware compatibility.
 
 ## Android and iOS initialization
 
