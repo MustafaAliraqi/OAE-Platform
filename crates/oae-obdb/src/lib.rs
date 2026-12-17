@@ -50,7 +50,7 @@ impl ObdbCatalog {
     pub fn from_json(input: &str) -> Result<Self, ObdbError> {
         let root: Value =
             serde_json::from_str(input).map_err(|e| ObdbError::Json(e.to_string()))?;
-        if !root.get("commands").and_then(Value::as_array).is_some() {
+        if root.get("commands").and_then(Value::as_array).is_none() {
             return Err(ObdbError::Json("commands array is missing".into()));
         }
         Ok(Self { root })
