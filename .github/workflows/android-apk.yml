@@ -45,10 +45,10 @@ jobs:
       - name: Install Android SDK and NDK
         run: |
           yes | sdkmanager --licenses
-          sdkmanager \
+          sdkmanager --channel=3 \
             "platforms;android-37" \
-            "ndk;27.2.12479018"
-          echo "NDK_HOME=${ANDROID_HOME}/ndk/27.2.12479018" >> "$GITHUB_ENV"
+            "ndk;29.0.13846066"
+          echo "NDK_HOME=${ANDROID_HOME}/ndk/29.0.13846066" >> "$GITHUB_ENV"
       - name: Initialize Tauri Android project
         working-directory: apps/native
         run: npx --yes @tauri-apps/cli@2.13.1 android init --ci --skip-targets-install
