@@ -124,8 +124,8 @@ jobs:
           OAE Platform portable desktop package
 
           Run OAE-Platform.sh (Linux) or OAE-Platform.command (macOS) to start the connected graphical interface in your browser.
-          This package includes the compiled CLI and does not require Rust.
-          The project is experimental; physical VCI support and ECU programming are not implemented.
+          This package includes the compiled Rust GUI server and CLI; Rust is not required to run it.
+          The GUI connects to the local Rust engine at http://127.0.0.1:8765. Physical VCI support and ECU programming are not implemented.
           EOF
           tar -czf "${{ matrix.bundle_name }}" -C dist/oae-platform .
       - name: Upload portable desktop package
