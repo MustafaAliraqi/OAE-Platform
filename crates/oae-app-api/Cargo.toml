@@ -7,6 +7,7 @@ license.workspace = true
 
 [dependencies]
 oae-core = { path = "../oae-core" }
+oae-dbc = { path = "../oae-dbc" }
 oae-firmware = { path = "../oae-firmware" }
 oae-obd = { path = "../oae-obd" }
 oae-simulator = { path = "../oae-simulator" }
