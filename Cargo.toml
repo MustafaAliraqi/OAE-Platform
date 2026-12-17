@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/oae-core",
     "crates/oae-can",
+    "crates/oae-dbc",
     "crates/oae-transport",
     "crates/oae-isotp",
     "crates/oae-uds",
