@@ -100,9 +100,7 @@ struct SocketCanChannel {
 #[cfg(target_os = "linux")]
 impl CanChannel for SocketCanChannel {
     fn send(&mut self, frame: &CanFrame) -> Result<(), TransportError> {
-        use socketcan::{
-            CanDataFrame, EmbeddedFrame, ExtendedId, Id, Socket, StandardId,
-        };
+        use socketcan::{CanDataFrame, EmbeddedFrame, ExtendedId, Id, Socket, StandardId};
         frame
             .validate()
             .map_err(|e| TransportError::InvalidConfiguration(e.to_string()))?;
