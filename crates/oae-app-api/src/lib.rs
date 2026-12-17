@@ -4,11 +4,11 @@
 //! This crate intentionally exposes only implemented, read-only operations.
 //! It does not discover physical adapters or claim vehicle compatibility.
 
-use oae_core::VehicleIdentity;
+use oae_core::{DeviceId, DeviceInfo, VehicleIdentity};
 use oae_firmware::{diff_images, parse_intel_hex};
 use oae_obd::{
     decode_coolant_temperature, decode_engine_rpm, decode_trouble_codes, decode_vehicle_speed,
-    TroubleCode,
+    ObdMode, ObdRequest, ObdTransport, TroubleCode,
 };
 use oae_simulator::VirtualEcu;
 use oae_uds::{UdsRequest, UdsResponse};
@@ -16,6 +16,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::time::Duration;
 use thiserror::Error;
 
 pub const API_VERSION: u16 = 1;
@@ -197,8 +198,7 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
             Ok(AppResponse::CanAdapterCatalog { devices })
         }
         AppRequest::ReadCanFrame { interface_name, nominal_bitrate, timeout_ms } => {
-            use oae_transport::{CanAdapter, CanChannel, CanChannelConfig};
-            use oae_core::DeviceId;
+            use oae_transport::{CanAdapter, CanChannelConfig};
             if !(50..=30_000).contains(&timeout_ms) {
                 return Err(AppApiError::Diagnostic("CAN receive timeout must be between 50 and 30000 ms".into()));
             }
