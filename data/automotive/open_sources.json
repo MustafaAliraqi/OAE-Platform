@@ -19,17 +19,17 @@
       "id": "commaai-opendbc",
       "name": "commaai/opendbc",
       "url": "https://github.com/commaai/opendbc",
-      "revision": "master",
+      "revision": "8ce7a970bc461da138aa5e54239afcfd02d5b4ca",
       "content_types": [
         "dbc",
         "can_messages",
         "vehicle_interface_definitions",
         "vehicle_support_metadata"
       ],
-      "license": "MIT (declared in upstream README; verify LICENSE at pinned revision before redistribution)",
-      "license_status": "declared_upstream_verify_file",
+      "license": "MIT",
+      "license_status": "approved",
       "coverage": "Selected vehicle platforms, primarily CAN/ADAS interfaces; not a universal ECU part-number, flash-map, firmware or OEM programming database.",
-      "import_strategy": "Pin commit; ingest DBC and supported-car metadata; preserve upstream paths and per-file hashes.",
+      "import_strategy": "Imported 58 top-level DBC files from the pinned commit; preserved upstream paths, Git blob object IDs and the MIT license in data/automotive/opendbc.",
       "evidence_default": "source_documented"
     },
     {
