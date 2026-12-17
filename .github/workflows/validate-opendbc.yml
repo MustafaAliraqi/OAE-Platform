@@ -1,0 +1,25 @@
+name: OpenDBC Dataset Integrity
+
+on:
+  push:
+    paths:
+      - "data/automotive/opendbc/**"
+      - "scripts/validate_opendbc_bundle.py"
+      - ".github/workflows/validate-opendbc.yml"
+  pull_request:
+    paths:
+      - "data/automotive/opendbc/**"
+      - "scripts/validate_opendbc_bundle.py"
+      - ".github/workflows/validate-opendbc.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify imported DBC files against pinned upstream Git blobs
+        run: python3 scripts/validate_opendbc_bundle.py
