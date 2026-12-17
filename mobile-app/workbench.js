@@ -29,7 +29,7 @@
   $("runDiff")?.addEventListener("click", async () => {
     const a=$("binA").files?.[0], b=$("binB").files?.[0], out=$("diffOutput");
     if(!a||!b){show(out,"اختر الملفين أولاً.");return;}
-    if(a.size+b.size>8*1024*1024){show(out,"حد API الحالي 4 MiB لكل ملف. اختر ملفين أصغر.");return;}
+    if(a.size>4*1024*1024||b.size>4*1024*1024||a.size+b.size>8*1024*1024){show(out,"الحد الأقصى 4 MiB لكل ملف و8 MiB للمجموع.");return;}
     show(out,"جارٍ إرسال الملفين إلى محرك Rust…");
     try {
       const [ab,bb]=await Promise.all([a.arrayBuffer(),b.arrayBuffer()]);
