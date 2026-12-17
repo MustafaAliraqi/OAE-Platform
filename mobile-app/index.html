@@ -103,6 +103,18 @@
 
     <section id="network" class="view">
       <button class="back" data-go="home">← الرئيسية</button><div class="section-head"><h3>شبكات المركبة</h3><span>CAN / ISO-TP / UDS</span></div>
+      <div class="panel">
+        <h3>مكتبة CAN / DBC — 58 قاعدة مفتوحة</h3>
+        <p style="color:var(--muted);font-size:11px;line-height:1.7">اختر ملف DBC، ثم أدخل رقم CAN والبايتات. سيقرأ محرك Rust تعريف الرسالة ويفك الإشارات والقيم الهندسية والوحدات.</p>
+        <label style="display:block;font-size:11px;color:var(--muted);margin:8px 0 5px">قاعدة البيانات</label>
+        <select id="dbcDatabase" style="width:100%;background:#091321;border:1px solid #31445e;border-radius:11px;color:white;padding:12px"><option value="">جارٍ تحميل قواعد DBC…</option></select>
+        <label style="display:block;font-size:11px;color:var(--muted);margin:10px 0 5px">CAN Frame ID (decimal or 0x hex)</label>
+        <input id="dbcFrameId" placeholder="290 أو 0x122" style="width:100%;background:#091321;border:1px solid #31445e;border-radius:11px;color:white;padding:12px;direction:ltr;text-align:left">
+        <label style="display:block;font-size:11px;color:var(--muted);margin:10px 0 5px">Payload bytes (HEX)</label>
+        <input id="dbcFrameData" placeholder="E803D007B80BA00F" style="width:100%;background:#091321;border:1px solid #31445e;border-radius:11px;color:white;padding:12px;direction:ltr;text-align:left">
+        <button class="btn primary" id="decodeCanFrame" style="margin-top:12px">فك إطار CAN بمحرك Rust</button>
+        <div id="dbcOutput" class="result" aria-live="polite"></div>
+      </div>
       <div class="feature-list"><div class="feature"><b>CAN Bus</b><p>نماذج إطارات CAN وقناة افتراضية برمجية متاحة في المحرك.</p></div><div class="feature"><b>ISO-TP</b><p>تجزئة وإعادة تجميع رسائل Classical CAN ضمن الحدود المنفذة.</p></div><div class="feature"><b>UDS</b><p>ترميز طلبات واستجابات UDS وإدارة مهلات أولية.</p></div></div>
     </section>
 
