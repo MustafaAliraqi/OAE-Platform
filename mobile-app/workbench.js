@@ -4,10 +4,16 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const show = (node, html) => { node.innerHTML = html; node.classList.add("show"); };
   async function api(command) {
+    const payload = JSON.stringify(command);
+    const nativeInvoke = window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke;
+    if (typeof nativeInvoke === "function") {
+      const raw = await nativeInvoke("dispatch_api", { input: payload });
+      return typeof raw === "string" ? JSON.parse(raw) : raw;
+    }
     const response = await fetch("/api/v1", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(command)
+      body: payload
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || ("HTTP " + response.status));
