@@ -1,0 +1,15 @@
+[package]
+name = "oae-socketcan"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+oae-core = { path = "../oae-core" }
+oae-can = { path = "../oae-can" }
+oae-transport = { path = "../oae-transport" }
+thiserror.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+socketcan = { version = "3.5", default-features = false }

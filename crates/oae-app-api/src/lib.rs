@@ -4,22 +4,52 @@
 //! This crate intentionally exposes only implemented, read-only operations.
 //! It does not discover physical adapters or claim vehicle compatibility.
 
-use oae_core::VehicleIdentity;
+use oae_core::{DeviceId, DeviceInfo, VehicleIdentity};
 use oae_firmware::{diff_images, parse_intel_hex};
 use oae_obd::{
     decode_coolant_temperature, decode_engine_rpm, decode_trouble_codes, decode_vehicle_speed,
-    TroubleCode,
+    ObdMode, ObdRequest, ObdTransport, TroubleCode,
 };
 use oae_simulator::VirtualEcu;
 use oae_uds::{UdsRequest, UdsResponse};
 use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::time::Duration;
 use thiserror::Error;
 
 pub const API_VERSION: u16 = 1;
 
+static KNOWLEDGE_STORE: OnceLock<Result<Mutex<oae_knowledge::KnowledgeStore>, String>> =
+    OnceLock::new();
+
+static DBC_CACHE: OnceLock<Mutex<HashMap<&'static str, Result<oae_dbc::Database, String>>>> =
+    OnceLock::new();
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "command", rename_all = "snake_case")]
 pub enum AppRequest {
+    GetKnowledgeStatus,
+    ListObdAdapters,
+    ReadObdPid {
+        port_name: String,
+        baud_rate: u32,
+        pid: u8,
+        timeout_ms: u64,
+    },
+    ListCanAdapters,
+    ReadCanFrame {
+        interface_name: String,
+        nominal_bitrate: u32,
+        timeout_ms: u64,
+    },
+    ListCanDatabases,
+    DecodeCanFrame {
+        database_id: String,
+        frame_id: u32,
+        data_hex: String,
+    },
     GetStatus,
     ValidateVin {
         vin: String,
@@ -41,9 +71,37 @@ pub enum AppRequest {
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "result", rename_all = "snake_case")]
 pub enum AppResponse {
+    ObdAdapterCatalog {
+        devices: Vec<DeviceInfo>,
+    },
+    ObdPidRead {
+        pid: u8,
+        raw_data: Vec<u8>,
+        value: Option<f64>,
+        unit: Option<String>,
+        obdb_signals: Vec<oae_obdb::DecodedSignal>,
+    },
+    KnowledgeStatus {
+        schema_version: i64,
+        table_count: u32,
+        source_artifact_count: u64,
+        evidence_event_count: u64,
+    },
+    CanAdapterCatalog {
+        devices: Vec<DeviceInfo>,
+    },
+    CanFrameRead {
+        frame: oae_can::CanFrame,
+    },
+    CanDatabaseCatalog {
+        databases: Vec<CanDatabaseInfo>,
+    },
+    CanFrameDecoded {
+        frame: oae_dbc::DecodedFrame,
+    },
     Status {
         api_version: u16,
         product: &'static str,
@@ -85,6 +143,16 @@ pub enum AppResponse {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CanDatabaseInfo {
+    pub id: String,
+    pub filename: String,
+    pub source: &'static str,
+    pub license: &'static str,
+    pub revision: &'static str,
+    pub scope_warning: &'static str,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ChangedRegion {
     pub start: usize,
     pub end_exclusive: usize,
@@ -123,6 +191,89 @@ pub fn dispatch_json(input: &str) -> Result<String, AppApiError> {
 
 pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
     match request {
+        AppRequest::ListCanAdapters => {
+            use oae_transport::CanAdapter;
+            let adapter = oae_socketcan::SocketCanAdapter;
+            let devices = adapter.discover().map_err(|error| AppApiError::Diagnostic(error.to_string()))?;
+            Ok(AppResponse::CanAdapterCatalog { devices })
+        }
+        AppRequest::ReadCanFrame { interface_name, nominal_bitrate, timeout_ms } => {
+            use oae_transport::{CanAdapter, CanChannelConfig};
+            if !(50..=30_000).contains(&timeout_ms) {
+                return Err(AppApiError::Diagnostic("CAN receive timeout must be between 50 and 30000 ms".into()));
+            }
+            let mut adapter = oae_socketcan::SocketCanAdapter;
+            let config = CanChannelConfig { nominal_bitrate, data_bitrate: None, can_fd: false, listen_only: true };
+            let mut channel = adapter.connect(&DeviceId(interface_name), &config)
+                .map_err(|error| AppApiError::Diagnostic(error.to_string()))?;
+            let frame = channel.receive(Duration::from_millis(timeout_ms))
+                .map_err(|error| AppApiError::Diagnostic(error.to_string()))?
+                .ok_or_else(|| AppApiError::Diagnostic("CAN receive timed out".into()))?;
+            channel.close().map_err(|error| AppApiError::Diagnostic(error.to_string()))?;
+            Ok(AppResponse::CanFrameRead { frame })
+        }
+        AppRequest::ListObdAdapters => {
+            let adapter = oae_elm327::Elm327Adapter::default();
+            let devices = adapter.discover().map_err(|error| AppApiError::Diagnostic(error.to_string()))?;
+            Ok(AppResponse::ObdAdapterCatalog { devices })
+        }
+        AppRequest::ReadObdPid { port_name, baud_rate, pid, timeout_ms } => {
+            if !(100..=30_000).contains(&timeout_ms) {
+                return Err(AppApiError::Diagnostic("OBD timeout must be between 100 and 30000 ms".into()));
+            }
+            let adapter = oae_elm327::Elm327Adapter::with_baud_rate(baud_rate)
+                .map_err(|error| AppApiError::Diagnostic(error.to_string()))?;
+            let mut channel = adapter.connect(&port_name)
+                .map_err(|error| AppApiError::Diagnostic(error.to_string()))?;
+            let request = ObdRequest { mode: ObdMode::CurrentData, pid: Some(pid) };
+            let response = channel.transact(&request, Duration::from_millis(timeout_ms))
+                .map_err(|error| AppApiError::Diagnostic(error.to_string()))?;
+            let (value, unit) = match pid {
+                0x0C => (Some(oae_obd::decode_engine_rpm(&response.data).map_err(|e| AppApiError::Diagnostic(e.to_string()))? as f64), Some("rpm".to_owned())),
+                0x0D => (Some(oae_obd::decode_vehicle_speed(&response.data).map_err(|e| AppApiError::Diagnostic(e.to_string()))? as f64), Some("km/h".to_owned())),
+                0x05 => (Some(oae_obd::decode_coolant_temperature(&response.data).map_err(|e| AppApiError::Diagnostic(e.to_string()))? as f64), Some("°C".to_owned())),
+                _ => (None, None),
+            };
+            let obdb_signals = if let Some(path) = std::env::var_os("OAE_OBDB_SAEJ1979_PATH") {
+                let catalog = oae_obdb::ObdbCatalog::load_from_path(path)
+                    .map_err(|error| AppApiError::Diagnostic(error.to_string()))?;
+                match catalog.decode_pid(0x01, pid, &response.data) {
+                    Ok(signals) => signals,
+                    Err(oae_obdb::ObdbError::CommandNotFound { .. }) => Vec::new(),
+                    Err(error) => return Err(AppApiError::Diagnostic(error.to_string())),
+                }
+            } else {
+                Vec::new()
+            };
+            Ok(AppResponse::ObdPidRead { pid, raw_data: response.data, value, unit, obdb_signals })
+        }
+        AppRequest::GetKnowledgeStatus => {
+            let store = knowledge_store()?;
+            Ok(AppResponse::KnowledgeStatus {
+                schema_version: store.schema_version().map_err(|e| AppApiError::Diagnostic(e.to_string()))?,
+                table_count: store.table_count().map_err(|e| AppApiError::Diagnostic(e.to_string()))?,
+                source_artifact_count: store.source_artifact_count().map_err(|e| AppApiError::Diagnostic(e.to_string()))?,
+                evidence_event_count: store.evidence_event_count().map_err(|e| AppApiError::Diagnostic(e.to_string()))?,
+            })
+        }
+        AppRequest::ListCanDatabases => Ok(AppResponse::CanDatabaseCatalog {
+            databases: oae_dbc::catalog::DATABASES.iter().map(|db| CanDatabaseInfo {
+                id: db.id.to_owned(), filename: db.filename.to_owned(),
+                source: "commaai/opendbc", license: "MIT",
+                revision: "8ce7a970bc461da138aa5e54239afcfd02d5b4ca",
+                scope_warning: "DBC CAN message/signal definitions only; not ECU part numbers, diagnostics, firmware or programming support.",
+            }).collect()
+        }),
+        AppRequest::DecodeCanFrame { database_id, frame_id, data_hex } => {
+            let asset = oae_dbc::catalog::find(&database_id)
+                .ok_or_else(|| AppApiError::Diagnostic(format!("unknown DBC database: {database_id}")))?;
+            let bytes = decode_hex(&data_hex)?;
+            if bytes.len() > 64 { return Err(AppApiError::InputTooLarge { limit: 64 }); }
+            let db = cached_dbc(asset.id, asset.content).map_err(AppApiError::Diagnostic)?;
+            let frame = db.decode(frame_id, &bytes)
+                .map_err(|e| AppApiError::Diagnostic(e.to_string()))?;
+            Ok(AppResponse::CanFrameDecoded { frame })
+        }
         AppRequest::GetStatus => Ok(AppResponse::Status {
             api_version: API_VERSION,
             product: "OAE Platform",
@@ -253,6 +404,45 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
     }
 }
 
+fn knowledge_store() -> Result<MutexGuard<'static, oae_knowledge::KnowledgeStore>, AppApiError> {
+    let initialized = KNOWLEDGE_STORE.get_or_init(|| {
+        let directory = std::env::var_os("OAE_DATA_DIR")
+            .map(PathBuf::from)
+            .or_else(|| {
+                std::env::var_os("XDG_DATA_HOME").map(|p| PathBuf::from(p).join("oae-platform"))
+            })
+            .or_else(|| {
+                std::env::var_os("HOME").map(|p| PathBuf::from(p).join(".local/share/oae-platform"))
+            })
+            .unwrap_or_else(|| PathBuf::from(".oae-platform"));
+        std::fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
+        let store =
+            oae_knowledge::KnowledgeStore::open(directory.join("automotive-knowledge.sqlite3"))
+                .map_err(|error| error.to_string())?;
+        store
+            .seed_open_dbc_sources()
+            .map_err(|error| error.to_string())?;
+        Ok(Mutex::new(store))
+    });
+    let mutex = initialized
+        .as_ref()
+        .map_err(|error| AppApiError::Diagnostic(error.clone()))?;
+    mutex
+        .lock()
+        .map_err(|_| AppApiError::Diagnostic("knowledge database lock is poisoned".into()))
+}
+fn cached_dbc(id: &'static str, content: &'static str) -> Result<oae_dbc::Database, String> {
+    let cache = DBC_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let mut entries = cache
+        .lock()
+        .map_err(|_| "DBC cache lock is poisoned".to_owned())?;
+    if let Some(parsed) = entries.get(id) {
+        return parsed.clone();
+    }
+    let parsed = oae_dbc::Database::parse(id, content).map_err(|error| error.to_string());
+    entries.insert(id, parsed.clone());
+    parsed
+}
 fn decode_hex(input: &str) -> Result<Vec<u8>, AppApiError> {
     if input.len() > MAX_BINARY_BYTES * 3 {
         return Err(AppApiError::InputTooLarge {
@@ -303,6 +493,51 @@ fn encode_hex(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lists_the_pinned_open_dbc_catalog() {
+        let result = dispatch(AppRequest::ListCanDatabases).unwrap();
+        match result {
+            AppResponse::CanDatabaseCatalog { databases } => {
+                assert_eq!(databases.len(), 58);
+                assert!(databases.iter().any(|db| db.id == "byd_atto3"));
+                assert!(databases.iter().all(|db| db.license == "MIT"));
+            }
+            other => panic!("unexpected response: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn parses_every_embedded_upstream_dbc_database() {
+        for asset in oae_dbc::catalog::DATABASES {
+            let db = oae_dbc::Database::parse(asset.id, asset.content)
+                .unwrap_or_else(|error| panic!("{}: {error}", asset.filename));
+            assert!(
+                !db.messages.is_empty(),
+                "{} has no messages",
+                asset.filename
+            );
+        }
+    }
+
+    #[test]
+    fn decodes_real_byd_atto3_wheel_speed_frame_from_pinned_dbc() {
+        let result = dispatch(AppRequest::DecodeCanFrame {
+            database_id: "byd_atto3".into(),
+            frame_id: 290,
+            data_hex: "E803D007B80BA00F".into(),
+        })
+        .unwrap();
+        match result {
+            AppResponse::CanFrameDecoded { frame } => {
+                assert_eq!(frame.message_name, "WHEEL_SPEED");
+                assert_eq!(frame.signals.len(), 4);
+                assert_eq!(frame.signals[0].name, "WHEELSPEED_FL");
+                assert!((frame.signals[0].physical - 100.0).abs() < 0.001);
+            }
+            other => panic!("unexpected response: {other:?}"),
+        }
+    }
 
     #[test]
     fn status_is_explicitly_read_only_and_reports_missing_hardware() {

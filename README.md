@@ -19,6 +19,10 @@
     crates/
       oae-core/       Shared domain types, capabilities, and safety decisions
       oae-can/        CAN frame model and validation
+      oae-dbc/        DBC parsing, signal extraction and pinned OpenDBC catalog
+      oae-socketcan/  Linux Classical CAN raw SocketCAN adapter
+      oae-knowledge/  Versioned SQLite automotive knowledge graph and evidence store
+      oae-elm327/     Serial ELM327 standard OBD-II adapter
       oae-transport/  Hardware-independent VCI adapter contracts
       oae-virtual-can/ Deterministic in-memory CAN bus, fault injection and CanChannel adapter
       oae-isotp/      Classical CAN ISO-TP frame primitives and reassembly
@@ -33,7 +37,7 @@
 
 ## Current implementation boundary
 
-The workspace includes shared domain types, CAN frame validation, hardware-independent adapter traits, a deterministic in-memory CAN bus with identifier filters, bounded endpoint queues, one-shot drop/duplicate fault injection, endpoint retirement on close/drop and a CanChannel wrapper, Classical CAN ISO-TP parsing/segmentation/reassembly, UDS request/response codecs and a P2/P2* transaction manager, OBD-II request and common PID/DTC decoders, including supported-PID bitmap parsing and exact-length checks for implemented RPM/speed/coolant PIDs, read-only Intel HEX parsing and binary comparison, evidence-backed profile validation, plugin manifest validation, a minimal virtual ECU and a CLI.
+The workspace includes shared domain types, CAN frame validation, a Rust DBC parser with 58 embedded OpenDBC databases, a Linux SocketCAN raw-frame adapter, a versioned SQLite knowledge store, hardware-independent adapter traits, a deterministic in-memory CAN bus with identifier filters, bounded endpoint queues, one-shot drop/duplicate fault injection, endpoint retirement on close/drop and a CanChannel wrapper, Classical CAN ISO-TP parsing/segmentation/reassembly, UDS request/response codecs and a P2/P2* transaction manager, OBD-II request and common PID/DTC decoders, including supported-PID bitmap parsing and exact-length checks for implemented RPM/speed/coolant PIDs, read-only Intel HEX parsing and binary comparison, evidence-backed profile validation, plugin manifest validation, a minimal virtual ECU and a CLI.
 
 VirtualCanNetwork exposes the in-memory bus through CanChannel endpoints. Its logical ticks are not physical time, and the bus does not simulate arbitration, bus-off, electrical faults or controller behavior. The oae-diagnostic crate adapts a supplied CanChannel to Classical CAN normal-addressing ISO-TP, including Flow Control, block size, STmin, N_Bs, N_Cr and automatic receive Flow Control. UdsClient provides P2/P2* and NRC 0x78 handling. VirtualEcuNode can serve one decoded UDS request over a UdsChannel; an integration test exercises the full software path through VirtualCanNetwork and a multi-frame VIN response. These are software tests, not hardware or vehicle qualification. Remaining gaps include CAN FD/extended addressing, cancellation, async/multi-ECU sessions, S3 keep-alive scheduling, broad service codecs, OEM data and physical VCI drivers. Plugin manifests are validated, but plugin loading and sandbox enforcement are not implemented. No physical VCI driver or physical ECU programming workflow exists.
 
@@ -70,6 +74,11 @@ The OBD-II decode panels accept manually supplied response bytes. They do not pe
 
 ## Documentation
 
+- [Long-horizon automotive infrastructure (2006–2056)](docs/LONG_TERM_INFRASTRUCTURE.md)
+- [DBC engine and OpenDBC integration](docs/DBC_ENGINE.md)
+- [Persistent automotive knowledge database](docs/KNOWLEDGE_DATABASE.md)
+- [ELM327 and standard OBD-II support](docs/ELM327_OBD.md)
+- [OBDb SAE J1979 data pack](data/automotive/obdb/SAEJ1979/README.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Detailed implementation audit and missing-work register](docs/IMPLEMENTATION_AUDIT.md)
@@ -102,10 +111,11 @@ The launcher opens an interactive menu. Choose a tool by number; file-based tool
 
 A portable desktop package is published when a `vX.Y.Z` tag is pushed. The release workflow builds Windows x86-64, Linux x86-64 and macOS packages.
 
-### Mobile status
+### Native desktop and mobile shells
 
-There are currently no Android APK or iOS IPA builds. The existing project is a Rust command-line program without a mobile user interface or mobile application shell. A proper mobile app requires a dedicated interface and platform integration; simply renaming or cross-compiling the CLI would not create a usable mobile application.
+A Tauri 2 native application shell now lives in `apps/native/`. It reuses the shared Arabic workbench and calls the Rust application API in-process; it is designed to generate native desktop, Android and iOS projects. The shell is a source scaffold, not a published binary: Android APK/AAB and iOS IPA artifacts have not yet been built or signed, and physical VCI USB/Bluetooth permissions/drivers are not implemented. See [native app build instructions](apps/native/README.md).
 
+The local desktop server remains available at `cargo run -p oae-app-server`. Native packaging requires each platform's SDK, build tools and signing configuration.
 
 ### Publish the first release without using Git commands
 

@@ -3,7 +3,12 @@ resolver = "2"
 members = [
     "crates/oae-core",
     "crates/oae-can",
+    "crates/oae-dbc",
     "crates/oae-transport",
+    "crates/oae-socketcan",
+    "crates/oae-knowledge",
+    "crates/oae-elm327",
+    "crates/oae-obdb",
     "crates/oae-isotp",
     "crates/oae-uds",
     "crates/oae-diagnostic",
@@ -18,6 +23,7 @@ members = [
     "crates/oae-app-server",
     "crates/oae-cli",
 ]
+exclude = ["apps/native"]
 
 [workspace.package]
 version = "0.1.0"

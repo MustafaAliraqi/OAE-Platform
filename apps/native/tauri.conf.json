@@ -1,0 +1,31 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "OAE Platform",
+  "version": "0.1.0",
+  "identifier": "com.oaeplatform.workbench",
+  "build": {
+    "frontendDist": "../../mobile-app"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "OAE Platform",
+        "width": 1440,
+        "height": 940,
+        "minWidth": 900,
+        "minHeight": 650
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' asset: http://asset.localhost; connect-src ipc: http://ipc.localhost; img-src 'self' asset: data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Utility",
+    "shortDescription": "Open automotive diagnostics and engineering workbench",
+    "longDescription": "OAE Platform is a modular automotive diagnostics, CAN analysis and ECU data engineering workbench."
+  }
+}

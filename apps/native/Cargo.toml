@@ -1,0 +1,19 @@
+[package]
+name = "oae-native"
+version = "0.1.0"
+description = "OAE Platform native desktop and mobile shell"
+authors = ["OAE Platform contributors"]
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+
+[lib]
+name = "oae_native_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+oae-app-api = { path = "../../crates/oae-app-api" }
+tauri = { version = "2", features = [] }

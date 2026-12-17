@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "source": {
+    "repository": "OBDb/SAEJ1979",
+    "commit": "8d89d2f648d95a7ffc24d590ba15c3d71f0d14a6",
+    "commit_url": "https://github.com/OBDb/SAEJ1979/commit/8d89d2f648d95a7ffc24d590ba15c3d71f0d14a6",
+    "license": "CC-BY-SA-4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "prelaunch_contact_required": true,
+    "contact": "obdb@clutch.engineering"
+  },
+  "artifact": {
+    "upstream_path": "signalsets/v3/default.json",
+    "local_path": "data/automotive/obdb/SAEJ1979/signalsets/v3/default.json",
+    "bytes": 283488,
+    "commands": 205,
+    "signals": 1095,
+    "git_blob_sha": "cdc57baf75d192301d248a92f7f5a4b5d820c68e"
+  },
+  "scope": "Standard SAE J1979 OBD-II service/PID request and signal definitions. Does not provide OEM enhanced diagnostics, ECU HW/SW mappings, flash maps, firmware or programming procedures.",
+  "distribution": "Keep this data pack separately attributed under CC BY-SA 4.0. If OAE ships a product containing OBDb data, contact the upstream maintainers before launch and comply with attribution and ShareAlike terms. Do not merge this data into a differently licensed database without reviewing obligations."
+}

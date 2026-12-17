@@ -48,8 +48,8 @@
         <button class="tile" data-go="plugins"><span class="glyph">⬡</span><strong>الإضافات</strong><small>إدارة إضافات المنصة وصلاحياتها</small></button>
         <button class="tile" data-go="settings"><span class="glyph">⚙</span><strong>الإعدادات</strong><small>اللغة ومعلومات المنصة</small></button>
       </div>
-      <div class="notice"><b>تنبيه مهم:</b> هذه نسخة الواجهة الأولية. لا يوجد اتصال فعلي بمركبة أو VCI حتى الآن، ولا تنفّذ برمجة ECU أو تعديل وحدات التحكم.</div>
-      <div class="panel"><h3>حالة المنصة</h3><div class="feature-list"><div class="feature"><b>المحرك الأساسي</b><p id="engineStatus">جارٍ الاتصال بمحرك Rust…</p></div><div class="feature"><b>اتصال الأجهزة</b><p>غير متاح — تعريفات VCI الفعلية لم تُنفذ بعد</p></div></div></div>
+      <div class="notice"><b>تنبيه مهم:</b> المحرك والواجهة يعملان محلياً للأدوات المنفذة. تعريف SocketCAN للينكس موجود، لكن يلزم CAN interface وعتاد فعلي واختبار مركبة؛ لا تدّعي هذه النسخة دعم VCI عام أو برمجة ECU.</div>
+      <div class="panel"><h3>حالة المنصة</h3><div class="feature-list"><div class="feature"><b>المحرك الأساسي</b><p id="engineStatus">جارٍ الاتصال بمحرك Rust…</p></div><div class="feature"><b>اتصال الأجهزة</b><p>Linux SocketCAN: تعريف برمجي لـ Classical CAN؛ لم يُختبر على VCI/مركبة فعلية. ELM327 القياسي له واجهة برمجية، لكنه غير مختبر على عتاد فعلي؛ J2534 وCAN FD غير متاحين.</p></div><div class="feature"><b>قاعدة المعرفة الدائمة</b><p id="knowledgeStatus">جارٍ فتح قاعدة بيانات SQLite…</p></div></div></div>
     </section>
 
     <section id="diagnostics" class="view">
@@ -72,7 +72,16 @@
         <button class="btn primary" id="decodePid" style="margin-top:10px">فك ترميز PID بواسطة Rust</button>
         <div id="pidOutput" class="result" aria-live="polite"></div>
       </div>
-      <div class="notice">هذه الأدوات تفك ترميز بيانات OBD-II المدخلة يدوياً. قراءة بيانات حية من ECU تتطلب VCI فعلياً وتعريفاً مدعوماً، وهو غير متاح بعد.</div>
+      <div class="panel">
+        <h3>قراءة حية عبر ELM327 (OBD-II)</h3>
+        <p style="color:var(--muted);font-size:11px;line-height:1.7">اكتشاف منافذ USB/Serial ثم الاتصال بمحوّل ELM327 متوافق لقراءة PID القياسي المحدد أعلاه. هذا ليس J2534 ولا تشخيص OEM موسع.</p>
+        <button class="btn secondary" id="refreshObdAdapters">اكتشاف محولات OBD</button>
+        <select id="obdAdapterSelect" style="width:100%;margin-top:9px;background:#091321;border:1px solid #31445e;border-radius:11px;color:white;padding:12px"><option value="">لم يتم اكتشاف محول</option></select>
+        <select id="obdBaudRate" style="width:100%;margin-top:9px;background:#091321;border:1px solid #31445e;border-radius:11px;color:white;padding:12px"><option value="38400">38400 baud</option><option value="115200">115200 baud</option><option value="9600">9600 baud</option></select>
+        <button class="btn primary" id="readLivePid" style="margin-top:10px">قراءة PID مباشرة من السيارة</button>
+        <div id="livePidOutput" class="result" aria-live="polite"></div>
+      </div>
+      <div class="notice">قراءة البيانات الحية تتطلب محول ELM327 حقيقياً ومنفذاً تسلسلياً صالحاً. دعم المحولات التجارية المقلدة يختلف، ولم يتم اختبار جهاز فعلي في هذه المرحلة.</div>
     </section>
 
     <section id="ecu" class="view">
@@ -103,6 +112,27 @@
 
     <section id="network" class="view">
       <button class="back" data-go="home">← الرئيسية</button><div class="section-head"><h3>شبكات المركبة</h3><span>CAN / ISO-TP / UDS</span></div>
+      <div class="panel">
+        <h3>التقاط CAN فعلي عبر Linux SocketCAN</h3>
+        <p style="color:var(--muted);font-size:11px;line-height:1.7">اكتشاف واجهات can0/vcan0 وقراءة إطار واحد بوضع استقبال فقط. يجب أن تكون الواجهة مفعّلة ومضبوطة السرعة مسبقاً من Linux؛ هذا التطبيق لا يغيّر إعدادات الشبكة.</p>
+        <button class="btn secondary" id="refreshCanAdapters">اكتشاف واجهات CAN</button>
+        <select id="canAdapterSelect" style="width:100%;margin-top:9px;background:#091321;border:1px solid #31445e;border-radius:11px;color:white;padding:12px"><option value="">لم يتم اكتشاف واجهة CAN</option></select>
+        <select id="canBitrate" style="width:100%;margin-top:9px;background:#091321;border:1px solid #31445e;border-radius:11px;color:white;padding:12px"><option value="500000">500 kbit/s</option><option value="250000">250 kbit/s</option><option value="125000">125 kbit/s</option><option value="1000000">1 Mbit/s</option></select>
+        <button class="btn primary" id="captureCanFrame" style="margin-top:10px">التقاط إطار CAN (استقبال فقط)</button>
+        <div id="canCaptureOutput" class="result" aria-live="polite"></div>
+      </div>
+      <div class="panel">
+        <h3>مكتبة CAN / DBC — 58 قاعدة مفتوحة</h3>
+        <p style="color:var(--muted);font-size:11px;line-height:1.7">اختر ملف DBC، ثم أدخل رقم CAN والبايتات. سيقرأ محرك Rust تعريف الرسالة ويفك الإشارات والقيم الهندسية والوحدات.</p>
+        <label style="display:block;font-size:11px;color:var(--muted);margin:8px 0 5px">قاعدة البيانات</label>
+        <select id="dbcDatabase" style="width:100%;background:#091321;border:1px solid #31445e;border-radius:11px;color:white;padding:12px"><option value="">جارٍ تحميل قواعد DBC…</option></select>
+        <label style="display:block;font-size:11px;color:var(--muted);margin:10px 0 5px">CAN Frame ID (decimal or 0x hex)</label>
+        <input id="dbcFrameId" placeholder="290 أو 0x122" style="width:100%;background:#091321;border:1px solid #31445e;border-radius:11px;color:white;padding:12px;direction:ltr;text-align:left">
+        <label style="display:block;font-size:11px;color:var(--muted);margin:10px 0 5px">Payload bytes (HEX)</label>
+        <input id="dbcFrameData" placeholder="E803D007B80BA00F" style="width:100%;background:#091321;border:1px solid #31445e;border-radius:11px;color:white;padding:12px;direction:ltr;text-align:left">
+        <button class="btn primary" id="decodeCanFrame" style="margin-top:12px">فك إطار CAN بمحرك Rust</button>
+        <div id="dbcOutput" class="result" aria-live="polite"></div>
+      </div>
       <div class="feature-list"><div class="feature"><b>CAN Bus</b><p>نماذج إطارات CAN وقناة افتراضية برمجية متاحة في المحرك.</p></div><div class="feature"><b>ISO-TP</b><p>تجزئة وإعادة تجميع رسائل Classical CAN ضمن الحدود المنفذة.</p></div><div class="feature"><b>UDS</b><p>ترميز طلبات واستجابات UDS وإدارة مهلات أولية.</p></div></div>
     </section>
 

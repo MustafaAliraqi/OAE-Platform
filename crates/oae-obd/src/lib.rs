@@ -3,7 +3,31 @@
 //! Legislated OBD-II request/response primitives and common PID decoders.
 //! This crate does not infer OEM-specific diagnostic meanings.
 
+use std::time::Duration;
 use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum ObdTransportError {
+    #[error("OBD adapter I/O error: {0}")]
+    Io(String),
+    #[error("OBD adapter response timed out")]
+    Timeout,
+    #[error("OBD adapter rejected the request: {0}")]
+    Adapter(String),
+    #[error(transparent)]
+    Protocol(#[from] ObdError),
+}
+
+/// Request/response transport for standard OBD-II services.
+/// Implementations may provide ISO-TP reassembly internally, but must not
+/// claim raw CAN or OEM diagnostic support unless separately implemented.
+pub trait ObdTransport: Send {
+    fn transact(
+        &mut self,
+        request: &ObdRequest,
+        timeout: Duration,
+    ) -> Result<ObdResponse, ObdTransportError>;
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ObdMode {
