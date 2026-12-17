@@ -32,8 +32,8 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Tests
         run: cargo test --workspace
-      - name: Build CLI
-        run: cargo build -p oae-cli --release
+      - name: Build CLI and connected GUI server
+        run: cargo build -p oae-cli -p oae-app-server --release
       - name: Validate automotive data provenance
         run: python scripts/validate_automotive_data.py
       - name: Validate example vehicle profile
