@@ -75,6 +75,7 @@ pub enum AppResponse {
         raw_data: Vec<u8>,
         value: Option<f64>,
         unit: Option<String>,
+        obdb_signals: Vec<oae_obdb::DecodedSignal>,
     },
     KnowledgeStatus {
         schema_version: i64,
