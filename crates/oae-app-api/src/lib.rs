@@ -187,7 +187,18 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
                 0x05 => (Some(oae_obd::decode_coolant_temperature(&response.data).map_err(|e| AppApiError::Diagnostic(e.to_string()))? as f64), Some("°C".to_owned())),
                 _ => (None, None),
             };
-            Ok(AppResponse::ObdPidRead { pid, raw_data: response.data, value, unit })
+            let obdb_signals = if let Some(path) = std::env::var_os("OAE_OBDB_SAEJ1979_PATH") {
+                let catalog = oae_obdb::ObdbCatalog::load_from_path(path)
+                    .map_err(|error| AppApiError::Diagnostic(error.to_string()))?;
+                match catalog.decode_pid(0x01, pid, &response.data) {
+                    Ok(signals) => signals,
+                    Err(oae_obdb::ObdbError::CommandNotFound { .. }) => Vec::new(),
+                    Err(error) => return Err(AppApiError::Diagnostic(error.to_string())),
+                }
+            } else {
+                Vec::new()
+            };
+            Ok(AppResponse::ObdPidRead { pid, raw_data: response.data, value, unit, obdb_signals })
         }
         AppRequest::GetKnowledgeStatus => {
             let store = knowledge_store()?;
