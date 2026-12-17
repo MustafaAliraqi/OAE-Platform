@@ -1,0 +1,584 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oae-platform.dev/schemas/automotive-record-v1.json",
+  "title": "OAE Automotive Evidence Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "record_id",
+    "record_type",
+    "applicability",
+    "source",
+    "license",
+    "evidence_level",
+    "capabilities"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "record_id": {
+      "type": "string",
+      "minLength": 3
+    },
+    "record_type": {
+      "enum": [
+        "vehicle",
+        "ecu_identity",
+        "diagnostic_definition",
+        "dtc",
+        "did",
+        "can_message",
+        "firmware_artifact",
+        "flash_layout",
+        "programming_procedure",
+        "pinout",
+        "vci_compatibility"
+      ]
+    },
+    "applicability": {
+      "$ref": "#/$defs/applicability"
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "license": {
+      "$ref": "#/$defs/license"
+    },
+    "evidence_level": {
+      "enum": [
+        "unverified",
+        "source_documented",
+        "bench_tested",
+        "vehicle_tested",
+        "oem_validated"
+      ]
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "identify",
+          "read_dtc",
+          "read_data",
+          "clear_dtc",
+          "coding",
+          "adaptation",
+          "read_firmware",
+          "write_firmware",
+          "flash_layout",
+          "security_access",
+          "can_transport",
+          "isotp_transport",
+          "doip_transport",
+          "j2534_transport"
+        ]
+      }
+    },
+    "vehicle": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "make": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "generation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "year_from": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1886,
+          "maximum": 2100
+        },
+        "year_to": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1886,
+          "maximum": 2100
+        },
+        "market": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "engine_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fuel": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ecu": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "logical_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "supplier": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "hardware_numbers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "software_numbers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "calibration_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "bootloader_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "protocols": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "obd_ii",
+              "uds",
+              "kwp2000",
+              "j1939",
+              "doip",
+              "can",
+              "k_line",
+              "proprietary_documented"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "diagnostic": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "service": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 255
+        },
+        "subfunction": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 255
+        },
+        "did": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "dtc": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "can_id_request": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "can_id_response": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "definition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scaling": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "offset": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "firmware": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "artifact_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri"
+        },
+        "sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "size_bytes": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "format": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "memory_regions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "start",
+              "length"
+            ],
+            "properties": {
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "start": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "length": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "erase_block": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "checksum_method": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "redistribution_allowed": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "hardware": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "connector": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pinout": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "pin",
+              "signal"
+            ],
+            "properties": {
+              "pin": {
+                "type": "string"
+              },
+              "signal": {
+                "type": "string"
+              },
+              "voltage": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "notes": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "vci_models": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "transport": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "capability_evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "capability",
+          "level",
+          "method",
+          "date"
+        ],
+        "properties": {
+          "capability": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "unverified",
+              "source_documented",
+              "bench_tested",
+              "vehicle_tested",
+              "oem_validated"
+            ]
+          },
+          "method": {
+            "type": "string",
+            "minLength": 3
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "adapter": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ecu_hw": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ecu_sw": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "test_vehicle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "result_reference": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "$defs": {
+    "applicability": {
+      "type": "object",
+      "required": [
+        "market"
+      ],
+      "properties": {
+        "market": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "years": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1886,
+            "maximum": 2100
+          },
+          "uniqueItems": true
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "name",
+        "url",
+        "revision",
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 7
+        },
+        "path": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{64}$"
+        },
+        "retrieved_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "license": {
+      "type": "object",
+      "required": [
+        "spdx_id",
+        "review_status"
+      ],
+      "properties": {
+        "spdx_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "review_status": {
+          "enum": [
+            "approved",
+            "review_required",
+            "not_redistributable",
+            "unknown"
+          ]
+        },
+        "notice": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "redistribution_allowed": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
