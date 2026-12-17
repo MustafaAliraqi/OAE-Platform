@@ -1,6 +1,8 @@
 #![forbid(unsafe_code)]
 
 //! Read-only DBC parser and CAN signal decoder.
+
+pub mod catalog;
 //! Supports BO_, SG_, CM_ (message/signal), and VAL_ records.
 //! It deliberately does not infer vehicle applicability from a DBC filename.
 
