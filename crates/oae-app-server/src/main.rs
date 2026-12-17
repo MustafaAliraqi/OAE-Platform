@@ -9,6 +9,7 @@ const INDEX: &str = include_str!("../../../mobile-app/index.html");
 const WORKBENCH: &str = include_str!("../../../mobile-app/workbench.js");
 const MANIFEST: &str = include_str!("../../../mobile-app/manifest.webmanifest");
 const SERVICE_WORKER: &str = include_str!("../../../mobile-app/sw.js");
+const ICON: &str = include_str!("../../../mobile-app/assets/oae-icon.svg");
 
 fn main() -> io::Result<()> {
     let listener = TcpListener::bind("127.0.0.1:8765")?;
@@ -101,6 +102,7 @@ fn handle(mut stream: TcpStream) -> io::Result<()> {
         "/workbench.js" => ("text/javascript; charset=utf-8", WORKBENCH),
         "/manifest.webmanifest" => ("application/manifest+json", MANIFEST),
         "/sw.js" => ("text/javascript; charset=utf-8", SERVICE_WORKER),
+        "/assets/oae-icon.svg" => ("image/svg+xml", ICON),
         "/health" => ("application/json", r#"{"ok":true,"engine":"rust","api":1}"#),
         _ => return respond(&mut stream, 404, "text/plain", "not found"),
     };
@@ -137,5 +139,6 @@ mod tests {
         assert!(WORKBENCH.contains("/api/v1"));
         assert!(MANIFEST.contains("OAE Platform"));
         assert!(!SERVICE_WORKER.is_empty());
+        assert!(ICON.contains("<svg"));
     }
 }
