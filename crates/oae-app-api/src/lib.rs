@@ -380,6 +380,47 @@ mod tests {
     }
 
     #[test]
+    fn decodes_standard_obd_trouble_codes_through_gui_api() {
+        let result = dispatch(AppRequest::DecodeObdTroubleCodes {
+            data_hex: "01 33".into(),
+        })
+        .unwrap();
+        assert_eq!(
+            result,
+            AppResponse::ObdTroubleCodes {
+                codes: vec!["P0133".to_owned()],
+            }
+        );
+    }
+
+    #[test]
+    fn decodes_common_obd_pid_values_through_gui_api() {
+        let result = dispatch(AppRequest::DecodeObdPid {
+            pid: 0x0C,
+            data_hex: "1A F8".into(),
+        })
+        .unwrap();
+        assert_eq!(
+            result,
+            AppResponse::ObdPidValue {
+                pid: 0x0C,
+                name: "Engine speed".into(),
+                value: "1726".into(),
+                unit: "rpm".into(),
+            }
+        );
+    }
+
+    #[test]
+    fn rejects_unknown_obd_pid_instead_of_guessing() {
+        let result = dispatch(AppRequest::DecodeObdPid {
+            pid: 0x99,
+            data_hex: "00".into(),
+        });
+        assert!(matches!(result, Err(AppApiError::Firmware(_))));
+    }
+
+    #[test]
     fn rejects_malformed_hex() {
         assert!(matches!(
             dispatch(AppRequest::CompareBinaryHex {
