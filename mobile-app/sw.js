@@ -1,4 +1,4 @@
-const CACHE="oae-mobile-shell-v2";
+const CACHE="oae-mobile-shell-v3";
 const ASSETS=["./","./index.html","./manifest.webmanifest","./assets/oae-icon.svg","./workbench.js"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS))));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key))))));
