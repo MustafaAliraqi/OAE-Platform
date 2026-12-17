@@ -3,6 +3,7 @@
 //! Runtime reader for separately licensed OBDb signal-set packs.
 //! The CC BY-SA data is loaded from a user-provided file path and is not embedded.
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::Path;
 use thiserror::Error;
@@ -23,7 +24,7 @@ pub enum ObdbError {
     ZeroDivisor { signal: String },
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DecodedSignal {
     pub id: String,
     pub name: String,
@@ -120,7 +121,8 @@ fn decode_signal(signal: &Value, payload: &[u8]) -> Result<DecodedSignal, ObdbEr
     let null_max = fmt["nullmax"].as_f64();
     let is_null = null_min.is_some_and(|v| physical <= v)
         || null_max.is_some_and(|v| physical >= v);
-    let mapped = fmt["map"].get(raw_signed.to_string());
+    let map_key = raw_signed.to_string();
+    let mapped = fmt["map"].get(map_key.as_str());
     Ok(DecodedSignal {
         id,
         name: signal["name"].as_str().unwrap_or("Unnamed signal").to_owned(),
