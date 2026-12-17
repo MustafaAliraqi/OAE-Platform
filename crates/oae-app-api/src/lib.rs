@@ -14,10 +14,13 @@ use oae_simulator::VirtualEcu;
 use oae_uds::{UdsRequest, UdsResponse};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::path::PathBuf;
 use thiserror::Error;
 
 pub const API_VERSION: u16 = 1;
+
+static KNOWLEDGE_STORE: OnceLock<Result<Mutex<oae_knowledge::KnowledgeStore>, String>> = OnceLock::new();
 
 static DBC_CACHE: OnceLock<Mutex<HashMap<&'static str, Result<oae_dbc::Database, String>>>> =
     OnceLock::new();
@@ -25,6 +28,7 @@ static DBC_CACHE: OnceLock<Mutex<HashMap<&'static str, Result<oae_dbc::Database,
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "command", rename_all = "snake_case")]
 pub enum AppRequest {
+    GetKnowledgeStatus,
     ListCanDatabases,
     DecodeCanFrame {
         database_id: String,
@@ -55,6 +59,12 @@ pub enum AppRequest {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "result", rename_all = "snake_case")]
 pub enum AppResponse {
+    KnowledgeStatus {
+        schema_version: i64,
+        table_count: u32,
+        source_artifact_count: u64,
+        evidence_event_count: u64,
+    },
     CanDatabaseCatalog {
         databases: Vec<CanDatabaseInfo>,
     },
@@ -150,6 +160,15 @@ pub fn dispatch_json(input: &str) -> Result<String, AppApiError> {
 
 pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
     match request {
+        AppRequest::GetKnowledgeStatus => {
+            let store = knowledge_store()?;
+            Ok(AppResponse::KnowledgeStatus {
+                schema_version: store.schema_version().map_err(|e| AppApiError::Diagnostic(e.to_string()))?,
+                table_count: store.table_count().map_err(|e| AppApiError::Diagnostic(e.to_string()))?,
+                source_artifact_count: store.source_artifact_count().map_err(|e| AppApiError::Diagnostic(e.to_string()))?,
+                evidence_event_count: store.evidence_event_count().map_err(|e| AppApiError::Diagnostic(e.to_string()))?,
+            })
+        }
         AppRequest::ListCanDatabases => Ok(AppResponse::CanDatabaseCatalog {
             databases: oae_dbc::catalog::DATABASES.iter().map(|db| CanDatabaseInfo {
                 id: db.id.to_owned(), filename: db.filename.to_owned(),
@@ -298,6 +317,21 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
     }
 }
 
+fn knowledge_store() -> Result<MutexGuard<'static, oae_knowledge::KnowledgeStore>, AppApiError> {
+    let initialized = KNOWLEDGE_STORE.get_or_init(|| {
+        let directory = std::env::var_os("OAE_DATA_DIR")
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("XDG_DATA_HOME").map(|p| PathBuf::from(p).join("oae-platform")))
+            .or_else(|| std::env::var_os("HOME").map(|p| PathBuf::from(p).join(".local/share/oae-platform")))
+            .unwrap_or_else(|| PathBuf::from(".oae-platform"));
+        std::fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
+        oae_knowledge::KnowledgeStore::open(directory.join("automotive-knowledge.sqlite3"))
+            .map(Mutex::new)
+            .map_err(|error| error.to_string())
+    });
+    let mutex = initialized.as_ref().map_err(|error| AppApiError::Diagnostic(error.clone()))?;
+    mutex.lock().map_err(|_| AppApiError::Diagnostic("knowledge database lock is poisoned".into()))
+}
 fn cached_dbc(id: &'static str, content: &'static str) -> Result<oae_dbc::Database, String> {
     let cache = DBC_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     let mut entries = cache
