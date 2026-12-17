@@ -7,3 +7,5 @@ The branch has been formatted by rustfmt after adding the ELM327 and OBDb crates
 ELM327 Clippy findings fixed; rerun quality checks.
 
 Formatted SocketCAN request/response API variants; rerun CI.
+
+Imported missing hardware API traits and device types; rerun quality checks.
