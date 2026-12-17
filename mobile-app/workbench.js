@@ -119,7 +119,8 @@
       const result=await api({command:"read_obd_pid",port_name,baud_rate,pid,timeout_ms:8000});
       if(result.result!=="obd_pid_read")throw new Error("استجابة غير متوقعة");
       const raw=result.raw_data.map(b=>b.toString(16).padStart(2,"0").toUpperCase()).join(" ");
-      show(output,"<b>PID 0x"+result.pid.toString(16).toUpperCase()+"</b><br>"+(result.value===null?"تم الاستلام دون decoder مدمج لهذا PID.":result.value+" "+esc(result.unit||""))+"<br><small>Raw: <code>"+esc(raw)+"</code></small>");
+      const extra=(result.obdb_signals||[]).map(signal=>'<div style="padding:7px 0;border-top:1px solid #263750"><b>'+esc(signal.name)+'</b><br>'+(signal.mapped_value?esc(signal.mapped_value):signal.value===null?'قيمة غير صالحة':signal.value+' '+esc(signal.unit||''))+(signal.description?'<small style="display:block;color:var(--muted)">'+esc(signal.description)+'</small>':'')+'</div>').join("");
+      show(output,"<b>PID 0x"+result.pid.toString(16).toUpperCase()+"</b><br>"+(result.value===null?"تم الاستلام دون decoder مدمج لهذا PID.":result.value+" "+esc(result.unit||""))+"<br><small>Raw: <code>"+esc(raw)+"</code></small>"+(extra?"<br><b>OBDb signals</b>"+extra:""));
     }catch(e){show(output,"فشل الاتصال/القراءة: "+esc(e.message));}
   });
   api({command:"get_knowledge_status"}).then(result=>{
