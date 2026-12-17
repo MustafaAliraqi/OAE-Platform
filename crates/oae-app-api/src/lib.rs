@@ -30,6 +30,8 @@ static DBC_CACHE: OnceLock<Mutex<HashMap<&'static str, Result<oae_dbc::Database,
 #[serde(tag = "command", rename_all = "snake_case")]
 pub enum AppRequest {
     GetKnowledgeStatus,
+    ListObdAdapters,
+    ReadObdPid { port_name: String, baud_rate: u32, pid: u8, timeout_ms: u64 },
     ListCanDatabases,
     DecodeCanFrame {
         database_id: String,
@@ -60,6 +62,8 @@ pub enum AppRequest {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "result", rename_all = "snake_case")]
 pub enum AppResponse {
+    ObdAdapterCatalog { devices: Vec<DeviceInfo> },
+    ObdPidRead { pid: u8, raw_data: Vec<u8>, value: Option<f64>, unit: Option<String> },
     KnowledgeStatus {
         schema_version: i64,
         table_count: u32,
@@ -161,6 +165,30 @@ pub fn dispatch_json(input: &str) -> Result<String, AppApiError> {
 
 pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
     match request {
+        AppRequest::ListObdAdapters => {
+            let adapter = oae_elm327::Elm327Adapter::default();
+            let devices = adapter.discover().map_err(|error| AppApiError::Diagnostic(error.to_string()))?;
+            Ok(AppResponse::ObdAdapterCatalog { devices })
+        }
+        AppRequest::ReadObdPid { port_name, baud_rate, pid, timeout_ms } => {
+            if !(100..=30_000).contains(&timeout_ms) {
+                return Err(AppApiError::Diagnostic("OBD timeout must be between 100 and 30000 ms".into()));
+            }
+            let adapter = oae_elm327::Elm327Adapter::with_baud_rate(baud_rate)
+                .map_err(|error| AppApiError::Diagnostic(error.to_string()))?;
+            let mut channel = adapter.connect(&port_name)
+                .map_err(|error| AppApiError::Diagnostic(error.to_string()))?;
+            let request = ObdRequest { mode: ObdMode::CurrentData, pid: Some(pid) };
+            let response = channel.transact(&request, Duration::from_millis(timeout_ms))
+                .map_err(|error| AppApiError::Diagnostic(error.to_string()))?;
+            let (value, unit) = match pid {
+                0x0C => (Some(oae_obd::decode_engine_rpm(&response.data).map_err(|e| AppApiError::Diagnostic(e.to_string()))? as f64), Some("rpm".to_owned())),
+                0x0D => (Some(oae_obd::decode_vehicle_speed(&response.data).map_err(|e| AppApiError::Diagnostic(e.to_string()))? as f64), Some("km/h".to_owned())),
+                0x05 => (Some(oae_obd::decode_coolant_temperature(&response.data).map_err(|e| AppApiError::Diagnostic(e.to_string()))? as f64), Some("°C".to_owned())),
+                _ => (None, None),
+            };
+            Ok(AppResponse::ObdPidRead { pid, raw_data: response.data, value, unit })
+        }
         AppRequest::GetKnowledgeStatus => {
             let store = knowledge_store()?;
             Ok(AppResponse::KnowledgeStatus {
