@@ -132,7 +132,7 @@ impl CanChannel for SocketCanChannel {
     }
 
     fn receive(&mut self, timeout: Duration) -> Result<Option<CanFrame>, TransportError> {
-        use socketcan::{CanFrame as SocketFrameType, Frame as SocketFrame, Socket};
+        use socketcan::{CanFrame as SocketFrameType, EmbeddedFrame, Frame as SocketFrame, Socket};
         let socket = self.socket.as_ref().ok_or(TransportError::NotConnected)?;
         match socket.read_frame_timeout(timeout) {
             Ok(SocketFrameType::Data(frame)) => {
