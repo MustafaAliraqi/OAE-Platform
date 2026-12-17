@@ -28,4 +28,6 @@ Vendor SDKs must not be copied into the repository unless redistribution is perm
 
 ## Current status
 
-No physical adapter driver is implemented. The oae-diagnostic crate adapts an existing CanChannel to Classical CAN ISO-TP and UDS; it does not discover, open or drive a physical VCI. The simulator and mock-channel tests are not evidence of hardware compatibility.
+A Linux SocketCAN adapter crate now discovers Linux CAN network interfaces through sysfs and opens a Classical CAN raw socket through the audited `socketcan` 3.5 library. It supports standard/extended CAN data frames and bounded receive timeouts. It does not configure interface bitrate, CAN FD, controller listen-only mode, electrical state or bus recovery. The adapter's `listen_only` option is a software transmit guard only. No physical adapter/vehicle loopback has yet been qualified; do not treat the implementation as hardware-tested until a named interface, controller, bitrate and loopback test are recorded.
+
+The `oae-diagnostic` crate adapts a supplied `CanChannel` to Classical CAN ISO-TP and UDS. Combining it with SocketCAN creates the software path to Linux CAN hardware, but it does not imply any VCI model is qualified. J2534, USB/serial/Bluetooth ELM327, CAN FD and DoIP drivers remain unimplemented.
