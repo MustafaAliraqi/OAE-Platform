@@ -1,0 +1,169 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-17",
+  "policy": {
+    "free_only": true,
+    "redistribute_only_when_license_allows": true,
+    "never_infer_vehicle_or_ecu_compatibility": true,
+    "evidence_levels": [
+      "unverified",
+      "source_documented",
+      "bench_tested",
+      "vehicle_tested",
+      "oem_validated"
+    ],
+    "unknown_fields_must_be_null": true
+  },
+  "sources": [
+    {
+      "id": "commaai-opendbc",
+      "name": "commaai/opendbc",
+      "url": "https://github.com/commaai/opendbc",
+      "revision": "master",
+      "content_types": [
+        "dbc",
+        "can_messages",
+        "vehicle_interface_definitions",
+        "vehicle_support_metadata"
+      ],
+      "license": "MIT (declared in upstream README; verify LICENSE at pinned revision before redistribution)",
+      "license_status": "declared_upstream_verify_file",
+      "coverage": "Selected vehicle platforms, primarily CAN/ADAS interfaces; not a universal ECU part-number, flash-map, firmware or OEM programming database.",
+      "import_strategy": "Pin commit; ingest DBC and supported-car metadata; preserve upstream paths and per-file hashes.",
+      "evidence_default": "source_documented"
+    },
+    {
+      "id": "obdb-saej1979",
+      "name": "OBDb/SAEJ1979",
+      "url": "https://github.com/OBDb/SAEJ1979",
+      "revision": "main",
+      "content_types": [
+        "standard_obd2_pids",
+        "diagnostic_definitions"
+      ],
+      "license": null,
+      "license_status": "verify_upstream_license_before_redistribution",
+      "coverage": "SAE J1979 standard OBD service/PID definitions; not OEM enhanced diagnostics or flash programming.",
+      "import_strategy": "Review schema and license; import only documented definitions with source provenance.",
+      "evidence_default": "source_documented"
+    },
+    {
+      "id": "obdb-honda-accord",
+      "name": "OBDb/Honda-Accord",
+      "url": "https://github.com/OBDb/Honda-Accord",
+      "revision": "main",
+      "content_types": [
+        "vehicle_specific_diagnostic_definitions"
+      ],
+      "license": null,
+      "license_status": "verify_upstream_license_before_redistribution",
+      "coverage": "Community vehicle-specific diagnostic definitions for the named model; verify generations, years, market and ECU coverage from repository contents.",
+      "import_strategy": "Do not infer model-year or ECU coverage from repository name; parse explicit applicability metadata only.",
+      "evidence_default": "source_documented"
+    },
+    {
+      "id": "obdb-mazda-3",
+      "name": "OBDb/Mazda-3",
+      "url": "https://github.com/OBDb/Mazda-3",
+      "revision": "main",
+      "content_types": [
+        "vehicle_specific_diagnostic_definitions"
+      ],
+      "license": null,
+      "license_status": "verify_upstream_license_before_redistribution",
+      "coverage": "Community vehicle-specific diagnostic definitions for the named model; verify generations, years, market and ECU coverage from repository contents.",
+      "import_strategy": "Do not infer model-year or ECU coverage from repository name; parse explicit applicability metadata only.",
+      "evidence_default": "source_documented"
+    },
+    {
+      "id": "obdb-toyota-prius",
+      "name": "OBDb/Toyota-Prius",
+      "url": "https://github.com/OBDb/Toyota-Prius",
+      "revision": "main",
+      "content_types": [
+        "vehicle_specific_diagnostic_definitions"
+      ],
+      "license": null,
+      "license_status": "verify_upstream_license_before_redistribution",
+      "coverage": "Community vehicle-specific diagnostic definitions for the named model; verify generations, years, market and ECU coverage from repository contents.",
+      "import_strategy": "Do not infer model-year or ECU coverage from repository name; parse explicit applicability metadata only.",
+      "evidence_default": "source_documented"
+    },
+    {
+      "id": "rusefi",
+      "name": "rusEFI/rusefi",
+      "url": "https://github.com/rusefi/rusefi",
+      "revision": "master",
+      "content_types": [
+        "open_ecu_firmware_source",
+        "ecu_hardware_designs",
+        "tuning_software",
+        "simulator",
+        "unit_tests"
+      ],
+      "license": "GPL (upstream describes project as GPL open-source ECU; verify component-level licensing)",
+      "license_status": "component_level_review_required",
+      "coverage": "Open engine-control ECU platform for supported rusEFI hardware and configurations; not OEM ECU firmware for all production vehicles.",
+      "import_strategy": "Integrate as a separately identified open ECU platform; preserve GPL obligations and component licenses.",
+      "evidence_default": "source_documented"
+    },
+    {
+      "id": "python-obd",
+      "name": "brendan-w/python-OBD",
+      "url": "https://github.com/brendan-w/python-OBD",
+      "revision": "master",
+      "content_types": [
+        "standard_obd2_commands",
+        "obd2_transport_library"
+      ],
+      "license": "GPL-2.0 (upstream README)",
+      "license_status": "declared_upstream_verify_file",
+      "coverage": "OBD-II live sensor/PID access through supported adapters; PID availability varies by vehicle; not OEM ECU programming or flash maps.",
+      "import_strategy": "Use as a separately licensed adapter/library integration; do not copy command data without preserving license terms.",
+      "evidence_default": "source_documented"
+    },
+    {
+      "id": "savvycan",
+      "name": "collin80/SavvyCAN",
+      "url": "https://github.com/collin80/SavvyCAN",
+      "revision": "QT6WIP",
+      "content_types": [
+        "can_capture",
+        "can_log_analysis",
+        "dbc_workflows",
+        "adapter_transport_support"
+      ],
+      "license": null,
+      "license_status": "verify_upstream_license_before_redistribution",
+      "coverage": "CAN capture, visualization and reverse-engineering tool; not a curated OEM diagnostic or firmware database.",
+      "import_strategy": "Treat as optional tooling integration; review branch stability and license before bundling.",
+      "evidence_default": "source_documented"
+    },
+    {
+      "id": "cantools",
+      "name": "cantools/cantools",
+      "url": "https://github.com/cantools/cantools",
+      "revision": "master",
+      "content_types": [
+        "dbc_parser",
+        "arxml_parser",
+        "cdd_parser",
+        "did_codec",
+        "can_encode_decode"
+      ],
+      "license": null,
+      "license_status": "verify_upstream_license_before_redistribution",
+      "coverage": "Parsing and encoding/decoding tooling for supplied definitions; parser capability does not provide vehicle-specific data by itself.",
+      "import_strategy": "Use as an optional parser after license review; keep source datasets independently attributed.",
+      "evidence_default": "source_documented"
+    }
+  ],
+  "explicitly_not_claimed": [
+    "universal_ecu_part_number_catalog",
+    "complete_hw_sw_number_cross_reference",
+    "universal_flash_memory_maps",
+    "redistributable_oem_firmware_images",
+    "universal_security_access_algorithms",
+    "verified_all_vehicle_j2534_vci_compatibility"
+  ]
+}
