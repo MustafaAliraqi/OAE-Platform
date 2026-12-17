@@ -104,10 +104,11 @@ The launcher opens an interactive menu. Choose a tool by number; file-based tool
 
 A portable desktop package is published when a `vX.Y.Z` tag is pushed. The release workflow builds Windows x86-64, Linux x86-64 and macOS packages.
 
-### Mobile status
+### Native desktop and mobile shells
 
-There are currently no Android APK or iOS IPA builds. The existing project is a Rust command-line program without a mobile user interface or mobile application shell. A proper mobile app requires a dedicated interface and platform integration; simply renaming or cross-compiling the CLI would not create a usable mobile application.
+A Tauri 2 native application shell now lives in `apps/native/`. It reuses the shared Arabic workbench and calls the Rust application API in-process; it is designed to generate native desktop, Android and iOS projects. The shell is a source scaffold, not a published binary: Android APK/AAB and iOS IPA artifacts have not yet been built or signed, and physical VCI USB/Bluetooth permissions/drivers are not implemented. See [native app build instructions](apps/native/README.md).
 
+The local desktop server remains available at `cargo run -p oae-app-server`. Native packaging requires each platform's SDK, build tools and signing configuration.
 
 ### Publish the first release without using Git commands
 
