@@ -18,6 +18,8 @@ Build a native desktop bundle with `cargo tauri build`.
 
 The Rust CI matrix checks formatting, Clippy and compilation of this shell on Linux, Windows and macOS. It does not produce installable desktop bundles, nor does it test Android/iOS packaging, signing or hardware compatibility.
 
+Platform icon assets are generated from `mobile-app/assets/oae-icon.svg`. To regenerate them, run `cargo tauri icon ../../mobile-app/assets/oae-icon.svg --output icons` from this directory.
+
 ## Android and iOS initialization
 
 Tauri mobile project generation requires the Android SDK/NDK and JDK for Android, and Xcode on macOS for iOS:
