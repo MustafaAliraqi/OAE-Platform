@@ -28,7 +28,7 @@
 <div class="shell">
   <header>
     <div class="brand"><div class="logo">OAE</div><div><h1>OAE Platform</h1><p>منصة هندسة وتشخيص السيارات</p></div></div>
-    <div class="status">● وضع تجريبي</div>
+    <div class="status">● واجهة المحرك المحلي</div>
   </header>
 
   <main>
@@ -49,13 +49,30 @@
         <button class="tile" data-go="settings"><span class="glyph">⚙</span><strong>الإعدادات</strong><small>اللغة ومعلومات المنصة</small></button>
       </div>
       <div class="notice"><b>تنبيه مهم:</b> هذه نسخة الواجهة الأولية. لا يوجد اتصال فعلي بمركبة أو VCI حتى الآن، ولا تنفّذ برمجة ECU أو تعديل وحدات التحكم.</div>
-      <div class="panel"><h3>حالة المنصة</h3><div class="feature-list"><div class="feature"><b>المحرك الأساسي</b><p>Rust · وحدات بروتوكولات وأدوات تحليل أولية</p></div><div class="feature"><b>اتصال الأجهزة</b><p>غير متاح — تعريفات VCI الفعلية لم تُنفذ بعد</p></div></div></div>
+      <div class="panel"><h3>حالة المنصة</h3><div class="feature-list"><div class="feature"><b>المحرك الأساسي</b><p id="engineStatus">جارٍ الاتصال بمحرك Rust…</p></div><div class="feature"><b>اتصال الأجهزة</b><p>غير متاح — تعريفات VCI الفعلية لم تُنفذ بعد</p></div></div></div>
     </section>
 
     <section id="diagnostics" class="view">
       <button class="back" data-go="home">← الرئيسية</button><div class="section-head"><h3>تشخيص المركبات</h3><span>Diagnostics</span></div>
-      <div class="feature-list"><div class="feature"><b>قراءة أكواد الأعطال DTC</b><p>واجهة مخصصة لعرض الأكواد وشرحها بعد ربط محرك التشخيص بمصدر بيانات حقيقي.</p></div><div class="feature"><b>بيانات مباشرة Live Data</b><p>عرض الحساسات وبيانات PID برسوم بيانية بعد توفير اتصال OBD/VCI.</p></div><div class="feature"><b>معلومات المركبة VIN</b><p>إدخال رقم الهيكل وربطه بقاعدة بيانات المركبات المدعومة.</p></div></div>
-      <div class="notice">لا تتوفر حالياً قراءة أعطال حقيقية. هذه عناصر واجهة وتجهيز للتكامل القادم.</div>
+      <div class="feature-list"><div class="feature"><b>قراءة أكواد الأعطال DTC</b><p>فك ترميز بيانات DTC القياسية التي توفرها من سجل/استجابة OBD-II. لا يوجد اتصال مباشر بالمركبة.</p></div><div class="feature"><b>بيانات OBD-II PID</b><p>فك ترميز عينات السرعة ودوران المحرك وحرارة سائل التبريد.</p></div><div class="feature"><b>معلومات المركبة VIN</b><p>التحقق من شكل رقم الهيكل عبر محرك Rust.</p></div></div>
+      <div class="panel">
+        <h3>فك ترميز DTC القياسي</h3>
+        <p style="color:var(--muted);font-size:11px;line-height:1.7">أدخل بايتات بيانات الأكواد بعد رأس استجابة OBD-II، مثال: 01 33 لاستخراج P0133.</p>
+        <input id="dtcBytes" placeholder="01 33" style="width:100%;background:#091321;border:1px solid #31445e;border-radius:11px;color:white;padding:12px;direction:ltr">
+        <button class="btn primary" id="decodeDtcs" style="margin-top:10px">فك ترميز DTC بواسطة Rust</button>
+        <div id="dtcOutput" class="result" aria-live="polite"></div>
+      </div>
+      <div class="panel">
+        <h3>فك ترميز OBD-II PID</h3>
+        <label style="display:block;font-size:11px;color:var(--muted);margin:8px 0 5px">نوع PID</label>
+        <select id="pidSelect" style="width:100%;background:#091321;border:1px solid #31445e;border-radius:11px;color:white;padding:12px">
+          <option value="0C">Engine RPM — 0C</option><option value="0D">Vehicle speed — 0D</option><option value="05">Coolant temperature — 05</option>
+        </select>
+        <input id="pidBytes" placeholder="1A F8" style="width:100%;margin-top:9px;background:#091321;border:1px solid #31445e;border-radius:11px;color:white;padding:12px;direction:ltr">
+        <button class="btn primary" id="decodePid" style="margin-top:10px">فك ترميز PID بواسطة Rust</button>
+        <div id="pidOutput" class="result" aria-live="polite"></div>
+      </div>
+      <div class="notice">هذه الأدوات تفك ترميز بيانات OBD-II المدخلة يدوياً. قراءة بيانات حية من ECU تتطلب VCI فعلياً وتعريفاً مدعوماً، وهو غير متاح بعد.</div>
     </section>
 
     <section id="ecu" class="view">
@@ -108,7 +125,7 @@
   function go(id){views.forEach(v=>v.classList.toggle("active",v.id===id));document.querySelectorAll("[data-go]").forEach(b=>b.classList.toggle("active",b.closest(".nav")&&b.dataset.go===id));window.scrollTo({top:0,behavior:"smooth"});}
   document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.go)));
   const vin=document.getElementById("vinInput"),vinResult=document.getElementById("vinResult");
-  vin?.addEventListener("input",()=>{const value=vin.value.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g,"").slice(0,17);vin.value=value;vinResult.classList.toggle("show",value.length>0);vinResult.innerHTML=value.length===17?"<b>تم إدخال 17 خانة.</b><br>لم يتم التحقق من بيانات المركبة أو الاتصال بها؛ ربط VIN بقاعدة البيانات غير متاح بعد.":"أدخل 17 خانة لإكمال رقم VIN. هذه الشاشة لا تجري استعلاماً فعلياً.";});
+  vin?.addEventListener("change",async()=>{const value=vin.value.toUpperCase().replace(/[^A-HJ-NPR-Z0-9]/g,"").slice(0,17);vin.value=value;vinResult.classList.add("show");if(value.length!==17){vinResult.textContent="رقم VIN يجب أن يتكون من 17 خانة.";return;}vinResult.textContent="جارٍ التحقق بواسطة محرك Rust…";try{const r=await fetch("/api/v1",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({command:"validate_vin",vin:value})});const data=await r.json();if(!r.ok)throw Error(data.error||"API error");vinResult.textContent=data.message;}catch(e){vinResult.textContent="محرك Rust غير متصل: "+e.message;}});
   let installPrompt;const installBtn=document.getElementById("installBtn");
   window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;installBtn.hidden=false;});
   installBtn?.addEventListener("click",async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;installBtn.hidden=true;});

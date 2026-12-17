@@ -91,8 +91,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Build release CLI
-        run: cargo build --release -p oae-cli
+      - name: Build release CLI and GUI server
+        run: cargo build --release -p oae-cli -p oae-app-server
       - name: Create Windows portable package
         if: runner.os == 'Windows'
         shell: pwsh
@@ -100,13 +100,14 @@ jobs:
           $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force -Path "dist/oae-platform" | Out-Null
           Copy-Item "target/release/oae.exe" "dist/oae-platform/oae.exe"
+          Copy-Item "target/release/oae-app-server.exe" "dist/oae-platform/oae-app-server.exe"
           Copy-Item "${{ matrix.launcher }}" "dist/oae-platform/OAE-Platform.bat"
           @(
             "OAE Platform portable desktop package",
             "",
-            "Run OAE-Platform.bat to open the interactive menu.",
-            "This package includes the compiled CLI and does not require Rust.",
-            "The project is experimental; physical VCI support and ECU programming are not implemented."
+            "Run OAE-Platform.bat to start the connected graphical interface in your browser.",
+            "This package includes the compiled Rust engine server and CLI; Rust is not required to run it.",
+            "The GUI connects to the local Rust engine at http://127.0.0.1:8765. Physical VCI support and ECU programming are not implemented."
           ) | Set-Content -Path "dist/oae-platform/README.txt" -Encoding utf8
           Compress-Archive -Path "dist/oae-platform/*" -DestinationPath "${{ matrix.bundle_name }}" -Force
       - name: Create macOS and Linux portable package
@@ -116,14 +117,15 @@ jobs:
           set -euo pipefail
           mkdir -p dist/oae-platform
           cp "target/release/${{ matrix.binary }}" dist/oae-platform/oae
+          cp target/release/oae-app-server dist/oae-platform/oae-app-server
           cp "${{ matrix.launcher }}" "dist/oae-platform/$(basename "${{ matrix.launcher }}")"
           chmod +x dist/oae-platform/oae dist/oae-platform/OAE-Platform*
           cat > dist/oae-platform/README.txt <<'EOF'
           OAE Platform portable desktop package
 
-          Run OAE-Platform.sh (Linux) or OAE-Platform.command (macOS) to open the interactive menu.
-          This package includes the compiled CLI and does not require Rust.
-          The project is experimental; physical VCI support and ECU programming are not implemented.
+          Run OAE-Platform.sh (Linux) or OAE-Platform.command (macOS) to start the connected graphical interface in your browser.
+          This package includes the compiled Rust GUI server and CLI; Rust is not required to run it.
+          The GUI connects to the local Rust engine at http://127.0.0.1:8765. Physical VCI support and ECU programming are not implemented.
           EOF
           tar -czf "${{ matrix.bundle_name }}" -C dist/oae-platform .
       - name: Upload portable desktop package

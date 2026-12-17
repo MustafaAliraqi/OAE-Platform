@@ -6,6 +6,10 @@
 
 use oae_core::VehicleIdentity;
 use oae_firmware::{diff_images, parse_intel_hex};
+use oae_obd::{
+    decode_coolant_temperature, decode_engine_rpm, decode_trouble_codes, decode_vehicle_speed,
+    TroubleCode,
+};
 use oae_simulator::VirtualEcu;
 use oae_uds::{UdsRequest, UdsResponse};
 use serde::{Deserialize, Serialize};
@@ -28,6 +32,13 @@ pub enum AppRequest {
         after_hex: String,
     },
     SimulateVirtualEcuVin,
+    DecodeObdTroubleCodes {
+        data_hex: String,
+    },
+    DecodeObdPid {
+        pid: u8,
+        data_hex: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -62,6 +73,15 @@ pub enum AppResponse {
         payload: String,
         warning: &'static str,
     },
+    ObdTroubleCodes {
+        codes: Vec<String>,
+    },
+    ObdPidValue {
+        pid: u8,
+        name: String,
+        value: String,
+        unit: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -82,9 +102,11 @@ pub enum AppApiError {
     InputTooLarge { limit: usize },
     #[error("firmware parser rejected input: {0}")]
     Firmware(String),
+    #[error("OBD-II decoder rejected input: {0}")]
+    Diagnostic(String),
 }
 
-const MAX_TEXT_BYTES: usize = 8 * 1024 * 1024;
+const MAX_TEXT_BYTES: usize = 20 * 1024 * 1024;
 const MAX_BINARY_BYTES: usize = 4 * 1024 * 1024;
 
 pub fn dispatch_json(input: &str) -> Result<String, AppApiError> {
@@ -160,6 +182,51 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
                 after_bytes: after.len(),
                 differing_bytes,
                 changed_regions,
+            })
+        }
+        AppRequest::DecodeObdTroubleCodes { data_hex } => {
+            let bytes = decode_hex(&data_hex)?;
+            let codes = decode_trouble_codes(&bytes)
+                .map_err(|error| AppApiError::Diagnostic(error.to_string()))?;
+            Ok(AppResponse::ObdTroubleCodes {
+                codes: codes.into_iter().map(|TroubleCode(code)| code).collect(),
+            })
+        }
+        AppRequest::DecodeObdPid { pid, data_hex } => {
+            let bytes = decode_hex(&data_hex)?;
+            let (name, value, unit) = match pid {
+                0x0C => (
+                    "Engine speed",
+                    decode_engine_rpm(&bytes)
+                        .map_err(|error| AppApiError::Diagnostic(error.to_string()))?
+                        .to_string(),
+                    "rpm",
+                ),
+                0x0D => (
+                    "Vehicle speed",
+                    decode_vehicle_speed(&bytes)
+                        .map_err(|error| AppApiError::Diagnostic(error.to_string()))?
+                        .to_string(),
+                    "km/h",
+                ),
+                0x05 => (
+                    "Coolant temperature",
+                    decode_coolant_temperature(&bytes)
+                        .map_err(|error| AppApiError::Diagnostic(error.to_string()))?
+                        .to_string(),
+                    "°C",
+                ),
+                _ => {
+                    return Err(AppApiError::Diagnostic(format!(
+                        "unsupported standard OBD-II PID 0x{pid:02X}"
+                    )))
+                }
+            };
+            Ok(AppResponse::ObdPidValue {
+                pid,
+                name: name.to_owned(),
+                value,
+                unit: unit.to_owned(),
             })
         }
         AppRequest::SimulateVirtualEcuVin => {
@@ -312,6 +379,47 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    #[test]
+    fn decodes_standard_obd_trouble_codes_through_gui_api() {
+        let result = dispatch(AppRequest::DecodeObdTroubleCodes {
+            data_hex: "01 33".into(),
+        })
+        .unwrap();
+        assert_eq!(
+            result,
+            AppResponse::ObdTroubleCodes {
+                codes: vec!["P0133".to_owned()],
+            }
+        );
+    }
+
+    #[test]
+    fn decodes_common_obd_pid_values_through_gui_api() {
+        let result = dispatch(AppRequest::DecodeObdPid {
+            pid: 0x0C,
+            data_hex: "1A F8".into(),
+        })
+        .unwrap();
+        assert_eq!(
+            result,
+            AppResponse::ObdPidValue {
+                pid: 0x0C,
+                name: "Engine speed".into(),
+                value: "1726".into(),
+                unit: "rpm".into(),
+            }
+        );
+    }
+
+    #[test]
+    fn rejects_unknown_obd_pid_instead_of_guessing() {
+        let result = dispatch(AppRequest::DecodeObdPid {
+            pid: 0x99,
+            data_hex: "00".into(),
+        });
+        assert!(matches!(result, Err(AppApiError::Diagnostic(_))));
     }
 
     #[test]

@@ -46,10 +46,17 @@ Requirements: Rust stable toolchain.
     cargo fmt --all -- --check
     cargo clippy --workspace --all-targets -- -D warnings
     cargo test --workspace
+    cargo run -p oae-app-server
     cargo run -p oae-cli -- about
     cargo run -p oae-cli -- simulate-vin
     cargo run -p oae-cli -- validate-vehicle-profile examples/profiles/example-vehicle.json
     cargo run -p oae-cli -- validate-plugin-manifest examples/plugins/example-parser.json
+
+## Connected graphical interface
+
+Run `cargo run -p oae-app-server` and open `http://127.0.0.1:8765`. The local Rust server embeds and serves the responsive Arabic GUI, then routes `/api/v1` requests directly into `oae-app-api`. The GUI currently uses the Rust engine for VIN shape validation, Intel HEX inspection, binary comparison, standard OBD-II DTC decoding, and the implemented RPM/speed/coolant PID decoders. The server binds only to loopback and rejects unexpected Host/Origin headers. It is a local browser GUI, not yet a native desktop window. The mobile PWA remains a web client; Android APK/iOS IPA packaging and native Rust FFI are not implemented.
+
+The OBD-II decode panels accept manually supplied response bytes. They do not perform live vehicle reads. Physical VCI discovery/drivers, ECU-specific definitions, and ECU programming remain unavailable.
 
 ## Engineering principles
 

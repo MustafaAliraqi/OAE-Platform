@@ -15,6 +15,7 @@ members = [
     "crates/oae-virtual-can",
     "crates/oae-app-api",
     "crates/oae-app-bridge",
+    "crates/oae-app-server",
     "crates/oae-cli",
 ]
 
