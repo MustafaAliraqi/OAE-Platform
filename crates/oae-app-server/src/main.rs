@@ -35,13 +35,21 @@ fn handle(mut stream: TcpStream) -> io::Result<()> {
     reader.read_line(&mut request_line)?;
     let mut parts = request_line.split_whitespace();
     let method = parts.next().unwrap_or("");
-    let path = parts.next().unwrap_or("/").split('?').next().unwrap_or("/");
+    let path = parts
+        .next()
+        .unwrap_or("/")
+        .split('?')
+        .next()
+        .unwrap_or("/");
     let mut content_length = 0usize;
     let mut header_bytes = request_line.len();
+
     loop {
         let mut line = String::new();
         let count = reader.read_line(&mut line)?;
-        if count == 0 || line == "\r\n" || line == "\n" { break; }
+        if count == 0 || line == "\r\n" || line == "\n" {
+            break;
+        }
         header_bytes += count;
         if header_bytes > 16 * 1024 {
             return respond(&mut stream, 431, "text/plain", "headers too large");
@@ -52,25 +60,45 @@ fn handle(mut stream: TcpStream) -> io::Result<()> {
             }
         }
     }
+
     if content_length > MAX_BODY {
-        return respond(&mut stream, 413, "application/json", r#"{"error":"request body too large"}"#);
+        return respond(
+            &mut stream,
+            413,
+            "application/json",
+            r#"{"error":"request body too large"}"#,
+        );
     }
+
     if method == "POST" && path == "/api/v1" {
         let mut body = vec![0; content_length];
         reader.read_exact(&mut body)?;
-        let input = String::from_utf8(body)
-            .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "request body must be UTF-8"))?;
+        let input = String::from_utf8(body).map_err(|_| {
+            io::Error::new(io::ErrorKind::InvalidData, "request body must be UTF-8")
+        })?;
         return match oae_app_api::dispatch_json(&input) {
-            Ok(output) => respond(&mut stream, 200, "application/json; charset=utf-8", &output),
+            Ok(output) => respond(
+                &mut stream,
+                200,
+                "application/json; charset=utf-8",
+                &output,
+            ),
             Err(error) => {
                 let output = serde_json::json!({"error": error.to_string()}).to_string();
-                respond(&mut stream, 400, "application/json; charset=utf-8", &output)
+                respond(
+                    &mut stream,
+                    400,
+                    "application/json; charset=utf-8",
+                    &output,
+                )
             }
         };
     }
+
     if method != "GET" {
         return respond(&mut stream, 405, "text/plain", "method not allowed");
     }
+
     let (content_type, body) = match path {
         "/" | "/index.html" => ("text/html; charset=utf-8", INDEX),
         "/workbench.js" => ("text/javascript; charset=utf-8", WORKBENCH),
@@ -82,7 +110,12 @@ fn handle(mut stream: TcpStream) -> io::Result<()> {
     respond(&mut stream, 200, content_type, body)
 }
 
-fn respond(stream: &mut TcpStream, status: u16, content_type: &str, body: &str) -> io::Result<()> {
+fn respond(
+    stream: &mut TcpStream,
+    status: u16,
+    content_type: &str,
+    body: &str,
+) -> io::Result<()> {
     let reason = match status {
         200 => "OK",
         400 => "Bad Request",
