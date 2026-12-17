@@ -217,7 +217,7 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
                     "°C",
                 ),
                 _ => {
-                    return Err(AppApiError::Firmware(format!(
+                    return Err(AppApiError::Diagnostic(format!(
                         "unsupported standard OBD-II PID 0x{pid:02X}"
                     )))
                 }
