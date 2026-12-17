@@ -66,7 +66,8 @@ fn handle(mut stream: TcpStream) -> io::Result<()> {
     if host != "127.0.0.1:8765" && host != "localhost:8765" {
         return respond(&mut stream, 403, "text/plain", "invalid host");
     }
-    if !origin.is_empty() && origin != "http://127.0.0.1:8765" && origin != "http://localhost:8765" {
+    if !origin.is_empty() && origin != "http://127.0.0.1:8765" && origin != "http://localhost:8765"
+    {
         return respond(&mut stream, 403, "text/plain", "invalid origin");
     }
     if content_length > MAX_BODY {
