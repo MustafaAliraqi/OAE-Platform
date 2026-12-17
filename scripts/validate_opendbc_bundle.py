@@ -58,12 +58,12 @@ for entry in entries:
         fail(f"missing DBC file {local_path}: {exc}")
     if len(content) != entry.get("bytes"):
         fail(f"{local_path}: byte length differs from pinned upstream index")
-    git_blob = hashlib.sha1(b"blob " + str(len(content)).encode("ascii") + b"\\0" + content).hexdigest()
+    git_blob = hashlib.sha1(b"blob " + str(len(content)).encode("ascii") + b"\0" + content).hexdigest()
     if git_blob != entry.get("git_blob_sha"):
         fail(f"{local_path}: Git blob SHA does not match pinned upstream file")
     text = content.decode("utf-8-sig", errors="replace")
-    messages = len(re.findall(r"^BO_\\s+\\d+\\s+", text, re.MULTILINE))
-    signals = len(re.findall(r"^\\s+SG_\\s+", text, re.MULTILINE))
+    messages = len(re.findall(r"^BO_\s+\d+\s+", text, re.MULTILINE))
+    signals = len(re.findall(r"^\s+SG_\s+", text, re.MULTILINE))
     if messages == 0:
         fail(f"{local_path}: no DBC message definitions found")
     total_bytes += len(content)
