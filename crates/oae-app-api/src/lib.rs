@@ -458,6 +458,11 @@ fn decode_hex(input: &str) -> Result<Vec<u8>, AppApiError> {
         }
         let nibble = hex_nibble(byte).ok_or(AppApiError::InvalidHex { index })?;
         if let Some(high) = high_nibble.take() {
+            if output.len() >= MAX_BINARY_BYTES {
+                return Err(AppApiError::InputTooLarge {
+                    limit: MAX_BINARY_BYTES,
+                });
+            }
             output.push((high << 4) | nibble);
         } else {
             high_nibble = Some(nibble);
