@@ -67,12 +67,12 @@ jobs:
             os: ubuntu-latest
             bundles: deb,appimage
             artifact: oae-platform-linux-x64
-            path: apps/native/target/release/bundle
+            path: target/release/bundle
           - name: macOS
             os: macos-latest
             bundles: dmg
             artifact: oae-platform-macos
-            path: apps/native/target/release/bundle
+            path: target/release/bundle
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
