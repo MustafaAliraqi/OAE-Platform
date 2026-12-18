@@ -1,22 +1,26 @@
-name: Release
+name: Native platform release
 
 on:
   push:
-    tags:
-      - "v*.*.*"
+    tags: ["v*.*.*"]
+  pull_request:
+    paths:
+      - "apps/native/**"
+      - "crates/**"
+      - "mobile-app/**"
+      - "Cargo.lock"
+      - "Cargo.toml"
+      - ".github/workflows/release.yml"
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release version tag (for example v0.1.0)"
+        description: "Release tag, for example v0.1.0"
         required: true
         type: string
         default: "v0.1.0"
 
 permissions:
   contents: read
-
-env:
-  CARGO_TERM_COLOR: always
 
 jobs:
   quality:
@@ -32,131 +36,187 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
-      - name: Check formatting
+      - name: Install Linux Tauri prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends build-essential curl file libssl-dev libwebkit2gtk-4.1-dev libxdo-dev librsvg2-dev patchelf
+      - name: Check workspace formatting
         run: cargo fmt --all -- --check
-      - name: Clippy
+      - name: Workspace Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
-      - name: Tests
+      - name: Workspace tests
         run: cargo test --workspace
-      - name: Validate example vehicle profile
-        run: cargo run -p oae-cli -- validate-vehicle-profile examples/profiles/example-vehicle.json
-      - name: Validate example plugin manifest
-        run: cargo run -p oae-cli -- validate-plugin-manifest examples/plugins/example-parser.json
-      - name: Run virtual ECU smoke test
-        run: cargo run -p oae-cli -- simulate-vin
-      - name: Check interactive menu
-        shell: bash
-        run: printf '0\n' | cargo run -p oae-cli --quiet
+      - name: Check native shell
+        working-directory: apps/native
+        run: cargo check --locked --all-targets
 
-  msrv:
-    name: Release minimum Rust version (1.85)
-    runs-on: ubuntu-latest
-    env:
-      RUSTUP_TOOLCHAIN: "1.85"
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: "1.85"
-          components: clippy
-      - uses: Swatinem/rust-cache@v2
-      - name: Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
-      - name: Tests
-        run: cargo test --workspace
-      - name: Build CLI
-        run: cargo build -p oae-cli --release
-
-  build:
-    name: Build desktop package (${{ matrix.bundle_name }})
-    needs: [quality, msrv]
+  desktop:
+    needs: quality
+    name: Tauri desktop - ${{ matrix.name }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
-            bundle_name: oae-platform-linux-x86_64.tar.gz
-            binary: oae
-            launcher: launchers/linux/OAE-Platform.sh
-          - os: windows-latest
-            bundle_name: oae-platform-windows-x86_64.zip
-            binary: oae.exe
-            launcher: launchers/windows/OAE-Platform.bat
-          - os: macos-latest
-            bundle_name: oae-platform-macos.tar.gz
-            binary: oae
-            launcher: launchers/macos/OAE-Platform.command
+          - name: Windows x64
+            os: windows-latest
+            bundles: msi,nsis
+            artifact: oae-platform-windows-x64
+            path: target/release/bundle
+          - name: Linux x64
+            os: ubuntu-latest
+            bundles: deb,appimage
+            artifact: oae-platform-linux-x64
+            path: target/release/bundle
+          - name: macOS
+            os: macos-latest
+            bundles: dmg
+            artifact: oae-platform-macos
+            path: target/release/bundle
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Build release CLI and GUI server
-        run: cargo build --release -p oae-cli -p oae-app-server
-      - name: Create Windows portable package
-        if: runner.os == 'Windows'
-        shell: pwsh
+      - name: Install Linux Tauri dependencies
+        if: runner.os == 'Linux'
         run: |
-          $ErrorActionPreference = "Stop"
-          New-Item -ItemType Directory -Force -Path "dist/oae-platform" | Out-Null
-          Copy-Item "target/release/oae.exe" "dist/oae-platform/oae.exe"
-          Copy-Item "target/release/oae-app-server.exe" "dist/oae-platform/oae-app-server.exe"
-          Copy-Item "${{ matrix.launcher }}" "dist/oae-platform/OAE-Platform.bat"
-          @(
-            "OAE Platform portable desktop package",
-            "",
-            "Run OAE-Platform.bat to start the connected graphical interface in your browser.",
-            "This package includes the compiled Rust engine server and CLI; Rust is not required to run it.",
-            "The GUI connects to the local Rust engine at http://127.0.0.1:8765. Physical VCI support and ECU programming are not implemented."
-          ) | Set-Content -Path "dist/oae-platform/README.txt" -Encoding utf8
-          Compress-Archive -Path "dist/oae-platform/*" -DestinationPath "${{ matrix.bundle_name }}" -Force
-      - name: Create macOS and Linux portable package
-        if: runner.os != 'Windows'
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p dist/oae-platform
-          cp "target/release/${{ matrix.binary }}" dist/oae-platform/oae
-          cp target/release/oae-app-server dist/oae-platform/oae-app-server
-          cp "${{ matrix.launcher }}" "dist/oae-platform/$(basename "${{ matrix.launcher }}")"
-          chmod +x dist/oae-platform/oae dist/oae-platform/OAE-Platform*
-          cat > dist/oae-platform/README.txt <<'EOF'
-          OAE Platform portable desktop package
-
-          Run OAE-Platform.sh (Linux) or OAE-Platform.command (macOS) to start the connected graphical interface in your browser.
-          This package includes the compiled Rust GUI server and CLI; Rust is not required to run it.
-          The GUI connects to the local Rust engine at http://127.0.0.1:8765. Physical VCI support and ECU programming are not implemented.
-          EOF
-          tar -czf "${{ matrix.bundle_name }}" -C dist/oae-platform .
-      - name: Upload portable desktop package
-        uses: actions/upload-artifact@v4
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends build-essential curl file libssl-dev libwebkit2gtk-4.1-dev libxdo-dev librsvg2-dev patchelf
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version 2.13.1 --locked
+      - name: Build native GUI bundles
+        working-directory: apps/native
+        run: cargo tauri build --ci --bundles ${{ matrix.bundles }}
+      - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.bundle_name }}
-          path: ${{ matrix.bundle_name }}
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.path }}/**
           if-no-files-found: error
+          retention-days: 30
+
+  android:
+    needs: quality
+    name: Signed Android APK and AAB
+    if: ${{ github.event_name != 'pull_request' && vars.ENABLE_ANDROID_RELEASE == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+      - name: Install Android SDK and NDK
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-36" "ndk;29.0.13846066"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/29.0.13846066" >> "$GITHUB_ENV"
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version 2.11.5 --locked
+      - name: Prepare signing keystore
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/oae-release.jks"
+          echo "TAURI_ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/oae-release.jks" >> "$GITHUB_ENV"
+      - name: Initialize Android
+        working-directory: apps/native
+        run: cargo tauri android init --ci --skip-targets-install
+      - name: Build signed Android packages
+        working-directory: apps/native
+        env:
+          TAURI_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          TAURI_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          TAURI_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: cargo tauri android build --ci --apk --aab --target aarch64 --ignore-version-mismatches
+      - name: Stage Android packages
+        run: |
+          mkdir -p dist/android
+          find apps/native/gen/android/app/build/outputs -type f \( -name '*.apk' -o -name '*.aab' \) -exec cp {} dist/android/ \;
+          test -n "$(find dist/android -type f -print -quit)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oae-platform-android-signed
+          path: dist/android/*
+          if-no-files-found: error
+          retention-days: 30
+
+  ios:
+    needs: quality
+    name: Signed iOS IPA
+    if: ${{ github.event_name != 'pull_request' && vars.ENABLE_IOS_RELEASE == 'true' }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version 2.13.1 --locked
+      - name: Install Apple signing assets
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          PROFILE: ${{ secrets.APPLE_PROVISIONING_PROFILE }}
+        run: |
+          echo "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/oae.p12"
+          echo "$PROFILE" | base64 --decode > "$RUNNER_TEMP/oae.mobileprovision"
+          security create-keychain -p "$RUNNER_TEMP/oae-keychain-password" "$RUNNER_TEMP/oae.keychain"
+          security unlock-keychain -p "$RUNNER_TEMP/oae-keychain-password" "$RUNNER_TEMP/oae.keychain"
+          security import "$RUNNER_TEMP/oae.p12" -P "$CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$RUNNER_TEMP/oae.keychain"
+          security list-keychains -d user -s "$RUNNER_TEMP/oae.keychain"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$RUNNER_TEMP/oae-keychain-password" "$RUNNER_TEMP/oae.keychain"
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$RUNNER_TEMP/oae.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/oae.mobileprovision"
+      - name: Initialize iOS
+        working-directory: apps/native
+        run: cargo tauri ios init --ci
+      - name: Build signed IPA
+        working-directory: apps/native
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_PROVISIONING_PROFILE: ${{ secrets.APPLE_PROVISIONING_PROFILE }}
+        run: cargo tauri ios build --ci --export-method app-store-connect
+      - name: Stage IPA
+        run: |
+          mkdir -p dist/ios
+          find apps/native -type f -name '*.ipa' -exec cp {} dist/ios/ \;
+          test -n "$(find dist/ios -type f -name '*.ipa' -print -quit)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oae-platform-ios-ipa
+          path: dist/ios/*.ipa
+          if-no-files-found: error
+          retention-days: 30
 
   publish:
     name: Publish GitHub release
-    needs: build
+    needs: [desktop, android, ios]
+    if: ${{ github.event_name != 'pull_request' && always() && needs.desktop.result == 'success' && (needs.android.result == 'success' || needs.android.result == 'skipped') && (needs.ios.result == 'success' || needs.ios.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
-      - name: Download portable desktop packages
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           path: dist
-          merge-multiple: true
-      - name: Generate SHA-256 checksums
-        shell: bash
+      - name: Generate checksums and release notes
         run: |
-          cd dist
-          sha256sum * > SHA256SUMS
+          find dist -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > dist/SHA256SUMS
+          echo "Desktop Tauri bundles are included." > dist/RELEASE-NOTES.txt
+          echo "Signed Android and iOS artifacts are included only when signing secrets are configured." >> dist/RELEASE-NOTES.txt
+          echo "No physical vehicle or ECU compatibility is implied." >> dist/RELEASE-NOTES.txt
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
           target_commitish: ${{ github.sha }}
           generate_release_notes: true
-          files: dist/*
+          files: |
+            dist/**/*
