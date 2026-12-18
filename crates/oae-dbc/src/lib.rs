@@ -515,28 +515,41 @@ mod tests {
     fn rejects_zero_or_oversized_signal_bit_lengths_during_parse() {
         for length in ["0", "65"] {
             let input = format!(
-                "BO_ 1 Example: 8 ECU\\n SG_ Bad : 0|{length}@1+ (1,0) [0|1] \\"\\" ECU\\n"
+                r#"BO_ 1 Example: 8 ECU
+ SG_ Bad : 0|{length}@1+ (1,0) [0|1] "" ECU
+"#
             );
-            assert!(matches!(Database::parse("invalid", &input), Err(DbcError::Parse { .. })));
+            assert!(matches!(
+                Database::parse("invalid", &input),
+                Err(DbcError::Parse { .. })
+            ));
         }
     }
 
     #[test]
     fn rejects_non_finite_signal_scaling_and_bounds() {
         for definition in [
-            "1|8@1+ (NaN,0) [0|1] \\"\\" ECU",
-            "1|8@1+ (1,inf) [0|1] \\"\\" ECU",
-            "1|8@1+ (1,0) [0|inf] \\"\\" ECU",
+            r#"1|8@1+ (NaN,0) [0|1] "" ECU"#,
+            r#"1|8@1+ (1,inf) [0|1] "" ECU"#,
+            r#"1|8@1+ (1,0) [0|inf] "" ECU"#,
         ] {
-            let input = format!("BO_ 1 Example: 8 ECU\\n SG_ Bad : {definition}\\n");
-            assert!(matches!(Database::parse("invalid", &input), Err(DbcError::Parse { .. })));
+            let input = format!("BO_ 1 Example: 8 ECU\n SG_ Bad : {definition}\n");
+            assert!(matches!(
+                Database::parse("invalid", &input),
+                Err(DbcError::Parse { .. })
+            ));
         }
     }
 
     #[test]
     fn rejects_inverted_signal_physical_range() {
-        let input = "BO_ 1 Example: 8 ECU\\n SG_ Bad : 0|8@1+ (1,0) [10|1] \\"\\" ECU\\n";
-        assert!(matches!(Database::parse("invalid", input), Err(DbcError::Parse { .. })));
+        let input = r#"BO_ 1 Example: 8 ECU
+ SG_ Bad : 0|8@1+ (1,0) [10|1] "" ECU
+"#;
+        assert!(matches!(
+            Database::parse("invalid", input),
+            Err(DbcError::Parse { .. })
+        ));
     }
 
     #[test]
