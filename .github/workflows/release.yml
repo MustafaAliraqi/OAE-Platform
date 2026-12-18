@@ -173,6 +173,7 @@ jobs:
         working-directory: apps/native
         env:
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_PROVISIONING_PROFILE: ${{ secrets.APPLE_PROVISIONING_PROFILE }}
         run: cargo tauri ios build --ci --export-method app-store-connect
       - name: Stage IPA
         run: |
