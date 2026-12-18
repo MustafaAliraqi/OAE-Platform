@@ -23,6 +23,10 @@ The serial reader previously checked for the > prompt before enforcing the 16 Ki
 
 DBC signal parsing now rejects bit lengths outside 1..=64 and non-finite factor/offset/minimum/maximum values. It preserves upstream min/max metadata verbatim because some source DBC files contain inverted or placeholder ranges; those values must not be silently rewritten or treated as trustworthy limits. Decoding rejects non-finite physical results. Regression tests cover zero/oversized bit lengths, NaN/infinity, upstream range preservation and physical-value overflow.
 
+### Hex input allocation
+
+The GUI API's hex decoder previously materialized a vector of (input offset, byte) tuples before decoding, causing a large intermediate allocation for a size-limited text payload. It now decodes directly from the input stream, tracks only the pending high nibble, and enforces the binary output limit while decoding. Regression tests cover separators and the maximum decoded size.
+
 ### Binary comparison memory bound
 
 The API previously materialized every changed region. Alternating-byte inputs can create millions of tiny regions from otherwise size-limited files. The firmware layer now exposes a bounded comparison that caps returned regions while still counting every differing byte; the GUI API caps the returned list at 4,096 and reports when it was truncated. The UI now explains the truncation instead of presenting a partial list as complete. Regression tests cover the cap and full differing-byte count.
