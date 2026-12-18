@@ -81,3 +81,35 @@ jobs:
         run: cargo test --workspace
       - name: Build CLI
         run: cargo build -p oae-cli --release
+
+  native-bundles:
+    name: Native Tauri bundle (${{ matrix.platform }})
+    needs: [quality, msrv]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Windows x64
+            os: windows-latest
+            bundles: msi,nsis
+          - platform: Linux x64
+            os: ubuntu-latest
+            bundles: deb,appimage
+          - platform: macOS
+            os: macos-latest
+            bundles: dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Linux Tauri prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends build-essential curl file libssl-dev libwebkit2gtk-4.1-dev libxdo-dev librsvg2-dev patchelf
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version 2.13.1 --locked
+      - name: Build native GUI bundle
+        working-directory: apps/native
+        run: cargo tauri build --ci --bundles ${{ matrix.bundles }}
