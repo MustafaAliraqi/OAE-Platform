@@ -183,7 +183,7 @@ pub fn diff_images_bounded(
     max_regions: usize,
 ) -> BoundedImageDiff {
     let max_len = before.len().max(after.len());
-    let mut ranges = Vec::with_capacity(max_regions.min(max_len));
+    let mut ranges = Vec::new();
     let mut differing_bytes = 0;
     let mut truncated_regions = false;
     let mut start = None;
