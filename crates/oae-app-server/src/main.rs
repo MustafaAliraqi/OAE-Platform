@@ -24,12 +24,21 @@ struct ActiveConnection;
 
 impl ActiveConnection {
     fn try_acquire() -> Option<Self> {
-        ACTIVE_CONNECTIONS
-            .fetch_update(Ordering::AcqRel, Ordering::Acquire, |active| {
-                (active < MAX_CONNECTIONS).then_some(active + 1)
-            })
-            .ok()
-            .map(|_| Self)
+        let mut active = ACTIVE_CONNECTIONS.load(Ordering::Acquire);
+        loop {
+            if active >= MAX_CONNECTIONS {
+                return None;
+            }
+            match ACTIVE_CONNECTIONS.compare_exchange_weak(
+                active,
+                active + 1,
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            ) {
+                Ok(_) => return Some(Self),
+                Err(current) => active = current,
+            }
+        }
     }
 }
 
