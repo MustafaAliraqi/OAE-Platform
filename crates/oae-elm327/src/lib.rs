@@ -188,10 +188,7 @@ impl ObdTransport for Elm327Channel {
     }
 }
 
-fn append_bounded_response(
-    response: &mut Vec<u8>,
-    chunk: &[u8],
-) -> Result<(), ObdTransportError> {
+fn append_bounded_response(response: &mut Vec<u8>, chunk: &[u8]) -> Result<(), ObdTransportError> {
     const MAX_RESPONSE_BYTES: usize = 16 * 1024;
     if response.len().saturating_add(chunk.len()) > MAX_RESPONSE_BYTES {
         return Err(ObdTransportError::Adapter(
