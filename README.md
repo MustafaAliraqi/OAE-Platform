@@ -38,7 +38,7 @@ Push a version tag such as `v0.1.0` or manually run the **Release** workflow to 
 - Linux x64: DEB and AppImage.
 - macOS: DMG.
 
-The Android debug workflow remains available for unsigned/test-channel use. To publish signed Android APK/AAB packages in the Release workflow, create a dedicated Android upload keystore and add these GitHub Actions repository secrets:
+The Android debug workflow remains available for debug-signed test-channel use. To publish signed Android APK/AAB packages in the Release workflow, create a dedicated Android upload keystore and add these GitHub Actions repository secrets:
 - `ANDROID_KEYSTORE_BASE64`: base64-encoded JKS/PKCS12 keystore.
 - `ANDROID_KEYSTORE_PASSWORD`
 - `ANDROID_KEY_ALIAS`
