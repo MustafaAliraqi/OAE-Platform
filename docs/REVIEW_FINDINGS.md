@@ -23,6 +23,10 @@ The serial reader previously checked for the > prompt before enforcing the 16 Ki
 
 DBC signal parsing now rejects bit lengths outside 1..=64, non-finite factor/offset/minimum/maximum values, and inverted physical ranges. Regression tests cover zero/oversized bit lengths, NaN/infinity, inverted ranges and physical-value overflow during decoding. This prevents invalid scaling metadata and non-finite decoded measurements from escaping the decoder.
 
+### Binary comparison memory bound
+
+The API previously materialized every changed region. Alternating-byte inputs can create millions of tiny regions from otherwise size-limited files. The firmware layer now exposes a bounded comparison that caps returned regions while still counting every differing byte; the GUI API caps the returned list at 4,096 and reports when it was truncated. The UI now explains the truncation instead of presenting a partial list as complete. Regression tests cover the cap and full differing-byte count.
+
 ### Formatting
 
 The HTTP server formatting reported by the failed Rust CI job has been corrected on this review branch. The branch must still pass the full CI matrix before the fix can be called verified.
