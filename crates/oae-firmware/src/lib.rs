@@ -177,11 +177,7 @@ pub struct BoundedImageDiff {
 
 /// Return at most max_regions contiguous changed regions without allocating an
 /// unbounded result for alternating-byte inputs. The end offset is exclusive.
-pub fn diff_images_bounded(
-    before: &[u8],
-    after: &[u8],
-    max_regions: usize,
-) -> BoundedImageDiff {
+pub fn diff_images_bounded(before: &[u8], after: &[u8], max_regions: usize) -> BoundedImageDiff {
     let max_len = before.len().max(after.len());
     let mut ranges = Vec::new();
     let mut differing_bytes = 0;
