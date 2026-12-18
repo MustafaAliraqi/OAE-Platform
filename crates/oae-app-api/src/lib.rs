@@ -449,24 +449,23 @@ fn decode_hex(input: &str) -> Result<Vec<u8>, AppApiError> {
             limit: MAX_BINARY_BYTES,
         });
     }
-    let compact: Vec<(usize, u8)> = input
-        .bytes()
-        .enumerate()
-        .filter(|(_, byte)| !byte.is_ascii_whitespace() && *byte != b'_' && *byte != b'-')
-        .collect();
-    if compact.len() % 2 != 0 {
-        return Err(AppApiError::InvalidHex { index: input.len() });
-    }
-    let mut output = Vec::with_capacity(compact.len() / 2);
-    for pair in compact.chunks_exact(2) {
-        let high = hex_nibble(pair[0].1).ok_or(AppApiError::InvalidHex { index: pair[0].0 })?;
-        let low = hex_nibble(pair[1].1).ok_or(AppApiError::InvalidHex { index: pair[1].0 })?;
-        output.push((high << 4) | low);
-        if output.len() > MAX_BINARY_BYTES {
-            return Err(AppApiError::InputTooLarge {
-                limit: MAX_BINARY_BYTES,
-            });
+
+    let mut output = Vec::with_capacity((input.len() / 2).min(MAX_BINARY_BYTES));
+    let mut high_nibble: Option<u8> = None;
+    for (index, byte) in input.bytes().enumerate() {
+        if byte.is_ascii_whitespace() || byte == b'_' || byte == b'-' {
+            continue;
         }
+        let nibble = hex_nibble(byte).ok_or(AppApiError::InvalidHex { index })?;
+        if let Some(high) = high_nibble.take() {
+            output.push((high << 4) | nibble);
+        } else {
+            high_nibble = Some(nibble);
+        }
+    }
+
+    if high_nibble.is_some() {
+        return Err(AppApiError::InvalidHex { index: input.len() });
     }
     Ok(output)
 }
@@ -677,6 +676,11 @@ mod tests {
             data_hex: "00".into(),
         });
         assert!(matches!(result, Err(AppApiError::Diagnostic(_))));
+    }
+
+    #[test]
+    fn decodes_hex_separators_without_building_an_intermediate_buffer() {
+        assert_eq!(decode_hex("01 02_03-04").unwrap(), vec![1, 2, 3, 4]);
     }
 
     #[test]
