@@ -684,6 +684,17 @@ mod tests {
     }
 
     #[test]
+    fn enforces_binary_size_limit_during_streaming_hex_decode() {
+        let input = "00".repeat(MAX_BINARY_BYTES + 1);
+        assert!(matches!(
+            decode_hex(&input),
+            Err(AppApiError::InputTooLarge {
+                limit: MAX_BINARY_BYTES
+            })
+        ));
+    }
+
+    #[test]
     fn decodes_hex_separators_without_building_an_intermediate_buffer() {
         assert_eq!(decode_hex("01 02_03-04").unwrap(), vec![1, 2, 3, 4]);
     }
