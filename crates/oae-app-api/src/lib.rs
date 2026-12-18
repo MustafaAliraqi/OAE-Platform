@@ -5,7 +5,7 @@
 //! It does not discover physical adapters or claim vehicle compatibility.
 
 use oae_core::{DeviceId, DeviceInfo, VehicleIdentity};
-use oae_firmware::{diff_images, parse_intel_hex};
+use oae_firmware::{diff_images_bounded, parse_intel_hex};
 use oae_obd::{
     decode_coolant_temperature, decode_engine_rpm, decode_trouble_codes, decode_vehicle_speed,
     ObdMode, ObdRequest, ObdTransport, TroubleCode,
@@ -124,6 +124,7 @@ pub enum AppResponse {
         after_bytes: usize,
         differing_bytes: usize,
         changed_regions: Vec<ChangedRegion>,
+        truncated_regions: bool,
     },
     VirtualEcuDemo {
         synthetic: bool,
@@ -176,6 +177,7 @@ pub enum AppApiError {
 
 const MAX_TEXT_BYTES: usize = 20 * 1024 * 1024;
 const MAX_BINARY_BYTES: usize = 4 * 1024 * 1024;
+const MAX_CHANGED_REGIONS: usize = 4096;
 
 pub fn dispatch_json(input: &str) -> Result<String, AppApiError> {
     if input.len() > MAX_TEXT_BYTES {
@@ -314,12 +316,9 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
         } => {
             let before = decode_hex(&before_hex)?;
             let after = decode_hex(&after_hex)?;
-            let ranges = diff_images(&before, &after);
-            let differing_bytes = ranges
-                .iter()
-                .map(|range| range.before.len().max(range.after.len()))
-                .sum();
-            let changed_regions = ranges
+            let diff = diff_images_bounded(&before, &after, MAX_CHANGED_REGIONS);
+            let changed_regions = diff
+                .ranges
                 .into_iter()
                 .map(|range| ChangedRegion {
                     start: range.start,
@@ -331,8 +330,9 @@ pub fn dispatch(request: AppRequest) -> Result<AppResponse, AppApiError> {
             Ok(AppResponse::BinaryComparison {
                 before_bytes: before.len(),
                 after_bytes: after.len(),
-                differing_bytes,
+                differing_bytes: diff.differing_bytes,
                 changed_regions,
+                truncated_regions: diff.truncated_regions,
             })
         }
         AppRequest::DecodeObdTroubleCodes { data_hex } => {
