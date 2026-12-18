@@ -310,7 +310,10 @@ fn parse_signal(input: &str, line: usize) -> Result<Signal, DbcError> {
         .parse::<u8>()
         .map_err(|_| parse_err(line, "invalid signal bit length"))?;
     if !(1..=64).contains(&bit_length) {
-        return Err(parse_err(line, "signal bit length must be between 1 and 64"));
+        return Err(parse_err(
+            line,
+            "signal bit length must be between 1 and 64",
+        ));
     }
     let tail = &after_bar[at + 1..];
     let order = tail
@@ -369,12 +372,11 @@ fn parse_signal(input: &str, line: usize) -> Result<Signal, DbcError> {
         .trim()
         .parse::<f64>()
         .map_err(|_| parse_err(line, "invalid maximum"))?;
-    if !factor.is_finite()
-        || !offset.is_finite()
-        || !minimum.is_finite()
-        || !maximum.is_finite()
-    {
-        return Err(parse_err(line, "signal scaling and bounds must be finite numbers"));
+    if !factor.is_finite() || !offset.is_finite() || !minimum.is_finite() || !maximum.is_finite() {
+        return Err(parse_err(
+            line,
+            "signal scaling and bounds must be finite numbers",
+        ));
     }
     if minimum > maximum {
         return Err(parse_err(line, "signal minimum must not exceed maximum"));
