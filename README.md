@@ -7,8 +7,9 @@
 - **Core:** Rust workspace with DBC parsing, OBD-II and ELM327 serial support, Linux SocketCAN receive, Classical CAN ISO-TP/UDS, a virtual ECU, a SQLite knowledge store, and read-only firmware inspection.
 - **GUI:** the Arabic mobile-first web workbench connects to the Rust API when served by `oae-app-server` or run in the Tauri shell. The GitHub Pages PWA is a static web client; it has no Rust backend and cannot access vehicle adapters.
 - **Vehicles and data:** 58 pinned MIT OpenDBC CAN databases and a separately attributed catalogue of 374 upstream vehicle/platform labels. The labels are searchable but do **not** mean OAE diagnostics or ECU compatibility. SAE J1979 data is a separate CC BY-SA dataset with attribution and pre-launch contact obligations.
-- **Android:** the Android APK workflow builds an arm64 debug APK and publishes it as a 30-day GitHub Actions artifact when the workflow succeeds. It is for testing, not a Play Store release, and uses the ephemeral runner's debug signing key. It is not yet a stable release download.
-- **iOS:** IPA packaging is deferred. It requires macOS/Xcode and Apple signing assets; no IPA is currently produced.
+- **Desktop GUI:** the Tauri native shell packages the same Arabic workbench for Windows (MSI/NSIS), Linux (DEB/AppImage), and macOS (DMG) through the tagged native-release workflow. The GUI uses the in-process Rust API.
+- **Android:** an arm64 debug APK is available as a temporary Actions artifact for testing. A signed APK/AAB release is built only after repository signing secrets and the `ENABLE_ANDROID_RELEASE=true` Actions variable are configured.
+- **iOS:** the native Tauri shell and iOS project scaffolding are present. A signed IPA is built only after Apple signing secrets and the `ENABLE_IOS_RELEASE=true` Actions variable are configured; no IPA can be produced without the developer's Apple signing assets.
 - **Hardware:** SocketCAN and ELM327 paths exist in software, but no physical VCI or vehicle has been qualified. J2534, CAN FD and OEM-enhanced diagnostics are not implemented.
 
 **No real-vehicle compatibility, adapter qualification, OEM validation, or ECU write support is claimed.** Simulator and source-dataset evidence are not hardware/vehicle evidence.
@@ -30,20 +31,30 @@ Open `http://127.0.0.1:8765` for the connected local web workbench. The server b
 
 The Tauri shell is in `apps/native/`. Install the Tauri prerequisites for the host OS, then run `cargo tauri dev` there. CI checks the shell on Windows, Linux and macOS; installable desktop bundles and signatures are not currently published.
 
-### Android test APK
+### Native platform releases and signing
 
-The **Android APK** GitHub Actions workflow initializes the Tauri Android project and builds an arm64 debug APK. After a successful run, download `oae-platform-android-arm64-debug-<commit>` from that run's **Artifacts** section. Artifacts expire after 30 days and are not Play Store builds; use a stable, organization-controlled signing key before distributing a release.
+Push a version tag such as `v0.1.0` or manually run the **Release** workflow to build desktop installers. The workflow runs workspace quality checks first and packages the Tauri GUI with its in-process Rust API:
+- Windows x64: MSI and NSIS installers.
+- Linux x64: DEB and AppImage.
+- macOS: DMG.
 
-To build locally, install the Android SDK/NDK and Java 17+, then run:
+The Android debug workflow remains available for unsigned/test-channel use. To publish signed Android APK/AAB packages in the Release workflow, create a dedicated Android upload keystore and add these GitHub Actions repository secrets:
+- `ANDROID_KEYSTORE_BASE64`: base64-encoded JKS/PKCS12 keystore.
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
 
-```sh
-rustup target add aarch64-linux-android
-cargo install tauri-cli --version 2.11.5 --locked --force
-cargo tauri android init --ci
-cargo tauri android build --ci --debug --apk --target aarch64 --ignore-version-mismatches
-```
+Then set repository Actions variable `ENABLE_ANDROID_RELEASE` to `true`. Keep the keystore and passwords private; never commit them.
 
-The Android workflow temporarily uses Tauri CLI 2.11.5 with API 36 because CLI 2.13.x currently requires Android API 37, which is not yet available from Google's SDK repository. The native app still uses Tauri 2.13.1; the CLI version mismatch is explicitly ignored for Android scaffolding/build only. Re-align the CLI when API 37 becomes available.
+For iOS, use an Apple Distribution certificate exported as a password-protected `.p12` and an App Store provisioning profile for bundle identifier `com.oaeplatform.workbench`. Add these repository secrets:
+- `APPLE_CERTIFICATE`: base64-encoded `.p12`.
+- `APPLE_CERTIFICATE_PASSWORD`
+- `APPLE_SIGNING_IDENTITY`: exact Apple Distribution identity name.
+- `APPLE_PROVISIONING_PROFILE`: base64-encoded provisioning profile.
+
+Then set repository Actions variable `ENABLE_IOS_RELEASE` to `true`. Apple Developer membership, certificate, profile, bundle-ID registration, and any App Store Connect submission remain the account owner's responsibility. The workflow exports an IPA; it does not submit the app to the App Store.
+
+If either enable variable is not set to `true`, that mobile release job is intentionally skipped; desktop packages can still be published. The workflow's release notes/checksums identify the artifacts actually included.
 
 ### Mobile web app
 
