@@ -459,16 +459,10 @@ impl<C: UdsChannel> UdsClient<C> {
 
         let encoded = request.encode()?;
 
-        if !suppress_positive_response {
-            self.timing.validate()?;
-        }
+        self.timing.validate()?;
         self.channel
             .send(&encoded)
             .map_err(UdsTransactionError::Send)?;
-
-        if suppress_positive_response {
-            return Ok(None);
-        }
 
         let mut phase = "P2";
         let mut deadline = Instant::now()
@@ -482,11 +476,16 @@ impl<C: UdsChannel> UdsClient<C> {
                 return Err(UdsTransactionError::Timeout { phase });
             }
             let remaining = deadline.saturating_duration_since(now);
-            let bytes = self
+            let received = self
                 .channel
                 .receive(remaining)
-                .map_err(UdsTransactionError::Receive)?
-                .ok_or(UdsTransactionError::Timeout { phase })?;
+                .map_err(UdsTransactionError::Receive)?;
+            let Some(bytes) = received else {
+                if suppress_positive_response {
+                    return Ok(None);
+                }
+                return Err(UdsTransactionError::Timeout { phase });
+            };
 
             if Instant::now() >= deadline {
                 return Err(UdsTransactionError::Timeout { phase });
@@ -565,9 +564,7 @@ impl<C: UdsChannel> UdsClient<C> {
                     return Err(UdsError::MalformedSessionTiming.into());
                 }
             }
-            UdsRequest::TesterPresent {
-                suppress_positive_response: false,
-            } => {
+            UdsRequest::TesterPresent { .. } => {
                 let Some(&actual) = payload.first() else {
                     return Err(UdsError::MissingTesterPresentEcho.into());
                 };
@@ -575,9 +572,6 @@ impl<C: UdsChannel> UdsClient<C> {
                     return Err(UdsError::UnexpectedTesterPresentEcho { actual }.into());
                 }
             }
-            UdsRequest::TesterPresent {
-                suppress_positive_response: true,
-            } => {}
         }
         Ok(())
     }
@@ -705,7 +699,7 @@ mod transaction_tests {
     }
 
     #[test]
-    fn suppress_positive_response_returns_without_waiting() {
+    fn suppress_positive_response_returns_none_after_p2_without_a_response() {
         let mut client = client(&[]);
         assert_eq!(
             client.execute(&UdsRequest::TesterPresent {
@@ -714,6 +708,20 @@ mod transaction_tests {
             Ok(None)
         );
         assert_eq!(client.channel().sent, vec![vec![0x3E, 0x80]]);
+    }
+
+    #[test]
+    fn suppressed_positive_response_still_reports_a_negative_response() {
+        let mut client = client(&[&[0x7F, 0x3E, 0x11]]);
+        assert_eq!(
+            client.execute(&UdsRequest::TesterPresent {
+                suppress_positive_response: true
+            }),
+            Ok(Some(UdsResponse::Negative {
+                request_service: 0x3E,
+                code: 0x11,
+            }))
+        );
     }
 
     #[test]
