@@ -21,7 +21,7 @@ The serial reader previously checked for the > prompt before enforcing the 16 Ki
 
 ### DBC input validation
 
-DBC signal parsing now rejects bit lengths outside 1..=64, non-finite factor/offset/minimum/maximum values, and inverted physical ranges. Regression tests cover zero/oversized bit lengths, NaN/infinity, inverted ranges and physical-value overflow during decoding. This prevents invalid scaling metadata and non-finite decoded measurements from escaping the decoder.
+DBC signal parsing now rejects bit lengths outside 1..=64 and non-finite factor/offset/minimum/maximum values. It preserves upstream min/max metadata verbatim because some source DBC files contain inverted or placeholder ranges; those values must not be silently rewritten or treated as trustworthy limits. Decoding rejects non-finite physical results. Regression tests cover zero/oversized bit lengths, NaN/infinity, upstream range preservation and physical-value overflow.
 
 ### Binary comparison memory bound
 
