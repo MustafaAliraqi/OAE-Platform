@@ -89,6 +89,8 @@ pub enum DbcError {
     UnsupportedMultiplexing { signal: String, selector: String },
     #[error("signal {signal} has an invalid bit length")]
     InvalidSignalLength { signal: String },
+    #[error("signal {signal} produced a non-finite physical value")]
+    InvalidSignalScaling { signal: String },
 }
 
 impl Database {
@@ -248,6 +250,11 @@ impl Database {
                 mux_value = Some(raw);
             }
             let physical = (raw as f64) * signal.factor + signal.offset;
+            if !physical.is_finite() {
+                return Err(DbcError::InvalidSignalScaling {
+                    signal: signal.name.clone(),
+                });
+            }
             decoded.push(DecodedSignal {
                 name: signal.name.clone(),
                 raw,
@@ -562,6 +569,20 @@ mod tests {
         assert_eq!(d.signals[1].physical, -46.0);
         assert_eq!(d.signals[2].raw, 0);
     }
+    #[test]
+    fn rejects_physical_value_overflow_during_decode() {
+        let input = r#"BO_ 1 Example: 1 ECU
+ SG_ Extreme : 0|8@1+ (1e308,0) [0|1e308] "" ECU
+"#;
+        let db = Database::parse("extreme", input).unwrap();
+        assert_eq!(
+            db.decode(1, &[0xFF]),
+            Err(DbcError::InvalidSignalScaling {
+                signal: "Extreme".into()
+            })
+        );
+    }
+
     #[test]
     fn rejects_payload_length_mismatch() {
         let db = Database::parse("sample", SAMPLE).unwrap();
