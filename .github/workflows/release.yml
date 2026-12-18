@@ -15,7 +15,36 @@ permissions:
   contents: read
 
 jobs:
+  quality:
+    name: Release quality (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Linux Tauri prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends build-essential curl file libssl-dev libwebkit2gtk-4.1-dev libxdo-dev librsvg2-dev patchelf
+      - name: Check workspace formatting
+        run: cargo fmt --all -- --check
+      - name: Workspace Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Workspace tests
+        run: cargo test --workspace
+      - name: Check native shell
+        working-directory: apps/native
+        run: cargo check --locked --all-targets
+
   desktop:
+    needs: quality
     name: Tauri desktop - ${{ matrix.name }}
     strategy:
       fail-fast: false
@@ -25,7 +54,7 @@ jobs:
             os: windows-latest
             bundles: msi,nsis
             artifact: oae-platform-windows-x64
-            path: apps/native/target/release/bundle
+            path: target/release/bundle
           - name: Linux x64
             os: ubuntu-latest
             bundles: deb,appimage
@@ -59,8 +88,9 @@ jobs:
           retention-days: 30
 
   android:
+    needs: quality
     name: Signed Android APK and AAB
-    if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+    if: ${{ vars.ENABLE_ANDROID_RELEASE == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -110,8 +140,9 @@ jobs:
           retention-days: 30
 
   ios:
+    needs: quality
     name: Signed iOS IPA
-    if: ${{ secrets.APPLE_CERTIFICATE != '' && secrets.APPLE_CERTIFICATE_PASSWORD != '' && secrets.APPLE_SIGNING_IDENTITY != '' && secrets.APPLE_PROVISIONING_PROFILE != '' }}
+    if: ${{ vars.ENABLE_IOS_RELEASE == 'true' }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
