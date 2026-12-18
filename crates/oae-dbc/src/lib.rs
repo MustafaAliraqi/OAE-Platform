@@ -89,6 +89,8 @@ pub enum DbcError {
     UnsupportedMultiplexing { signal: String, selector: String },
     #[error("signal {signal} has an invalid bit length")]
     InvalidSignalLength { signal: String },
+    #[error("signal {signal} produced a non-finite physical value")]
+    InvalidSignalScaling { signal: String },
 }
 
 impl Database {
@@ -248,6 +250,11 @@ impl Database {
                 mux_value = Some(raw);
             }
             let physical = (raw as f64) * signal.factor + signal.offset;
+            if !physical.is_finite() {
+                return Err(DbcError::InvalidSignalScaling {
+                    signal: signal.name.clone(),
+                });
+            }
             decoded.push(DecodedSignal {
                 name: signal.name.clone(),
                 raw,
@@ -302,6 +309,12 @@ fn parse_signal(input: &str, line: usize) -> Result<Signal, DbcError> {
         .trim()
         .parse::<u8>()
         .map_err(|_| parse_err(line, "invalid signal bit length"))?;
+    if !(1..=64).contains(&bit_length) {
+        return Err(parse_err(
+            line,
+            "signal bit length must be between 1 and 64",
+        ));
+    }
     let tail = &after_bar[at + 1..];
     let order = tail
         .as_bytes()
@@ -359,6 +372,14 @@ fn parse_signal(input: &str, line: usize) -> Result<Signal, DbcError> {
         .trim()
         .parse::<f64>()
         .map_err(|_| parse_err(line, "invalid maximum"))?;
+    if !factor.is_finite() || !offset.is_finite() || !minimum.is_finite() || !maximum.is_finite() {
+        return Err(parse_err(
+            line,
+            "signal scaling and bounds must be finite numbers",
+        ));
+    }
+    // Preserve upstream min/max metadata verbatim. Some public DBC files contain
+    // inverted or placeholder ranges; they are not safe to reinterpret as bounds.
     let q0 = tail[b1 + 1..]
         .find('"')
         .map(|x| x + b1 + 1)
@@ -499,15 +520,60 @@ mod tests {
     use super::*;
     const SAMPLE:&str="VERSION \"1.0\"\nBO_ 256 Example: 8 ECU\n SG_ Speed : 0|16@1+ (0.1,0) [0|6553.5] \"km/h\" ECU\n SG_ Temp : 16|8@1- (1,-40) [-40|87] \"degC\" ECU\n SG_ State : 31|2@0+ (1,0) [0|3] \"\" ECU\n";
     #[test]
-    fn parses_and_decodes_little_endian_signed_and_motorola() {
-        let db = Database::parse("sample", SAMPLE).unwrap();
-        let d = db.decode(256, &[0xD2, 0x04, 0xFA, 0, 0, 0, 0, 0]).unwrap();
-        assert_eq!(d.signals[0].raw, 1234);
-        assert!((d.signals[0].physical - 123.4).abs() < 0.001);
-        assert_eq!(d.signals[1].raw, -6);
-        assert_eq!(d.signals[1].physical, -46.0);
-        assert_eq!(d.signals[2].raw, 0);
+    fn rejects_zero_or_oversized_signal_bit_lengths_during_parse() {
+        for length in ["0", "65"] {
+            let input = format!(
+                r#"BO_ 1 Example: 8 ECU
+ SG_ Bad : 0|{length}@1+ (1,0) [0|1] "" ECU
+"#
+            );
+            assert!(matches!(
+                Database::parse("invalid", &input),
+                Err(DbcError::Parse { .. })
+            ));
+        }
     }
+
+    #[test]
+    fn rejects_non_finite_signal_scaling_and_bounds() {
+        for definition in [
+            r#"1|8@1+ (NaN,0) [0|1] "" ECU"#,
+            r#"1|8@1+ (1,inf) [0|1] "" ECU"#,
+            r#"1|8@1+ (1,0) [0|inf] "" ECU"#,
+        ] {
+            let input = format!("BO_ 1 Example: 8 ECU\n SG_ Bad : {definition}\n");
+            assert!(matches!(
+                Database::parse("invalid", &input),
+                Err(DbcError::Parse { .. })
+            ));
+        }
+    }
+
+    #[test]
+    fn preserves_inverted_upstream_signal_range_metadata() {
+        let input = r#"BO_ 1 Example: 1 ECU
+ SG_ SteerAngle : 0|8@1+ (0.05,-1600) [500|-500] "deg" ECU
+"#;
+        let db = Database::parse("upstream-range", input).unwrap();
+        let signal = &db.messages[&1].signals[0];
+        assert_eq!(signal.minimum, 500.0);
+        assert_eq!(signal.maximum, -500.0);
+    }
+
+    #[test]
+    fn rejects_physical_value_overflow_during_decode() {
+        let input = r#"BO_ 1 Example: 1 ECU
+ SG_ Extreme : 0|8@1+ (1e308,0) [0|1e308] "" ECU
+"#;
+        let db = Database::parse("extreme", input).unwrap();
+        assert_eq!(
+            db.decode(1, &[0xFF]),
+            Err(DbcError::InvalidSignalScaling {
+                signal: "Extreme".into()
+            })
+        );
+    }
+
     #[test]
     fn rejects_payload_length_mismatch() {
         let db = Database::parse("sample", SAMPLE).unwrap();

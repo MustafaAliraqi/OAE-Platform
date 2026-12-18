@@ -44,7 +44,8 @@
       const result=await api({command:"compare_binary_hex",before_hex:hex(ab),after_hex:hex(bb)});
       show(out,"<b>"+(result.differing_bytes===0?"لا توجد اختلافات":"تم العثور على اختلافات")+"</b><br>حجم A: "+result.before_bytes+
         " bytes<br>حجم B: "+result.after_bytes+" bytes<br>البايتات المختلفة: "+result.differing_bytes+
-        "<br>مناطق الاختلاف: "+result.changed_regions.length+
+        "<br>مناطق الاختلاف المعروضة: "+result.changed_regions.length+
+        (result.truncated_regions?" (القائمة مختصرة لحماية الذاكرة؛ عدد البايتات المختلفة يشمل الملف كاملاً)":"")+
         (result.changed_regions.length?"<br>أول منطقة تبدأ عند <code>0x"+result.changed_regions[0].start.toString(16).toUpperCase()+"</code>":""));
     } catch(e){show(out,"تعذر إكمال المقارنة عبر المحرك: "+esc(e.message));}
   });

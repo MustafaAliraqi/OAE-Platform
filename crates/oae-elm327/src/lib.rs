@@ -154,14 +154,9 @@ impl Elm327Channel {
             match self.port.read(&mut buffer) {
                 Ok(0) => {}
                 Ok(count) => {
-                    response.extend_from_slice(&buffer[..count]);
+                    append_bounded_response(&mut response, &buffer[..count])?;
                     if response.contains(&b'>') {
                         return Ok(String::from_utf8_lossy(&response).into_owned());
-                    }
-                    if response.len() > 16 * 1024 {
-                        return Err(ObdTransportError::Adapter(
-                            "ELM327 response exceeded 16 KiB".into(),
-                        ));
                     }
                 }
                 Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {}
@@ -191,6 +186,17 @@ impl ObdTransport for Elm327Channel {
         let payload = parse_elm_response(&response, &command)?;
         Ok(ObdResponse::decode_for_request(request, &payload)?)
     }
+}
+
+fn append_bounded_response(response: &mut Vec<u8>, chunk: &[u8]) -> Result<(), ObdTransportError> {
+    const MAX_RESPONSE_BYTES: usize = 16 * 1024;
+    if response.len().saturating_add(chunk.len()) > MAX_RESPONSE_BYTES {
+        return Err(ObdTransportError::Adapter(
+            "ELM327 response exceeded 16 KiB".into(),
+        ));
+    }
+    response.extend_from_slice(chunk);
+    Ok(())
 }
 
 fn parse_elm_response(response: &str, command: &str) -> Result<Vec<u8>, ObdTransportError> {
@@ -244,6 +250,26 @@ fn parse_elm_response(response: &str, command: &str) -> Result<Vec<u8>, ObdTrans
 mod tests {
     use super::*;
     use oae_obd::{ObdMode, ObdRequest};
+
+    #[test]
+    fn rejects_oversized_prompt_terminated_chunk() {
+        let mut response = Vec::new();
+        let mut chunk = vec![b'0'; 16 * 1024 + 1];
+        *chunk.last_mut().unwrap() = b'>';
+        assert!(matches!(
+            append_bounded_response(&mut response, &chunk),
+            Err(ObdTransportError::Adapter(_))
+        ));
+        assert!(response.is_empty());
+    }
+
+    #[test]
+    fn accepts_response_exactly_at_limit() {
+        let mut response = Vec::new();
+        let chunk = vec![b'0'; 16 * 1024];
+        append_bounded_response(&mut response, &chunk).unwrap();
+        assert_eq!(response.len(), 16 * 1024);
+    }
 
     #[test]
     fn discovers_serial_device_as_obd_transport_not_raw_can() {

@@ -166,28 +166,61 @@ pub fn parse_intel_hex(input: &str) -> Result<IntelHexImage, FirmwareError> {
     })
 }
 
-/// Return contiguous changed regions between two binary images.
-/// The end offset is exclusive; added/removed trailing bytes are included.
-pub fn diff_images(before: &[u8], after: &[u8]) -> Vec<ByteRangeDiff> {
+/// A bounded binary-image comparison. The differing-byte count always covers
+/// the complete inputs, even when the returned region list is truncated.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BoundedImageDiff {
+    pub ranges: Vec<ByteRangeDiff>,
+    pub differing_bytes: usize,
+    pub truncated_regions: bool,
+}
+
+/// Return at most max_regions contiguous changed regions without allocating an
+/// unbounded result for alternating-byte inputs. The end offset is exclusive.
+pub fn diff_images_bounded(before: &[u8], after: &[u8], max_regions: usize) -> BoundedImageDiff {
     let max_len = before.len().max(after.len());
     let mut ranges = Vec::new();
+    let mut differing_bytes = 0;
+    let mut truncated_regions = false;
     let mut start = None;
 
     for index in 0..max_len {
         let differs = before.get(index) != after.get(index);
+        if differs {
+            differing_bytes += 1;
+        }
         match (start, differs) {
             (None, true) => start = Some(index),
             (Some(begin), false) => {
-                ranges.push(make_diff(before, after, begin, index));
+                if ranges.len() < max_regions {
+                    ranges.push(make_diff(before, after, begin, index));
+                } else {
+                    truncated_regions = true;
+                }
                 start = None;
             }
             _ => {}
         }
     }
     if let Some(begin) = start {
-        ranges.push(make_diff(before, after, begin, max_len));
+        if ranges.len() < max_regions {
+            ranges.push(make_diff(before, after, begin, max_len));
+        } else {
+            truncated_regions = true;
+        }
     }
-    ranges
+
+    BoundedImageDiff {
+        ranges,
+        differing_bytes,
+        truncated_regions,
+    }
+}
+
+/// Return all contiguous changed regions. Prefer diff_images_bounded for
+/// untrusted or user-supplied images.
+pub fn diff_images(before: &[u8], after: &[u8]) -> Vec<ByteRangeDiff> {
+    diff_images_bounded(before, after, usize::MAX).ranges
 }
 
 fn make_diff(before: &[u8], after: &[u8], start: usize, end: usize) -> ByteRangeDiff {
@@ -245,6 +278,24 @@ mod tests {
             parse_intel_hex(":0100000001FE"),
             Err(FirmwareError::MissingEof)
         );
+    }
+
+    #[test]
+    fn bounds_region_count_but_counts_all_differing_bytes() {
+        let before = vec![0; 100];
+        let after: Vec<u8> = (0..100).map(|index| (index % 2) as u8).collect();
+        let diff = diff_images_bounded(&before, &after, 7);
+        assert_eq!(diff.ranges.len(), 7);
+        assert_eq!(diff.differing_bytes, 50);
+        assert!(diff.truncated_regions);
+    }
+
+    #[test]
+    fn bounded_diff_reports_no_truncation_when_region_count_fits() {
+        let diff = diff_images_bounded(&[1, 2, 3], &[1, 9, 3], 1);
+        assert_eq!(diff.ranges.len(), 1);
+        assert_eq!(diff.differing_bytes, 1);
+        assert!(!diff.truncated_regions);
     }
 
     #[test]
