@@ -49,14 +49,15 @@ fn main() -> io::Result<()> {
                     let _ = respond(&mut stream, 503, "text/plain", "server busy");
                     continue;
                 };
-                if let Err(error) = thread::Builder::new()
-                    .name("oae-http-client".into())
-                    .spawn(move || {
-                        let _guard = guard;
-                        if let Err(error) = handle(stream) {
-                            eprintln!("request error: {error}");
-                        }
-                    })
+                if let Err(error) =
+                    thread::Builder::new()
+                        .name("oae-http-client".into())
+                        .spawn(move || {
+                            let _guard = guard;
+                            if let Err(error) = handle(stream) {
+                                eprintln!("request error: {error}");
+                            }
+                        })
                 {
                     eprintln!("could not start request worker: {error}");
                 }
@@ -127,21 +128,34 @@ fn handle(mut stream: TcpStream) -> io::Result<()> {
     }
 
     if transfer_encoding {
-        return respond(&mut stream, 400, "text/plain", "transfer-encoding is not supported");
+        return respond(
+            &mut stream,
+            400,
+            "text/plain",
+            "transfer-encoding is not supported",
+        );
     }
-    if host.as_deref().is_some_and(|value| {
-        value != "127.0.0.1:8765" && value != "localhost:8765"
-    }) || (version == "HTTP/1.1" && host.is_none()) {
+    if host
+        .as_deref()
+        .is_some_and(|value| value != "127.0.0.1:8765" && value != "localhost:8765")
+        || (version == "HTTP/1.1" && host.is_none())
+    {
         return respond(&mut stream, 403, "text/plain", "invalid host");
     }
-    if origin.as_deref().is_some_and(|value| {
-        value != "http://127.0.0.1:8765" && value != "http://localhost:8765"
-    }) {
+    if origin
+        .as_deref()
+        .is_some_and(|value| value != "http://127.0.0.1:8765" && value != "http://localhost:8765")
+    {
         return respond(&mut stream, 403, "text/plain", "invalid origin");
     }
     let content_length = content_length.unwrap_or(0);
     if content_length > MAX_BODY {
-        return respond(&mut stream, 413, "application/json", r#"{"error":"request body too large"}"#);
+        return respond(
+            &mut stream,
+            413,
+            "application/json",
+            r#"{"error":"request body too large"}"#,
+        );
     }
 
     if method == "POST" && path == "/api/v1" {
@@ -188,7 +202,10 @@ fn read_bounded_line<R: BufRead>(reader: &mut R, limit: usize) -> io::Result<Opt
         let newline = available.iter().position(|byte| *byte == b'\n');
         let count = newline.map_or(available.len(), |index| index + 1);
         if bytes.len().saturating_add(count) > limit {
-            return Err(io::Error::new(io::ErrorKind::InvalidData, "HTTP line too large"));
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "HTTP line too large",
+            ));
         }
         bytes.extend_from_slice(&available[..count]);
         reader.consume(count);
