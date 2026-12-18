@@ -605,6 +605,28 @@ mod tests {
     }
 
     #[test]
+    fn caps_binary_diff_regions_without_under_counting_changed_bytes() {
+        let before_hex = "00".repeat(8193);
+        let after_hex: String = (0..8193)
+            .map(|index| if index % 2 == 0 { "01" } else { "00" })
+            .collect();
+        let result = dispatch(AppRequest::CompareBinaryHex {
+            before_hex,
+            after_hex,
+        })
+        .unwrap();
+        assert!(matches!(
+            result,
+            AppResponse::BinaryComparison {
+                differing_bytes: 4097,
+                truncated_regions: true,
+                changed_regions,
+                ..
+            } if changed_regions.len() == MAX_CHANGED_REGIONS
+        ));
+    }
+
+    #[test]
     fn simulator_response_is_never_labelled_as_a_real_vin() {
         let result = dispatch(AppRequest::SimulateVirtualEcuVin).unwrap();
         assert!(matches!(
