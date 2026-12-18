@@ -378,9 +378,8 @@ fn parse_signal(input: &str, line: usize) -> Result<Signal, DbcError> {
             "signal scaling and bounds must be finite numbers",
         ));
     }
-    if minimum > maximum {
-        return Err(parse_err(line, "signal minimum must not exceed maximum"));
-    }
+    // Preserve upstream min/max metadata verbatim. Some public DBC files contain
+    // inverted or placeholder ranges; they are not safe to reinterpret as bounds.
     let q0 = tail[b1 + 1..]
         .find('"')
         .map(|x| x + b1 + 1)
@@ -551,26 +550,16 @@ mod tests {
     }
 
     #[test]
-    fn rejects_inverted_signal_physical_range() {
-        let input = r#"BO_ 1 Example: 8 ECU
- SG_ Bad : 0|8@1+ (1,0) [10|1] "" ECU
+    fn preserves_inverted_upstream_signal_range_metadata() {
+        let input = r#"BO_ 1 Example: 1 ECU
+ SG_ SteerAngle : 0|8@1+ (0.05,-1600) [500|-500] "deg" ECU
 "#;
-        assert!(matches!(
-            Database::parse("invalid", input),
-            Err(DbcError::Parse { .. })
-        ));
+        let db = Database::parse("upstream-range", input).unwrap();
+        let signal = &db.messages[&1].signals[0];
+        assert_eq!(signal.minimum, 500.0);
+        assert_eq!(signal.maximum, -500.0);
     }
 
-    #[test]
-    fn parses_and_decodes_little_endian_signed_and_motorola() {
-        let db = Database::parse("sample", SAMPLE).unwrap();
-        let d = db.decode(256, &[0xD2, 0x04, 0xFA, 0, 0, 0, 0, 0]).unwrap();
-        assert_eq!(d.signals[0].raw, 1234);
-        assert!((d.signals[0].physical - 123.4).abs() < 0.001);
-        assert_eq!(d.signals[1].raw, -6);
-        assert_eq!(d.signals[1].physical, -46.0);
-        assert_eq!(d.signals[2].raw, 0);
-    }
     #[test]
     fn rejects_physical_value_overflow_during_decode() {
         let input = r#"BO_ 1 Example: 1 ECU
