@@ -3,6 +3,14 @@ name: Native platform release
 on:
   push:
     tags: ["v*.*.*"]
+  pull_request:
+    paths:
+      - "apps/native/**"
+      - "crates/**"
+      - "mobile-app/**"
+      - "Cargo.lock"
+      - "Cargo.toml"
+      - ".github/workflows/release.yml"
   workflow_dispatch:
     inputs:
       release_tag:
@@ -90,7 +98,7 @@ jobs:
   android:
     needs: quality
     name: Signed Android APK and AAB
-    if: ${{ vars.ENABLE_ANDROID_RELEASE == 'true' }}
+    if: ${{ github.event_name != 'pull_request' && vars.ENABLE_ANDROID_RELEASE == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -142,7 +150,7 @@ jobs:
   ios:
     needs: quality
     name: Signed iOS IPA
-    if: ${{ vars.ENABLE_IOS_RELEASE == 'true' }}
+    if: ${{ github.event_name != 'pull_request' && vars.ENABLE_IOS_RELEASE == 'true' }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -190,7 +198,7 @@ jobs:
   publish:
     name: Publish GitHub release
     needs: [desktop, android, ios]
-    if: ${{ always() && needs.desktop.result == 'success' && (needs.android.result == 'success' || needs.android.result == 'skipped') && (needs.ios.result == 'success' || needs.ios.result == 'skipped') }}
+    if: ${{ github.event_name != 'pull_request' && always() && needs.desktop.result == 'success' && (needs.android.result == 'success' || needs.android.result == 'skipped') && (needs.ios.result == 'success' || needs.ios.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
