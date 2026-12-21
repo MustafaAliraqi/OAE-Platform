@@ -12,4 +12,4 @@ oae-transport = { path = "../oae-transport" }
 thiserror.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
-socketcan = { version = "3.5", default-features = false }
+socketcan = { version = "4.0", default-features = false }
