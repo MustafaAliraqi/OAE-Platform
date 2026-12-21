@@ -88,7 +88,7 @@ jobs:
       - name: Build native GUI bundles
         working-directory: apps/native
         run: cargo tauri build --ci --bundles ${{ matrix.bundles }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.path }}/**
@@ -140,7 +140,7 @@ jobs:
           mkdir -p dist/android
           find apps/native/gen/android/app/build/outputs -type f \( -name '*.apk' -o -name '*.aab' \) -exec cp {} dist/android/ \;
           test -n "$(find dist/android -type f -print -quit)"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: oae-platform-android-signed
           path: dist/android/*
@@ -188,7 +188,7 @@ jobs:
           mkdir -p dist/ios
           find apps/native -type f -name '*.ipa' -exec cp {} dist/ios/ \;
           test -n "$(find dist/ios -type f -name '*.ipa' -print -quit)"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: oae-platform-ios-ipa
           path: dist/ios/*.ipa
